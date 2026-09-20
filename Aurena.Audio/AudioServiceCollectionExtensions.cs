@@ -47,6 +47,9 @@ public static class AudioServiceCollectionExtensions
         // as "unknown" everywhere rather than as a rate.
         if (OperatingSystem.IsMacOS())
         {
+            // Shared by the rate and the volume: both must ask about the device Aurena holds rather than
+            // whichever one the system calls default, because taking a device can move the default off it.
+            services.AddSingleton<MacHeldOutputDevice>();
             services.AddSingleton<IOutputDeviceRate, MacOutputDeviceRate>();
         }
         else if (OperatingSystem.IsWindows())
@@ -62,6 +65,18 @@ public static class AudioServiceCollectionExtensions
             services.AddSingleton<IOutputDeviceRate, NullOutputDeviceRate>();
         }
 
+        // The device's own volume, which only matters where bit-perfect output can hold the device and lock
+        // the system's slider out — macOS today. Selected separately from the rate rather than folded into
+        // it: they are different questions, and a platform can gain one without the other.
+        if (OperatingSystem.IsMacOS())
+        {
+            services.AddSingleton<IOutputDeviceVolume, MacOutputDeviceVolume>();
+        }
+        else
+        {
+            services.AddSingleton<IOutputDeviceVolume, NullOutputDeviceVolume>();
+        }
+
         // The last element in the pipeline, which is where the platforms part company: macOS and anything
         // without an exclusive path keep the ordinary sink, while Windows and Linux can open the device
         // exclusively to reach a chosen rate. Selected like IOutputDeviceRate above, and paired with it —
@@ -74,6 +89,12 @@ public static class AudioServiceCollectionExtensions
         {
             services.AddSingleton<IAlsaDeviceLookup, PactlAlsaDeviceLookup>();
             services.AddSingleton<IAudioSinkFactory, LinuxAudioSinkFactory>();
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            // Still a shared open — but one that can be told WHICH device to open, which is what taking a
+            // device under hog mode makes necessary. See MacAudioSinkFactory.
+            services.AddSingleton<IAudioSinkFactory, MacAudioSinkFactory>();
         }
         else
         {
@@ -113,6 +134,7 @@ public static class AudioServiceCollectionExtensions
         // Restores the queue on start and persists every change to the shared database (best-effort).
         services.AddHostedService<PlayQueuePersister>();
 
+        services.AddSingleton<OutputVolumeController>();
         services.AddSingleton<IAudioPlayService, AudioPlayService>();
         services.AddSingleton<LoudnessGainCoordinator>();
 

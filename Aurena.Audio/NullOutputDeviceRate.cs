@@ -30,6 +30,12 @@ internal sealed class NullOutputDeviceRate : IOutputDeviceRate
 
     public bool TrySetSampleRate(int sampleRate) => false;
 
+    // Same answer as the rate, for the same reason: no query is written, so the honest report is that the
+    // width is unknown rather than that it is fine.
+    public int CurrentSampleWidth() => 0;
+
+    public bool TrySetSampleWidth(int significantBits) => false;
+
     public bool TryTakeExclusiveUse() => false;
 
     public void ReleaseExclusiveUse()

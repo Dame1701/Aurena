@@ -53,6 +53,48 @@ internal sealed class FakeOutputDeviceRate(
         return true;
     }
 
+    /// <summary>
+    ///     How many bits the device is carrying. 0 — the default — is a device that cannot say, which is
+    ///     every platform but macOS today and therefore the behaviour a caller must cope with unprompted.
+    /// </summary>
+    public int Width { get; set; }
+
+    /// <summary>The widest format the device has, 0 for no ceiling. A 16-bit-only converter sets this.</summary>
+    public int MaximumWidth { get; set; }
+
+    /// <summary>
+    ///     The narrowest it has, 0 for no floor. A converter that only runs at 32 bits sets this, and is
+    ///     the case where the device ends up wider than it was asked for.
+    /// </summary>
+    public int MinimumWidth { get; set; }
+
+    /// <summary>Every width the device was asked to carry, in order — including the ones it could not.</summary>
+    public List<int> WidthRequested { get; } = [];
+
+    public int CurrentSampleWidth() => Width;
+
+    public bool TrySetSampleWidth(int significantBits)
+    {
+        WidthRequested.Add(significantBits);
+        if (Width == 0)
+        {
+            return false; // a device that cannot report a width cannot be given one either
+        }
+
+        Width = significantBits;
+        if (MaximumWidth > 0 && Width > MaximumWidth)
+        {
+            Width = MaximumWidth;
+        }
+
+        if (MinimumWidth > 0 && Width < MinimumWidth)
+        {
+            Width = MinimumWidth;
+        }
+
+        return Width >= significantBits;
+    }
+
     public void RestoreOriginalRate() => Restored++;
 
     /// <summary>Whether the device is refusing sole use, the way one already held by something else does.</summary>
@@ -70,6 +112,15 @@ internal sealed class FakeOutputDeviceRate(
         {
             ExclusiveUse.Add(false);
             return false;
+        }
+
+        // Taking the device is the moment the platform chooses which one to hold, so it is also the moment
+        // a device that arrived behind the last hold becomes visible — see ReportDeviceArrivedWhileHeld.
+        if (_arrivedWhileHeld is not null)
+        {
+            DeviceId = _arrivedWhileHeld;
+            Rate = _rateOfTheArrival;
+            _arrivedWhileHeld = null;
         }
 
         HeldExclusively = true;
@@ -114,5 +165,21 @@ internal sealed class FakeOutputDeviceRate(
     {
         DeviceId = newDeviceId;
         Rate = newRate;
+    }
+
+    private string? _arrivedWhileHeld;
+    private int _rateOfTheArrival;
+
+    /// <summary>
+    ///     A device the machine has made its default while Aurena holds another one — plugging a monitor
+    ///     in mid-track. Modelled apart from an ordinary swap because that is how macOS behaves: a held
+    ///     device answers every "which device" question, so the arrival is invisible until the platform
+    ///     re-resolves which device to hold, which it does on the next take.
+    /// </summary>
+    public void ReportDeviceArrivedWhileHeld(string newDeviceId, int newRate)
+    {
+        _arrivedWhileHeld = newDeviceId;
+        _rateOfTheArrival = newRate;
+        Changed?.Invoke();
     }
 }

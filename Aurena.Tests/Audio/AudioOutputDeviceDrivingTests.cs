@@ -31,7 +31,8 @@ public sealed class AudioOutputDeviceDrivingTests
     {
         _output.OutputFormat = PcmFormat.StereoFloat(outputRate);
         return new AudioOutputCoordinator(
-            _bus, _output, settings, device, NullLogger<AudioOutputCoordinator>.Instance);
+            _bus, _output, settings, device, new FakeOutputDeviceVolume(),
+            NullLogger<AudioOutputCoordinator>.Instance);
     }
 
     private AudioOutputCoordinator CreateExclusiveCoordinator(
@@ -39,7 +40,8 @@ public sealed class AudioOutputDeviceDrivingTests
     {
         _output.OutputFormat = PcmFormat.StereoFloat(outputRate);
         return new AudioOutputCoordinator(
-            _bus, _output, settings, device, NullLogger<AudioOutputCoordinator>.Instance);
+            _bus, _output, settings, device, new FakeOutputDeviceVolume(),
+            NullLogger<AudioOutputCoordinator>.Instance);
     }
 
     private static AudioOutputSettings Settings(int outputRate, bool takesExclusiveControl = false)
@@ -350,6 +352,26 @@ public sealed class AudioOutputDeviceDrivingTests
     }
 
     [Fact]
+    public void ADeviceArrivingWhileOneIsHeld_IsFollowedRatherThanWaitedOut()
+    {
+        // Holding a device is what hides the arrival. On macOS the held device is the answer to every
+        // "which device" question, so a monitor the machine has just made its default is invisible — and
+        // the coordinator read which device it was addressing only BEFORE driving the hardware, so even
+        // once the platform re-resolved the hold, the sink stayed pinned to the device being left and the
+        // fader carried on offering its volume. Switching bit-perfect off and on again by hand was the
+        // only way through.
+        var device = new FakeOutputDeviceRate(44100, deviceId: "built-in");
+        _ = CreateCoordinator(
+            Settings(AudioOutputSettings.BitPerfect, takesExclusiveControl: true), device, outputRate: 44100);
+        var reopenedBefore = _output.Reopened;
+
+        device.ReportDeviceArrivedWhileHeld("monitor", 44100);
+
+        Assert.True(_output.Reopened > reopenedBefore,
+            "the sink is still pinned to the device that was left behind");
+    }
+
+    [Fact]
     public void TheSameDeviceChangingItsRate_DoesNotReopenTheOutput()
     {
         // Re-opening costs a gap in whatever is playing. A rate change on the device we are already on
@@ -405,79 +427,6 @@ public sealed class AudioOutputDeviceDrivingTests
 
         Assert.Equal(96000, settings.OutputRate);
         Assert.Equal([96000], device.Requested);
-    }
-
-    // The output end of the bridge, with no GStreamer behind it.
-    private sealed class FakeOutputControl : IPcmOutputControl
-    {
-        public PcmFormat OutputFormat { get; set; } = PcmFormat.DefaultBus;
-
-        public PcmFormat BusFormat { get; set; } = PcmFormat.DefaultBus;
-
-        public bool EqualiserOversampled { get; set; }
-
-        public event Action? FormatChanged;
-
-        public int PinnedRate { get; private set; }
-
-        /// <summary>Every exclusive-open request, in order; 0 means "let the device go".</summary>
-        public List<int> ExclusiveRequests { get; } = [];
-
-        public void SetExclusiveOutput(int sampleRate)
-        {
-            ExclusiveRequests.Add(sampleRate);
-            ExclusiveOutputHeld = sampleRate > 0 && !RefusesExclusiveOutput;
-        }
-
-        /// <summary>Whether the sink refuses the exclusive open, the way a device in use does.</summary>
-        public bool RefusesExclusiveOutput { get; set; }
-
-        public bool ExclusiveOutputHeld { get; private set; }
-
-        /// <summary>How many times the sink has been asked to re-resolve the platform's default device.</summary>
-        public int Reopened { get; private set; }
-
-        public void ReopenOutputDevice() => Reopened++;
-
-        // Mirrors the bridge: pinning a rate is what the device is then fed, and the change is announced
-        // as it is applied — which is before anything has touched the hardware.
-        /// <summary>Whether the chain was last asked for bit-perfect output.</summary>
-        public bool BitPerfect { get; private set; }
-
-        public void ApplyOutputSettings(int fixedOutputRate, bool bitPerfect)
-        {
-            if (PinnedRate == fixedOutputRate && BitPerfect == bitPerfect)
-            {
-                return;
-            }
-
-            PinnedRate = fixedOutputRate;
-            BitPerfect = bitPerfect;
-            if (fixedOutputRate > 0)
-            {
-                OutputFormat = PcmFormat.StereoFloat(fixedOutputRate);
-            }
-
-            FormatChanged?.Invoke();
-        }
-
-        public void RaiseFormatChanged(PcmFormat format)
-        {
-            OutputFormat = format;
-            FormatChanged?.Invoke();
-        }
-    }
-
-    private sealed class FakeTrack : ITrack
-    {
-        public TrackId Id { get; } = TrackId.Generate();
-        public SourceId SourceId { get; } = SharedTestData.Source;
-        public string Name => "track";
-        public int Index => 0;
-        public int DiscNumber => 0;
-        public TimeSpan Duration => TimeSpan.FromMinutes(3);
-        public string FilePath => string.Empty;
-        public int SubsongIndex => 0;
     }
 
     // ── Platforms that cannot write the device's rate ─────────────────────────

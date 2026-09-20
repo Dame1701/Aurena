@@ -111,6 +111,35 @@ public interface IOutputDeviceRate
     bool TrySetSampleRate(int sampleRate);
 
     /// <summary>
+    ///     How many bits of each sample the device is actually carrying, or 0 when it cannot be determined.
+    ///     <para>
+    ///         The rate's other half, and just as capable of quietly undoing the chain's work: a device
+    ///         configured to carry sixteen bits narrows every sample of a 24-bit file on its way to the
+    ///         converter, and does it after the last stage Aurena can see. A caller treats 0 as "don't
+    ///         know" and claims nothing about the width — which is what every platform whose query is not
+    ///         written answers.
+    ///     </para>
+    /// </summary>
+    int CurrentSampleWidth();
+
+    /// <summary>
+    ///     Ask the device to carry at least <paramref name="significantBits" /> bits per sample, returning
+    ///     whether it now carries that many or more.
+    ///     <para>
+    ///         Only bit-perfect output asks. Like the rate, this is machine-wide state with no owner, and
+    ///         the mode that converts anyway gains nothing by reconfiguring the hardware — so a mode that
+    ///         is not promising to leave samples alone has no business here.
+    ///     </para>
+    ///     <para>
+    ///         Wider than asked for is success, not a miss: a 24-bit file in a 32-bit container arrives
+    ///         with every bit intact. Narrower is the failure this exists to detect, and false is how a
+    ///         caller learns not to call the result bit-perfect. <see cref="RestoreOriginalRate" /> puts
+    ///         back whatever this changed.
+    ///     </para>
+    /// </summary>
+    bool TrySetSampleWidth(int significantBits);
+
+    /// <summary>
     ///     Ask for sole use of the device, so that nothing else on the machine can mix into what reaches
     ///     the hardware. Returns whether Aurena now holds it.
     ///     <para>
@@ -136,9 +165,15 @@ public interface IOutputDeviceRate
     void ReleaseExclusiveUse();
 
     /// <summary>
-    ///     Put the device back to the rate it was on before Aurena first moved it, if it did. A no-op for an
-    ///     implementation that never moves anything, and best-effort by nature: the state is machine-wide
-    ///     and nothing guarantees this runs, so a process that dies leaves the rate where it was.
+    ///     Put the device back to the rate <i>and width</i> it was on before Aurena first moved it, if it
+    ///     did. A no-op for an implementation that never moves anything, and best-effort by nature: the
+    ///     state is machine-wide and nothing guarantees this runs, so a process that dies leaves the device
+    ///     where it was.
+    ///     <para>
+    ///         Both together rather than a restore each, because they are taken together: the width is only
+    ///         ever changed by the mode that changed the rate, at the moment it changed it, so a caller
+    ///         that put one back and not the other would be leaving the machine half-borrowed.
+    ///     </para>
     /// </summary>
     void RestoreOriginalRate();
 }

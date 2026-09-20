@@ -37,6 +37,10 @@ internal static class GStreamerNames
         internal const string WasapiSink = "wasapisink";
         internal const string AlsaSink = "alsasink";
         internal const string AutoAudioSink = "autoaudiosink";
+
+        // macOS's own sink, reached directly rather than through autoaudiosink when Aurena holds a device:
+        // only the concrete element has the "device" property that pins which one is opened.
+        internal const string OsxAudioSink = "osxaudiosink";
     }
 
     // Instance names — the readable id each element/pipeline is given in the graph.

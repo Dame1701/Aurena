@@ -27,6 +27,13 @@ internal sealed class WindowsOutputDeviceRate(ILogger<WindowsOutputDeviceRate> l
     // RateControl and WindowsAudioSinkFactory — so this stays false rather than pretending otherwise.
     public bool TrySetSampleRate(int sampleRate) => false;
 
+    // The width goes the same way as the rate and for the same reason: shared mode carries the endpoint's
+    // mix format, and an exclusive open names the format it wants rather than writing one onto the device.
+    // Reporting 0 keeps the readout from claiming a width nobody here measured.
+    public int CurrentSampleWidth() => 0;
+
+    public bool TrySetSampleWidth(int significantBits) => false;
+
     // WASAPI exclusive mode is an open, not a property: WindowsAudioSinkFactory does it by building a
     // wasapisink with exclusive=true, so there is nothing for this route to take.
     public bool TryTakeExclusiveUse() => false;

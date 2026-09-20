@@ -158,14 +158,16 @@ internal static class RemoteWebHandlers
     public static IResult SetVolume(IAudioPlayService audioService, IMemoryMessageBus messageBus, float volume)
     {
         audioService.Volume = Math.Clamp(volume, 0f, 100f) / 100f;
-        messageBus.Publish(new VolumeChangedEvent(audioService.Volume, audioService.IsMuted));
+        messageBus.Publish(new VolumeChangedEvent(
+            audioService.Volume, audioService.IsMuted, audioService.VolumeSource));
         return TypedResults.Ok();
     }
 
     public static IResult SetMute(IAudioPlayService audioService, IMemoryMessageBus messageBus, bool muted)
     {
         audioService.IsMuted = muted;
-        messageBus.Publish(new VolumeChangedEvent(audioService.Volume, audioService.IsMuted));
+        messageBus.Publish(new VolumeChangedEvent(
+            audioService.Volume, audioService.IsMuted, audioService.VolumeSource));
         return TypedResults.Ok();
     }
 

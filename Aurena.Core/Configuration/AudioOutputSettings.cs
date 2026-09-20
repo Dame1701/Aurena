@@ -32,6 +32,12 @@ public class AudioOutputSettings
     ///         because a mode that quietly kept any of them would be making a claim it does not keep.
     ///     </para>
     ///     <para>
+    ///         The fader is the one that comes back, pointed elsewhere. Aurena's own volume is a multiply
+    ///         and stays out, but the <i>device's</i> own volume is not ours to be accused of: see
+    ///         <see cref="IOutputDeviceVolume" /> for why that is the difference between a listener having
+    ///         a level control and having to leave the mode to reach one.
+    ///     </para>
+    ///     <para>
     ///         This was "switch device rate per track", and deliberately keeps its stored value. Somebody
     ///         who chose that wanted their files to reach the hardware unresampled, which is this with the
     ///         rest of the promise kept — so the rate behaviour they picked survives the upgrade exactly.
@@ -94,11 +100,12 @@ public class AudioOutputSettings
     ///     can play while it holds it.
     ///     <para>
     ///         Only <see cref="BitPerfect" /> asks for this, and it is what turns "Aurena does not alter
-    ///         these samples" into "nothing alters these samples". Shared output leaves three things
-    ///         outside Aurena's view that can: the system volume, anything else making a sound, and a
-    ///         device format narrower than the file. None of the three can be detected from inside this
-    ///         process, so without exclusive use the stronger claim is not available to make — which is
-    ///         why this is a second answer rather than something bit-perfect assumes.
+    ///         these samples" into "nothing alters these samples". Shared output leaves two things outside
+    ///         Aurena's view that can: the system volume, and anything else making a sound — which
+    ///         includes anything else moving the device's format back out from under the width the mode
+    ///         set. Neither can be detected from inside this process, so without exclusive use the
+    ///         stronger claim is not available to make — which is why this is a second answer rather than
+    ///         something bit-perfect assumes.
     ///     </para>
     ///     <para>
     ///         Where a rate can only be reached by taking the device
@@ -115,6 +122,24 @@ public class AudioOutputSettings
     ///     Following the device with no device to ask leaves it unpinned, which is no worse than the
     ///     platform could manage anyway.
     /// </summary>
+    /// <summary>
+    ///     What the output device's own volume was on before Aurena moved it, or -1 for "we have not moved
+    ///     one". Persisted rather than held in memory because the level it restores belongs to the machine,
+    ///     not to this process: a run that is killed leaves the device turned down, and only something
+    ///     written down survives to put it back.
+    ///     <para>
+    ///         Not a control — nothing in the UI shows or edits this. It is bookkeeping for the promise
+    ///         that switching bit-perfect output off leaves the machine as it was found.
+    ///     </para>
+    /// </summary>
+    public float DeviceVolumeBeforeAurena { get; set; } = NoDeviceVolumeHeld;
+
+    /// <summary>
+    ///     <see cref="DeviceVolumeBeforeAurena" /> when there is nothing to give back. Negative rather than
+    ///     zero, because zero is a level a device can genuinely have been left on.
+    /// </summary>
+    public const float NoDeviceVolumeHeld = -1f;
+
     public int PinnedOutputRate(int deviceSampleRate)
         => OutputRate switch
         {

@@ -87,6 +87,5 @@ public sealed class VuBarPitchSettingTests
             new PlaybackWarningViewModel(_bus, new ImmediateDispatcher()),
             new PlayQueueViewModel(_bus, new PlayQueueService(_bus), new ImmediateDispatcher()),
             new SignalChainViewModel(_bus, new ImmediateDispatcher(), new AudioOutputSettings(),
-                new FakeOutputDeviceRate(), new AudioProcessingAvailability(_bus, new ImmediateDispatcher(), new AudioOutputSettings())),
-            new AudioProcessingAvailability(_bus, new ImmediateDispatcher(), new AudioOutputSettings()));
+                new FakeOutputDeviceRate(), new AudioProcessingAvailability(_bus, new ImmediateDispatcher(), new AudioOutputSettings())));
 }

@@ -39,6 +39,7 @@ public class AudioPlayServiceAdvanceTests
             {
                 Loop = LoopMode.All
             }, new PlayQueueService(_bus),
+            new OutputVolumeController(_engine, new NullOutputDeviceVolume(), new AudioOutputSettings()),
             NullLogger<AudioPlayService>.Instance, random);
 
     // The UI thread reads the playing collection and the playing index together (CanSkipPrevious → the cursor,
@@ -165,6 +166,7 @@ public class AudioPlayServiceAdvanceTests
                 Shuffle = true,
                 Loop = LoopMode.One
             }, new PlayQueueService(_bus),
+            new OutputVolumeController(_engine, new NullOutputDeviceVolume(), new AudioOutputSettings()),
             NullLogger<AudioPlayService>.Instance);
 
         // Assert
@@ -183,6 +185,7 @@ public class AudioPlayServiceAdvanceTests
                 Shuffle = true,
                 Loop = LoopMode.All
             }, new PlayQueueService(_bus),
+            new OutputVolumeController(_engine, new NullOutputDeviceVolume(), new AudioOutputSettings()),
             NullLogger<AudioPlayService>.Instance);
 
         // Assert

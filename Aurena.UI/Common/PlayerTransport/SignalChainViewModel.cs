@@ -64,6 +64,11 @@ public class SignalChainViewModel : ViewModelBase
     // because it outlives the reports it came from: see ResolveSource.
     private AudioSourceFormat? _shownSource;
     private int _deviceSampleRate;
+
+    // How wide the device is carrying samples, 0 where the platform cannot say. Held only to tell the two
+    // ways bit-perfect can fall short apart — a wrong rate and a narrowed sample read identically from the
+    // state alone, and a tooltip naming the wrong one sends a listener to fix something that is not broken.
+    private int _deviceSampleWidth;
     private LoudnessGainAppliedEvent? _lastLoudness;
     private bool _oversampleEqualiser;
     private BitPerfectState _bitPerfect;
@@ -105,6 +110,12 @@ public class SignalChainViewModel : ViewModelBase
         SubscribeOnUi<LoudnessGainAppliedEvent>(OnLoudnessGainApplied);
         SubscribeOnUi<EqualiserGainsChangedEvent>(OnEqualiserGainsChanged);
         SubscribeOnUi<MediaEngineTrackChangedEvent>(OnTrackChanged);
+
+        // The mode is the one thing here that cannot be seeded from the settings and the hardware: whether
+        // the device granted sole use is the output's answer, not a reading of what was asked for. So it
+        // is asked for — after the subscriptions, and asked rather than waited for, because the output
+        // settles before this is built and says nothing again until something changes.
+        messageBus.Publish(new OutputAnnouncementRequestedEvent(EvenIfUnchanged: true));
     }
 
     // The readout is split into values and their units rather than pre-formatted strings, because the view
@@ -156,6 +167,18 @@ public class SignalChainViewModel : ViewModelBase
     public bool IsDeviceConverting => _deviceSampleRate > 0 && _deviceSampleRate != _outputFormat.SampleRate;
 
     /// <summary>
+    ///     Whether the device is carrying fewer bits than the file has. The other way bit-perfect falls
+    ///     short, and indistinguishable from a refused rate in the state alone — which is why the width is
+    ///     carried at all. False wherever the width could not be read: a stage nobody measured is not one
+    ///     to accuse. False too for a float bus, which was never quantised to a depth and so has no bits
+    ///     to lose. In bit-perfect nothing is pinned, so the output format is the file's own.
+    /// </summary>
+    private bool DeviceIsNarrowing
+        => !_outputFormat.SampleFormat.IsFloat()
+           && _deviceSampleWidth > 0
+           && _deviceSampleWidth < _outputFormat.SampleFormat.SignificantBits();
+
+    /// <summary>
     ///     Whether the source is being resampled on its way to the bus. False when the rates match and when
     ///     the source has no rate of its own to resample from (synthesis renders at the bus rate directly).
     /// </summary>
@@ -165,32 +188,47 @@ public class SignalChainViewModel : ViewModelBase
     ///     What bit-perfect output is actually achieving, in one word. Null when it is switched off, so the
     ///     strip carries nothing about a mode nobody asked for.
     ///     <para>
-    ///         The word changes with the outcome and not with the setting: "Bit-perfect" is used only when
-    ///         every stage that could have altered the samples has confirmed it did not, and the weaker
-    ///         outcomes say the weaker thing rather than dressing themselves up as the strong one.
+    ///         The word changes with the outcome and not with the setting: it says "Bit-perfect" only where
+    ///         every stage that could have altered the samples has confirmed it did not, and the outcome
+    ///         that did not reach that says the weaker thing rather than dressing itself up as the strong
+    ///         one. Where the mode was reached, the qualifier names how the device is held — and both
+    ///         reached outcomes carry one, because the samples Aurena sends are identical either way and a
+    ///         qualifier on only one of them read as the word being taken away rather than as the device
+    ///         being shared. The seal grades the mode itself and does not split the two.
     ///     </para>
     /// </summary>
     public string? BitPerfectLabel => _bitPerfect switch
     {
-        BitPerfectState.BitPerfect => "Bit-perfect",
-        BitPerfectState.Unaltered => "Unaltered",
+        BitPerfectState.BitPerfect => "Bit-perfect · exclusive",
+        BitPerfectState.Unaltered => "Bit-perfect · shared",
         BitPerfectState.SystemConverting => "Converted",
         _ => null
     };
 
     public bool HasBitPerfect => BitPerfectLabel is not null;
 
-    /// <summary>Whether the strong claim is the one being made — the marker is accented only for that.</summary>
-    public bool IsBitPerfect => _bitPerfect == BitPerfectState.BitPerfect;
+    /// <summary>
+    ///     Whether the mode was reached — the chain altered nothing and the device is on the file's rate.
+    ///     The marker is accented for that and dim when the device refused, because the accent grades the
+    ///     mode and the word says how the device is held.
+    /// </summary>
+    public bool IsBitPerfectReached => _bitPerfect is BitPerfectState.BitPerfect or BitPerfectState.Unaltered;
 
     /// <summary>
-    ///     The marker's glyph, which follows the outcome for the same reason the word does. A seal of
+    ///     The marker's glyph, which grades the mode and leaves the hold to the word beside it. A seal of
     ///     approval over "Converted" would be the badge contradicting the label it sits next to — that
     ///     outcome is the mode asking and being refused, so it wears the warning seal instead.
     /// </summary>
-    public IconDescriptor BitPerfectIcon => _bitPerfect == BitPerfectState.SystemConverting
-        ? PackIconPhosphorIconsKind.SealWarning
-        : PackIconPhosphorIconsKind.SealCheck;
+    public IconDescriptor BitPerfectIcon => _bitPerfect switch
+    {
+        // Refused: the mode asked and the device would not move, so the system is converting anyway.
+        BitPerfectState.SystemConverting => PackIconPhosphorIconsKind.SealWarning,
+
+        // Reached, exclusively or shared alike. The seal does not split these two: the word already does,
+        // and a check that came and went as the device was shared said the difference a second time in a
+        // way that read as the mode being lost rather than as the device being shared.
+        _ => PackIconPhosphorIconsKind.SealCheck
+    };
 
     // Whether the sample-altering stages are out of the chain. The shared answer, not this class's own
     // reading of the mode: the strip names the mode (that is its job) but does not get to decide
@@ -288,6 +326,7 @@ public class SignalChainViewModel : ViewModelBase
     {
         _outputFormat = e.OutputFormat;
         _deviceSampleRate = e.DeviceSampleRate;
+        _deviceSampleWidth = e.DeviceSampleWidth;
         _oversampleEqualiser = e.EqualiserOversampled;
         _bitPerfect = e.BitPerfect;
         RaiseOutputChanged();
@@ -388,7 +427,7 @@ public class SignalChainViewModel : ViewModelBase
         this.RaisePropertyChanged(nameof(IsResampling));
         this.RaisePropertyChanged(nameof(HasBitPerfect));
         this.RaisePropertyChanged(nameof(BitPerfectLabel));
-        this.RaisePropertyChanged(nameof(IsBitPerfect));
+        this.RaisePropertyChanged(nameof(IsBitPerfectReached));
         this.RaisePropertyChanged(nameof(BitPerfectIcon));
         this.RaisePropertyChanged(nameof(ChainDetail));
     }
@@ -436,22 +475,27 @@ public class SignalChainViewModel : ViewModelBase
             : $"Loudness: {gain} dB ({LoudnessOriginLabel(_lastLoudness?.Origin)})";
     }
 
-    // What the one-word marker stands for, spelled out — including, for each outcome short of the strong
-    // one, which stage is the reason. A listener who turned this on wants to know whether they got it, and
-    // being told only "Unaltered" leaves them to guess at why it is not the other word.
+    // What the marker stands for, spelled out — including, for each outcome short of the strong one,
+    // which stage is the reason and what would close the gap. A listener who turned this on wants to know
+    // whether they got it, and a one-word marker can only say so much.
     private string? BitPerfectDetail()
         => _bitPerfect switch
         {
             BitPerfectState.BitPerfect =>
-                "Bit-perfect: the chain alters nothing, your device is on this file's rate, and Aurena "
-                + "holds it — nothing else can mix into what it receives",
+                "Bit-perfect, on an exclusive device: the chain alters nothing, your device is on this "
+                + "file's rate, and Aurena holds it — nothing else can mix into what it receives",
             BitPerfectState.Unaltered =>
-                "Unaltered by Aurena: the chain alters nothing and your device is on this file's rate, but "
-                + "it is shared — your system volume, another application, or a device set narrower than "
-                + "this file can still change what you hear",
-            BitPerfectState.SystemConverting =>
-                "Bit-perfect is on, but your device is not on this file's rate — it refused the change, or "
-                + "this platform cannot make it — so the system is converting on the way out",
+                "Bit-perfect, on a shared device: the chain alters nothing and your device is on this "
+                + "file's rate and sample width, but it is shared — your system volume or another "
+                + "application can still change what you hear. Take exclusive control under "
+                + "Audio Processing → Output to shut them out",
+            BitPerfectState.SystemConverting => DeviceIsNarrowing
+                ? $"Bit-perfect is on and your device is on this file's rate, but it is carrying "
+                  + $"{_deviceSampleWidth}-bit samples and this file has "
+                  + $"{_outputFormat.SampleFormat.SignificantBits()} — every sample is being cut down to fit "
+                  + "on the way to the converter"
+                : "Bit-perfect is on, but your device is not on this file's rate — it refused the change, "
+                  + "or this platform cannot make it — so the system is converting on the way out",
             _ => null
         };
 
