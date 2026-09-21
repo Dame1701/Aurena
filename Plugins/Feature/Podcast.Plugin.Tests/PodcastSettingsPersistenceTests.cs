@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using System.Text.Json.Nodes;
 using Aurena.Core.Security;
 using Aurena.Testing;
 using Microsoft.Extensions.Configuration;
@@ -30,6 +31,28 @@ public sealed class PodcastSettingsPersistenceTests
         Assert.Equal(30, (int)json["RefreshIntervalMinutes"]!);
         Assert.Equal("pool-id", (string)json["DefaultMediaPoolId"]!);
         Assert.True((bool)json["AutoDownload"]!);
+    }
+
+    // Builds before the OS credential store existed wrote these straight into the section as plaintext.
+    // Declining to write the key is not enough to remove one already on disk — the real service mutates
+    // the section it loaded — so the save that migrates them into the store must scrub the old copy.
+    [Fact]
+    public void SettingsEvent_ScrubsPlaintextApiCredentialsLeftByAnOlderBuild()
+    {
+        var services = new ServiceCollection();
+        services.AddPodcastSettings();
+        var probe = SettingsPersistenceProbe.From(services);
+
+        var existing = new JsonObject
+        {
+            ["ApiKey"] = "plaintext-key",
+            ["ApiSecret"] = "plaintext-secret"
+        };
+
+        var (_, json) = probe.Apply(SampleEvent, existing);
+
+        Assert.False(json.ContainsKey("ApiKey"));
+        Assert.False(json.ContainsKey("ApiSecret"));
     }
 
     [Fact]

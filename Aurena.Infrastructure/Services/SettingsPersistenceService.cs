@@ -46,6 +46,26 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             File.Delete(tempPath);
         }
 
+        RegisterBuiltInMappings(this);
+
+        foreach (var contributor in contributors)
+        {
+            contributor.Configure(this);
+        }
+    }
+
+
+    /// <summary>
+    ///     The host-owned sections' mappings, registered against <paramref name="target" />. Separate from the
+    ///     constructor so a test can drive them through <c>SettingsPersistenceProbe</c> exactly as it drives a
+    ///     plugin's contributed ones — otherwise these, the built-ins, would be the only mappings in the app
+    ///     reachable solely by standing up the real service over a real file.
+    /// </summary>
+    internal static void RegisterBuiltInMappings(ISettingsPersistenceService target)
+    {
+        void Register<TEvent>(string section, Action<TEvent, JsonObject> mutate) where TEvent : AppEvent
+            => target.Register(section, mutate);
+
         Register<CrossfadeSettingsChangedEvent>("Crossfade", (e, s) =>
         {
             s["Enabled"] = e.Enabled;
@@ -168,6 +188,12 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             s["Username"] = e.Username;
             // Password is a secret: it goes to the OS credential store via SecretPersistenceService, never
             // into this JSON. See SecretRegistrationExtensions / SecretKeys.Smtp.Password.
+            //
+            // Removed rather than merely skipped. Builds before the credential store wrote it here in
+            // plaintext, and this section is mutated in place (UpdateSettingAsync loads it from disk), so
+            // not writing the key leaves the old value sitting there for good — readable, and outliving
+            // the migration that was supposed to move it somewhere safe.
+            s.Remove("Password");
             s["FromName"] = e.FromName;
             s["FromAddress"] = e.FromAddress;
         });
@@ -226,11 +252,6 @@ public class SettingsPersistenceService : ISettingsPersistenceService
         Register<SelectedPluginChangedEvent>("Shell", (e, s) => s["LastSelectedPluginTab"] = e.PluginName);
         Register<SelectedEditorChangedEvent>("Shell", (e, s) => s["LastSelectedEditorTab"] = e.EditorName);
         Register<EditorPanelExpandedChangedEvent>("Shell", (e, s) => s["EditorPanelExpanded"] = e.IsExpanded);
-
-        foreach (var contributor in contributors)
-        {
-            contributor.Configure(this);
-        }
     }
 
     public void Register<TEvent>(string section, Action<TEvent, JsonObject> mutate) where TEvent : AppEvent

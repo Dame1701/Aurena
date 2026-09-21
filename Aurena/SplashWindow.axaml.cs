@@ -56,15 +56,13 @@ public partial class SplashWindow : ReactiveWindow<SplashWindowViewModel>
         // answered, and Bounds is the honest fallback.
         var ownerBox = owner.FrameSize ?? owner.Bounds.Size;
 
-        // Position is in physical pixels while Width/Height are DIPs, so both footprints have to be
-        // scaled before one can be taken off the other. Same conversion WindowStatePersistence makes.
-        var ownerSize = PixelSize.FromSize(ownerBox, owner.RenderScaling);
-        var splashSize = PixelSize.FromSize(new Size(Width, Height), owner.RenderScaling);
-
+        // DesktopScaling, not RenderScaling: Position lives in desktop coordinates, and on macOS those
+        // are points — the native backend reports DesktopScaling as 1.0 however high RenderScaling goes.
+        // Scaling by the render factor instead doubled the offset on every Retina Mac and put the splash
+        // near the shell's bottom-right corner. See WindowGeometry.
         WindowStartupLocation = WindowStartupLocation.Manual;
-        Position = new PixelPoint(
-            owner.Position.X + ((ownerSize.Width - splashSize.Width) / 2),
-            owner.Position.Y + ((ownerSize.Height - splashSize.Height) / 2));
+        Position = WindowGeometry.CentreChildOnOwner(
+            owner.Position, ownerBox, new Size(Width, Height), owner.DesktopScaling);
     }
 
     public async Task FadeOutAsync()

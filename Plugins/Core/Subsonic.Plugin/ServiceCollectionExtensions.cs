@@ -28,6 +28,10 @@ internal static class ServiceCollectionExtensions
             .AddSettingsPersistence<SubsonicServerSettingsChangedEvent>(SubsonicSettings.SectionName, (e, s) =>
             {
                 // Password/ApiKey are secrets → OS credential store (AddSecretPersistence below), not JSON.
+                // Removed, not just skipped: builds before the credential store wrote them here in
+                // plaintext, and the section is mutated in place, so skipping would preserve them for good.
+                s.Remove("Password");
+                s.Remove("ApiKey");
                 s["Enabled"] = e.Enabled;
                 s["Port"] = e.Port;
                 s["Username"] = e.Username;

@@ -21,6 +21,10 @@ internal static class ServiceCollectionExtensions
             .AddSettingsPersistence<PodcastSettingsChangedEvent>(PodcastSettings.SectionName, (e, s) =>
             {
                 // ApiKey/ApiSecret are secrets → OS credential store (AddSecretPersistence below), not JSON.
+                // Removed, not just skipped: builds before the credential store wrote them here in
+                // plaintext, and the section is mutated in place, so skipping would preserve them for good.
+                s.Remove("ApiKey");
+                s.Remove("ApiSecret");
                 s["RefreshIntervalMinutes"] = e.RefreshIntervalMinutes;
                 s["DefaultMediaPoolId"] = e.DefaultMediaPoolId;
                 s["AutoDownload"] = e.AutoDownload;
