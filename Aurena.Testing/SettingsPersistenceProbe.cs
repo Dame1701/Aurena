@@ -57,6 +57,22 @@ public sealed class SettingsPersistenceProbe : ISettingsPersistenceService
     ///     section that forgot to wire up persistence is itself a failure worth surfacing.
     /// </summary>
     public (string Section, JsonObject Json) Apply<TEvent>(TEvent settingsEvent) where TEvent : AppEvent
+        => Apply(settingsEvent, new JsonObject());
+
+    /// <summary>
+    ///     As <see cref="Apply{TEvent}(TEvent)" />, but against a section that already holds
+    ///     <paramref name="existing" /> — which is what the real service does: it loads the section from disk
+    ///     and mutates it in place (see <c>SettingsPersistenceService.UpdateSettingAsync</c>), so a key the
+    ///     mapping never writes is *kept*, not dropped.
+    ///     <para>
+    ///         That distinction is the whole point of the overload. Applying to a fresh object can only prove
+    ///         a mapping doesn't *add* a key; it can never catch a stale one it fails to *remove* — which is
+    ///         how a plaintext credential written by an older build outlives its migration into the OS
+    ///         credential store.
+    ///     </para>
+    /// </summary>
+    public (string Section, JsonObject Json) Apply<TEvent>(TEvent settingsEvent, JsonObject existing)
+        where TEvent : AppEvent
     {
         if (!_mappings.TryGetValue(typeof(TEvent), out var mapping))
         {
@@ -64,8 +80,7 @@ public sealed class SettingsPersistenceProbe : ISettingsPersistenceService
                 $"No settings persistence was registered for {typeof(TEvent).Name}.");
         }
 
-        var json = new JsonObject();
-        ((Action<TEvent, JsonObject>)mapping.Mutate)(settingsEvent, json);
-        return (mapping.Section, json);
+        ((Action<TEvent, JsonObject>)mapping.Mutate)(settingsEvent, existing);
+        return (mapping.Section, existing);
     }
 }

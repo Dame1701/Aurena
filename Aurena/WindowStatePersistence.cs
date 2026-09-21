@@ -65,7 +65,10 @@ internal static class WindowStatePersistence
             return;
         }
 
-        var size = PixelSize.FromSize(window.Bounds.Size, window.RenderScaling);
+        // DesktopScaling, because this size is about to be combined with Position and compared against
+        // Screen bounds, all of which are desktop coordinates. RenderScaling would make the frame twice
+        // its real size on a Retina Mac and mis-place the rescue centring below. See WindowGeometry.
+        var size = WindowGeometry.ToDesktopSize(window.Bounds.Size, window.DesktopScaling);
         var frame = new PixelRect(window.Position, size);
         if (screens.All.Any(s => s.Bounds.Intersects(frame)))
         {
