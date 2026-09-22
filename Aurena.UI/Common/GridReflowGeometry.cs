@@ -36,4 +36,30 @@ internal static class GridReflowGeometry
 
         return builder.Build();
     }
+
+    /// <summary>
+    ///     Where a tile arranged in <paramref name="slot" /> is actually being drawn while it wears
+    ///     <paramref name="transform" /> — the rect the eye sees rather than the one the layout assigned.
+    /// </summary>
+    /// <remarks>
+    ///     A reflow that interrupts the one before it must glide from here, not from the previous slot: a
+    ///     tile caught mid-glide is somewhere between two slots, and restarting from either of them is a
+    ///     jump. With no glide in flight the transform is the identity and this is the slot itself, so the
+    ///     uninterrupted case needs no special casing.
+    ///     <para>
+    ///         Reflow transforms only ever scale and translate about the tile's top-left, so the drawn rect
+    ///         is fixed by where that corner and the opposite one land.
+    ///     </para>
+    /// </remarks>
+    public static Rect DrawnAs(Rect slot, Matrix transform)
+    {
+        var nearCorner = default(Point) * transform;
+        var farCorner = new Point(slot.Width, slot.Height) * transform;
+
+        return new Rect(
+            slot.X + nearCorner.X,
+            slot.Y + nearCorner.Y,
+            farCorner.X - nearCorner.X,
+            farCorner.Y - nearCorner.Y);
+    }
 }

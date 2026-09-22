@@ -78,9 +78,15 @@ public class CollectionTile : TemplatedControl
         AvaloniaProperty.Register<CollectionTile, CollectionTileTip?>(nameof(CaptionTip));
 
     // How long a tile takes to glide from the slot it had before the grid reflowed into its new one.
-    // Short on purpose: this is a settle, not a journey — a tile that changes row can cross the whole
-    // grid, and a slow crossing reads as the contents being shuffled rather than the window resizing.
-    private static readonly TimeSpan ReflowDuration = TimeSpan.FromMilliseconds(200);
+    // Long enough for the eye to follow a tile that changes row — under a fifth of a second the move is
+    // over before it has been seen, which is what makes a reflow read as a flicker rather than a motion —
+    // and short enough that it still settles within the same gesture that caused it.
+    private static readonly TimeSpan ReflowDuration = TimeSpan.FromMilliseconds(400);
+
+    // Eases in barely at all and decelerates the whole way: the tile leaves promptly (so the glide keeps
+    // up with a drag that is still going) and arrives asymptotically, which is what reads as "settling"
+    // rather than "stopping". A symmetric ease would instead read as the grid being animated at you.
+    private static readonly Easing ReflowEasing = new SplineEasing(0.2, 0, 0, 1);
 
     // The rect this tile was arranged in before the most recent arrange — the slot a reflow glides from.
     private Rect _previousSlot;
@@ -252,13 +258,13 @@ public class CollectionTile : TemplatedControl
 
         if (reflowed)
         {
-            GlideFromPreviousSlot(artworkGrowth);
+            GlideIntoNewSlot(artworkGrowth);
         }
     }
 
     /// <summary>
-    ///     Draws the tile back in the slot it occupied before the grid reflowed and lets a transition carry
-    ///     it into the one it now has.
+    ///     Draws the tile back where it was on screen before the grid reflowed and lets a transition carry
+    ///     it into the slot it now has.
     /// </summary>
     /// <param name="artworkGrowth">
     ///     How much taller the artwork has just become. The tile is already in its new slot but still at its
@@ -266,9 +272,13 @@ public class CollectionTile : TemplatedControl
     ///     pass — so the rect it is gliding *to* is the arranged one grown by this. Waiting for the settled
     ///     rect instead would cost a frame, and that frame would paint the jump the glide exists to hide.
     /// </param>
-    private void GlideFromPreviousSlot(double artworkGrowth)
+    private void GlideIntoNewSlot(double artworkGrowth)
     {
-        var from = _previousSlot;
+        // Where the tile is being drawn right now, which is the previous slot only when nothing is in
+        // flight. Resizing a window crosses column counts in quick succession, and a glide that restarts
+        // from the slot a still-moving tile has already left is the stutter this reads past. Taken before
+        // the transitions are torn down below, which ends the animation holding this value.
+        var from = GridReflowGeometry.DrawnAs(_previousSlot, RenderTransform?.Value ?? Matrix.Identity);
         var to = Bounds.WithHeight(Bounds.Height + artworkGrowth);
         if (from.Width <= 0 || from.Height <= 0 || to.Width <= 0 || to.Height <= 0)
         {
@@ -289,7 +299,7 @@ public class CollectionTile : TemplatedControl
             {
                 Property = RenderTransformProperty,
                 Duration = ReflowDuration,
-                Easing = new CubicEaseOut()
+                Easing = ReflowEasing
             }
         ];
 

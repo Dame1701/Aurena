@@ -35,6 +35,40 @@ public class GridReflowGeometryTests
         Assert.True(GridReflowGeometry.InverseOf(slot, slot).IsIdentity);
     }
 
+    [Fact]
+    public void DrawnAs_IsTheSlotItselfWhenNoGlideIsInFlight()
+    {
+        var slot = new Rect(200, 100, 200, 240);
+
+        Assert.Equal(slot, GridReflowGeometry.DrawnAs(slot, Matrix.Identity));
+    }
+
+    [Fact]
+    public void DrawnAs_ReportsWhereAGlidingTileIsActuallyBeingDrawn()
+    {
+        var slot = new Rect(400, 0, 200, 240);
+        var midGlide = Matrix.CreateScale(1.5, 1.25) * Matrix.CreateTranslation(-200, 40);
+
+        Assert.Equal(new Rect(200, 40, 300, 300), GridReflowGeometry.DrawnAs(slot, midGlide));
+    }
+
+    [Fact]
+    public void InterruptedGlide_RestartedFromTheDrawnRect_PaintsTheTileWhereItAlreadyWas()
+    {
+        // A tile part-way through a glide out of a slot twice the size of the one it now sits in — the
+        // state a window resize leaves it in when it crosses a second column boundary mid-glide.
+        var interruptedSlot = new Rect(500, 260, 200, 240);
+        var inFlight = GridReflowGeometry.InverseOf(new Rect(0, 0, 400, 480), interruptedSlot).Value;
+        var drawn = GridReflowGeometry.DrawnAs(interruptedSlot, inFlight);
+
+        var newSlot = new Rect(800, 0, 200, 240);
+        var restarted = GridReflowGeometry.InverseOf(drawn, newSlot).Value;
+
+        // The first frame of the second glide paints the tile exactly where the first glide had it, so the
+        // restart is invisible. Starting from `interruptedSlot` instead would jump it there first.
+        Assert.Equal(drawn, GridReflowGeometry.DrawnAs(newSlot, restarted));
+    }
+
     // Where a point of the tile's own content ends up on screen: the render transform maps it within the
     // slot the layout arranged, so the slot's own position is added back on.
     private static Point Drawn(Rect slot, Point point, Matrix transform)

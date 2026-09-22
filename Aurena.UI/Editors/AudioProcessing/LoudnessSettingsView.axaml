@@ -31,7 +31,7 @@
 
             <!--  Master switch — off restores unity gain (playback is never normalised)  -->
             <common:SettingRow
-                Description="Level tracks to a consistent loudness (ReplayGain / EBU R128) using their analysed gain">
+                Description="Normalise track loudness using analysed ReplayGain / EBU R128 data">
                 <ToggleSwitch
                     IsChecked="{CompiledBinding LoudnessEnabled,
                                                 Mode=TwoWay}"
