@@ -7,6 +7,7 @@ using Aurena.Core.Remote;
 using Aurena.Extensibility;
 using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Podcast.Plugin.Artwork;
 using Podcast.Plugin.Badges;
 using Podcast.Plugin.Search;
@@ -32,10 +33,11 @@ internal static class ServiceCollectionExtensions
             .AddSingleton<PodcastFeedViewModelFactory>(sp =>
             {
                 var artworkCache = sp.GetRequiredService<IPodcastArtworkCache>();
+                var logger = sp.GetRequiredService<ILogger<PodcastFeedViewModel>>();
                 return (feed, onSelect, onUnsubscribe, onChangeMediaPool, getMediaPools, onRevealLocation) =>
                     new PodcastFeedViewModel(
                         feed, onSelect, onUnsubscribe, onChangeMediaPool, getMediaPools, onRevealLocation,
-                        artworkCache);
+                        artworkCache, logger);
             })
             .AddSingleton<PodcastsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PodcastsPluginViewModel>())

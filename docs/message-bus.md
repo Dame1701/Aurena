@@ -102,7 +102,8 @@ result was an intermittent "wrong track on next / track-end", the classic torn-r
 class that subscribes to `IMemoryMessageBus`, it flags a write to a field / auto-property from a **public**
 method when a **non-entry-point** method (a handler or a private helper) also writes that member — i.e. a
 public entry point mutating lane-owned state. `AURBUS001` is the complement: it catches a *handler* letting
-its work escape the lane; `AURBUS002` catches a *caller* mutating lane state without going through the lane.
+its work escape the lane; `AURBUS002` catches a *caller* mutating lane state without going through the lane;
+`AURBUS003` catches a *handler registered in a shape the bus cannot await at all*.
 
 It is deliberately conservative to stay false-positive-free: it sees only direct assignments (not
 collection-mutating calls like `_queue.RemoveAt(...)`), ignores writes made inside a `lock` (a class that
@@ -126,6 +127,35 @@ with a handler (rule 2) or is genuinely independent (rule 3). So an AURBUS001 wa
 that call, not an automatic bug. When the work provably shares no state (a one-time startup backfill on a
 different table is the usual case), suppress it with a justifying comment; otherwise funnel it through the
 bus or run it inline. The `message-bus-serialization-guard` skill walks the decision.
+
+## Enforcement (AURBUS003)
+
+The same analyzer carries a second rule, and this one **does** apply to ViewModels. `AURBUS003` (build
+**error**) flags a handler registered with the *synchronous* `Subscribe<T>(Action<T>)` overload that
+reaches async work nothing awaits — whether the discarded `Task` is written straight into the lambda or
+sits a helper or two away, which is how it usually hides:
+
+```csharp
+// AURBUS003: the bus has no Task to wait on, so the next update is delivered mid-reload.
+_messageBus.Subscribe<PodcastLibraryUpdatedEvent>(_ => ReloadSubscriptions());
+private void ReloadSubscriptions() => _ = LoadSubscriptionsAsync();
+
+// The fix — the bus awaits the reload, so two updates can't rebuild the list at once.
+_messageBus.SubscribeAsync<PodcastLibraryUpdatedEvent>(_ => LoadSubscriptionsAsync());
+```
+
+AURBUS001's ViewModel exemption holds because AURUI001 polices which *thread* a ViewModel writes on. But
+nothing polices whether two of its handlers *overlap*: two correctly marshalled reloads still interleave
+on the same `ObservableCollection`, and the serial queue was what prevented it. So AURBUS003 covers every
+subscriber, ViewModels included.
+
+Unlike AURBUS001 this rule reads intent, not just shape: the synchronous overload returns `void`, so
+there is no version of "start async work here" that the bus can await. The fix is always `SubscribeAsync`.
+
+One exemption: an unawaited `RunOnUi` is a *thread hop*, not an escape. `ViewModelBase.RunOnUi` posts to
+the dispatcher, which has its own ordered queue, so two handoffs still reach the UI thread in the order
+they were made. Holding the bus lane open for one would couple it to UI-thread availability — a cost for
+a high-frequency progress event, with no ordering gained.
 
 ## `PublishSync` caveat
 
