@@ -48,6 +48,14 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // the node's own label ("Scan library", "Fetch artwork", …) generically — the host names no phase, and a
     // newly-contributed node's action reads correctly with no host edit.
     private readonly IWorkflowNodeRegistry _nodeRegistry;
+
+    // Scan toggles persist as the user clicks them, so a quick second click puts a second save in the
+    // air while the first is still awaiting the database. Each save reads the tab and builds its
+    // MediaPool before awaiting, so overlapping them lets the save that started first land last and
+    // write back state the user has already moved on from. One at a time, and each reads the tab
+    // once it is its turn. Not disposed: nothing takes its AvailableWaitHandle, and the hub lives as
+    // long as the shell does.
+    private readonly SemaphoreSlim _persistGate = new(1, 1);
     private readonly IPoolAudioProbe _poolAudioProbe;
 
     // Post-scan follow-on nodes, built by whoever contributes them (the album plugin appends its artwork
@@ -944,6 +952,7 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
     // a persistence error is swallowed rather than left to fault an untracked task.
     private async Task PersistPoolSettingsAsync(PoolScanTabViewModel tab)
     {
+        await _persistGate.WaitAsync();
         try
         {
             if (_mediaPoolService.GetById(tab.PoolId) is not { } pool)
@@ -979,6 +988,10 @@ internal sealed class ScanHubViewModel : MediaPluginViewModel
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Remembering a scan toggle is a convenience, not correctness — don't let a save failure crash.
+        }
+        finally
+        {
+            _persistGate.Release();
         }
     }
 

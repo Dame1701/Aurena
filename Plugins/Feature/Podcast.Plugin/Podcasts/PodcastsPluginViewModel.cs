@@ -77,7 +77,10 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
             GetMediaPoolItemsAsync,
             RevealFeedLocation);
 
-        _messageBus.Subscribe<PodcastLibraryUpdatedEvent>(_ => ReloadSubscriptions());
+        // SubscribeAsync, not Subscribe: the reload is async, and handing the bus the Task is what lets its
+        // serial queue hold the next update until this one has finished rebuilding Subscriptions. Discarding
+        // it instead let a refresh-driven reload interleave with the one an unsubscribe was already running.
+        _messageBus.SubscribeAsync<PodcastLibraryUpdatedEvent>(_ => LoadSubscriptionsAsync());
         _messageBus.Subscribe<PodcastRefreshStartedEvent>(OnRefreshStarted);
         _messageBus.Subscribe<PodcastRefreshProgressEvent>(OnRefreshProgress);
         _messageBus.Subscribe<PodcastRefreshCompletedEvent>(_ => OnRefreshCompleted());
@@ -391,11 +394,6 @@ internal class PodcastsPluginViewModel : MediaLibraryPluginViewModel
                 IsDefault = p.IsDefault
             })
             .ToList();
-    }
-
-    private void ReloadSubscriptions()
-    {
-        _ = LoadSubscriptionsAsync();
     }
 
     private void OnRefreshStarted(PodcastRefreshStartedEvent e)

@@ -8,11 +8,13 @@ using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
+using Aurena.UI.Common;
 using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
 using IconPacks.Avalonia.PhosphorIcons;
+using Microsoft.Extensions.Logging;
 using Podcast.Plugin.Shared;
 using ReactiveUI;
 
@@ -25,6 +27,7 @@ namespace Podcast.Plugin.Settings;
 internal class PodcastSettingsEditorViewModel : EditorViewModel
 {
     private readonly IMediaPoolService _mediaPoolService;
+    private readonly ILogger<PodcastSettingsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly PodcastSettings _settings;
     private bool _isApiKeyVisible;
@@ -36,12 +39,14 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
         IMemoryMessageBus messageBus,
         IMediaPoolService mediaPoolService,
         IDispatcher dispatcher,
-        PodcastSettings settings)
+        PodcastSettings settings,
+        ILogger<PodcastSettingsEditorViewModel> logger)
         : base(dispatcher)
     {
         _messageBus = messageBus;
         _mediaPoolService = mediaPoolService;
         _settings = settings;
+        _logger = logger;
 
         ApiKey = settings.ApiKey;
         ApiSecret = settings.ApiSecret;
@@ -54,9 +59,11 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
 
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync());
 
-        // Seeding done; the initial pool load re-suppresses around its own programmatic selection.
+        // Seeding done; the initial pool load re-suppresses around its own programmatic selection. Nothing
+        // awaits this first load — the bus awaits every one after it — so a failure would otherwise leave an
+        // empty pool list with no record of why.
         _suppressPersist = false;
-        _ = LoadPoolsAsync();
+        FireAndForget.Run(LoadPoolsAsync, _logger);
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.MicrophoneStage;

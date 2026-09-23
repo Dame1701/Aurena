@@ -7,6 +7,7 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
+using Microsoft.Extensions.Logging.Abstractions;
 using Podcast.Plugin.Settings;
 
 namespace Podcast.Plugin.Tests;
@@ -21,7 +22,8 @@ public sealed class PodcastSettingsEditorViewModelTests
     private PodcastSettingsEditorViewModel CreateViewModel(
         PodcastSettings? settings = null,
         params MediaPool[] pools)
-        => new(_bus, new StubPoolService(pools), new ImmediateDispatcher(), settings ?? new PodcastSettings());
+        => new(_bus, new StubPoolService(pools), new ImmediateDispatcher(), settings ?? new PodcastSettings(),
+            NullLogger<PodcastSettingsEditorViewModel>.Instance);
 
     private static MediaPool Pool(string name, bool isDefault = false)
         => new()

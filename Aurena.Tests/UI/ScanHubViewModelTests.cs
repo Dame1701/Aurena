@@ -1067,6 +1067,78 @@ public sealed class ScanHubViewModelTests
         new(id, "Scan library", "Scan", [ScanPoolNodeParameters.NodeName], 0, 0, 0, 0, null, status);
 
     // A minimal node-parameter payload for a contributed follow-on node in the append test.
+    // A scan toggle persists on change, with no Save button — so two quick toggles put two saves in the
+    // air at once. Each builds its MediaPool from the tab before awaiting, so if they are allowed to
+    // overlap the one that started first can land last and write back the state the user has already
+    // moved on from.
+    [Fact]
+    public async Task TogglingTwoScanOptionsQuickly_PersistsWhatTheUserLastChose()
+    {
+        var saved = new List<MediaPool>();
+        var firstSaveIsHeld = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var saveCount = 0;
+        _mediaPool.UpdateAsync(Arg.Any<MediaPool>()).Returns(async call =>
+        {
+            // Only the first save is held, so a second one that is allowed to start overtakes it.
+            if (Interlocked.Increment(ref saveCount) == 1)
+            {
+                await firstSaveIsHeld.Task;
+            }
+
+            lock (saved)
+            {
+                saved.Add(call.Arg<MediaPool>());
+            }
+        });
+
+        var vm = CreateViewModel();
+        StartScan(vm);
+        var tab = vm.Pools.Single(p => p.PoolId == _poolA.Id);
+
+        tab.ScanFiles = !tab.ScanFiles;
+        tab.AnalyseLoudness = !tab.AnalyseLoudness;
+        firstSaveIsHeld.SetResult();
+
+        Assert.True(await WaitUntilAsync(() => Count(saved) == 2), "both saves should have run");
+
+        // Whatever order they ran in, the pool left in the database is the one the tab is showing.
+        var persisted = Last(saved);
+        Assert.Equal(tab.ScanFiles, persisted.ScanFiles);
+        Assert.Equal(tab.AnalyseLoudness, persisted.AnalyseLoudness);
+    }
+
+    private static int Count(List<MediaPool> saved)
+    {
+        lock (saved)
+        {
+            return saved.Count;
+        }
+    }
+
+    private static MediaPool Last(List<MediaPool> saved)
+    {
+        lock (saved)
+        {
+            return saved[^1];
+        }
+    }
+
+    private static async Task<bool> WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (condition())
+            {
+                return true;
+            }
+
+            await Task.Delay(5);
+        }
+
+        return condition();
+    }
+
     private sealed record FakeParameters : IWorkflowNodeParameters;
 
     private static class TestData

@@ -5,6 +5,8 @@
 using System.Windows.Input;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
+using Aurena.UI.Common;
+using Microsoft.Extensions.Logging;
 using Podcast.Plugin.Artwork;
 using Podcast.Plugin.Data.Models;
 using ReactiveUI;
@@ -34,7 +36,8 @@ internal sealed class PodcastFeedViewModel : ViewModelBase
         Func<PodcastFeed, MediaPoolId, Task> onChangeMediaPool,
         Func<Task<IReadOnlyList<MediaPoolItem>>> getMediaPools,
         Action<PodcastFeed> onRevealLocation,
-        IPodcastArtworkCache artworkCache)
+        IPodcastArtworkCache artworkCache,
+        ILogger<PodcastFeedViewModel> logger)
     {
         Feed = feed;
         _onUnsubscribe = onUnsubscribe;
@@ -44,7 +47,9 @@ internal sealed class PodcastFeedViewModel : ViewModelBase
         UnsubscribeCommand = ReactiveCommand.CreateFromTask(UnsubscribeAsync);
         ChangeMediaPoolCommand = ReactiveCommand.CreateFromTask(ChangeMediaPoolAsync);
         RevealLocationCommand = ReactiveCommand.Create(() => onRevealLocation(Feed));
-        _ = LoadArtworkAsync(artworkCache);
+        // One tile's artwork, fetched from the cache (disk, then network). Nothing awaits it and the tile
+        // renders its placeholder either way, so a failure would vanish without the log line.
+        FireAndForget.Run(() => LoadArtworkAsync(artworkCache), logger);
     }
 
     public PodcastFeed Feed { get; }
