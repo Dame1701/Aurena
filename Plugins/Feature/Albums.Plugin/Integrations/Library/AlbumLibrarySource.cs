@@ -43,7 +43,6 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
         }
 
         var page = await OrderForPaging(query, sort, descending).Skip(offset).Take(size).ToListAsync();
-        page.ForEach(HydrateArtist);
         return page.Select(MapSummary).ToList();
     }
 
@@ -67,7 +66,6 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
             .Skip(offset).Take(size)
             .ToListAsync();
 
-        page.ForEach(HydrateArtist);
         return page.Select(MapSummary).ToList();
     }
 
@@ -91,7 +89,6 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
         }
 
         var albums = await AlbumsWithIncludes(context).Where(a => picked.Contains(a.Id)).ToListAsync();
-        albums.ForEach(HydrateArtist);
         return albums.Select(MapSummary).ToList();
     }
 
@@ -110,7 +107,6 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
             return null;
         }
 
-        HydrateArtist(album);
         return (MapSummary(album), album.OrderedTracks.Select(t => MapSong((Models.AlbumTrack)t, album)).ToList());
     }
 
@@ -158,7 +154,6 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
             .Skip(offset).Take(count)
             .ToListAsync();
 
-        page.ForEach(HydrateArtist);
         return page.Select(MapSummary).ToList();
     }
 
@@ -206,7 +201,6 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
             return null;
         }
 
-        HydrateArtist(album);
         return MapSong(track, album);
     }
 
@@ -258,11 +252,7 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
             .Where(a => a.ArtistId == id)
             .OrderByDescending(a => a.Year).ThenBy(a => a.SortName)
             .ToListAsync();
-        var summaries = albums.Select(a =>
-        {
-            a.Artist = artist.Name;
-            return MapSummary(a);
-        }).ToList();
+        var summaries = albums.Select(MapSummary).ToList();
 
         return (new LibraryArtist(artist.Id.ToString(), artist.Name, summaries.Count), summaries);
     }
@@ -430,19 +420,12 @@ internal class AlbumLibrarySource(IServiceScopeFactory scopeFactory, IMediaPoolS
             .AsNoTracking()
             .Where(a => albumIds.Contains(a.Id))
             .ToListAsync();
-        albums.ForEach(HydrateArtist);
         var albumById = albums.ToDictionary(a => a.Id);
 
         return tracks
             .Where(t => albumById.ContainsKey(t.AlbumId))
             .Select(t => MapSong(t, albumById[t.AlbumId]))
             .ToList();
-    }
-
-    // Album.Artist is [NotMapped] and lives on the ArtistRef FK, so copy it across before mapping.
-    private static void HydrateArtist(Models.Album album)
-    {
-        album.Artist = album.ArtistRef?.Name ?? string.Empty;
     }
 
     // Subsonic clients enumerate the whole library by "searching for everything": Symfonium sends

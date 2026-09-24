@@ -147,7 +147,7 @@ public sealed class AlbumRepositoryTests : IDisposable
         await using var read = NewContext();
         var loaded = await new AlbumRepository(read).GetAlbumByIdReadOnlyAsync(album.Id);
         Assert.NotNull(loaded);
-        Assert.Equal("Newcomer", loaded!.Artist); // SyncArtistName hydrated the FK name
+        Assert.Equal("Newcomer", loaded!.Artist); // read through to the FK name
         Assert.Single(loaded.Tracks);
     }
 
