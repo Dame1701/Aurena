@@ -92,18 +92,11 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         return _dbSet.Where(a => a.Id == id).Select(a => (Guid?)a.Version).FirstOrDefaultAsync();
     }
 
-    public async Task<Album?> GetAlbumByIdReadOnlyAsync(AlbumId id)
+    public Task<Album?> GetAlbumByIdReadOnlyAsync(AlbumId id)
     {
-        var album = await AlbumsWithIncludes()
+        return AlbumsWithIncludes()
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.Id == id);
-
-        if (album is not null)
-        {
-            SyncArtistName(album);
-        }
-
-        return album;
     }
 
     public Task<List<AlbumId>> GetAllAlbumIdsAsync()
@@ -119,13 +112,10 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         }
 
         var idList = ids.ToList();
-        var albums = await AlbumsWithIncludes()
+        return await AlbumsWithIncludes()
             .AsNoTracking()
             .Where(a => idList.Contains(a.Id))
             .ToListAsync();
-
-        albums.ForEach(SyncArtistName);
-        return albums;
     }
 
     public Task<List<AlbumTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids)
@@ -141,11 +131,9 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
             .ToListAsync();
     }
 
-    public async Task<List<Album>> GetAllAlbumsAsync()
+    public Task<List<Album>> GetAllAlbumsAsync()
     {
-        var albums = await AlbumsWithIncludes().AsNoTracking().ToListAsync();
-        albums.ForEach(SyncArtistName);
-        return albums;
+        return AlbumsWithIncludes().AsNoTracking().ToListAsync();
     }
 
     // The albums (with tracks) living in the given pools — the pool-scoped read the deep-loudness enumeration
@@ -159,13 +147,10 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         }
 
         var poolList = poolIds.ToList();
-        var albums = await AlbumsWithIncludes()
+        return await AlbumsWithIncludes()
             .AsNoTracking()
             .Where(a => poolList.Contains(a.MediaPoolId))
             .ToListAsync();
-
-        albums.ForEach(SyncArtistName);
-        return albums;
     }
 
     // How many tracks live in a pool — the count the media-pool delete confirmation shows before a hard
@@ -185,7 +170,6 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
                            .AsNoTracking()
                            .AsAsyncEnumerable())
         {
-            SyncArtistName(album);
             yield return album;
         }
     }
@@ -201,7 +185,6 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
                            .OrderBy(a => a.Id)
                            .AsAsyncEnumerable())
         {
-            SyncArtistName(album);
             yield return album;
         }
     }
@@ -441,15 +424,9 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         return _dbSet.Include(a => a.Tracks).Include(a => a.ArtistRef);
     }
 
-    private async Task<Album?> FindAlbumAsync(Expression<Func<Album, bool>> predicate)
+    private Task<Album?> FindAlbumAsync(Expression<Func<Album, bool>> predicate)
     {
-        var album = await AlbumsWithIncludes().FirstOrDefaultAsync(predicate);
-        if (album is not null)
-        {
-            SyncArtistName(album);
-        }
-
-        return album;
+        return AlbumsWithIncludes().FirstOrDefaultAsync(predicate);
     }
 
     private async Task UpdateTrackAsync(TrackId trackId, Action<AlbumTrack> mutate)
@@ -461,10 +438,5 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         }
 
         mutate(track);
-    }
-
-    private static void SyncArtistName(Album album)
-    {
-        album.Artist = album.ArtistRef?.Name ?? string.Empty;
     }
 }

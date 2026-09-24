@@ -12,8 +12,7 @@ namespace Albums.Plugin.Data.Models;
 
 internal sealed class Album : TrackCollection, IGenredCollection, IReleasedCollection, IArtworkCollection
 {
-    // Artist is stored as a FK to Alb_Artist; this backing field holds the name
-    // in memory for display and event payloads.
+    private string? _assignedArtist;
 
     public Album(string name, string artist, uint year)
     {
@@ -94,7 +93,19 @@ internal sealed class Album : TrackCollection, IGenredCollection, IReleasedColle
 
     IReadOnlyList<string> IGenredCollection.Genres => Genres;
 
-    [NotMapped] public string Artist { get; set; } = string.Empty;
+    // The album artist as a name. The persisted truth is the Alb_Artist row behind ArtistId/ArtistRef, so
+    // the getter reads through to it — a loaded album carries its artist without every read path having to
+    // remember to copy the name across (it used to, in two identical helpers over fifteen call sites, and a
+    // forgotten copy resolved the next save to the empty artist). The setter records *intent*: the editor
+    // and the scanners assign a name before its row exists, so an assigned name wins until
+    // AlbumRepository.AddOrUpdateAsync resolves it to a row — which it does from this very value, so the
+    // two cannot then disagree. Deliberately not an EF backing field: the column is ArtistId, not a name.
+    [NotMapped]
+    public string Artist
+    {
+        get => _assignedArtist ?? ArtistRef?.Name ?? string.Empty;
+        set => _assignedArtist = value;
+    }
 
     public uint Year { get; set; }
 }
