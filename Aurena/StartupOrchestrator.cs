@@ -8,6 +8,7 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Aurena.Hosts.Scan;
 using Aurena.Hosts.Workflows;
+using Aurena.OsIntegration;
 using Aurena.Plugins;
 using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
@@ -52,6 +53,8 @@ internal sealed class StartupOrchestrator(ServiceCollection services,
         dataTemplates.RegisterTemplate(typeof(ScanHubViewModel), typeof(ScanHubView));
         dataTemplates.RegisterTemplate(typeof(WorkflowsHubViewModel), typeof(WorkflowsHubView));
         dataTemplates.RegisterTemplate(typeof(WorkflowsSettingsViewModel), typeof(WorkflowsSettingsView));
+        dataTemplates.RegisterTemplate(
+            typeof(OsIntegrationSettingsViewModel), typeof(OsIntegrationSettingsView));
         // AudioMuse and SMTP are host-owned settings sections whose view-models are internal to Aurena.UI, so
         // Aurena.UI registers their templates itself (mirroring a plugin registering its own).
         dataTemplates.RegisterHostSettingsSections();

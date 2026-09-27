@@ -50,6 +50,13 @@ finish-args:
   - --filesystem=host
   # Desktop notifications (now-playing / errors), if used.
   - --talk-name=org.freedesktop.Notifications
+  # The MPRIS2 name Aurena serves its now-playing surface on (the GNOME/Plasma panel widget, the lock
+  # screen, playerctl, and with them the session's media keys). Flatpak's default session-bus policy
+  # already permits owning org.mpris.MediaPlayer2.$FLATPAK_ID, so this line is belt-and-braces — but it
+  # is also the only place a reader learns the name is constrained: the suffix MUST be the app id, and
+  # MprisProtocol.BusNameFor reads $FLATPAK_ID at runtime so the two cannot drift. Any other suffix is
+  # refused inside the sandbox and the player simply never appears.
+  - --own-name=org.mpris.MediaPlayer2.io.github.damiencgreen.Aurena
   # The desktop keyring, which backs ISecretStore (server passwords, API keys). libsecret — built as a
   # module below, since the freedesktop runtime does not ship it — reaches the host's keyring daemon over
   # this name. Without the hole OsSecretStore degrades to unencrypted plaintext storage

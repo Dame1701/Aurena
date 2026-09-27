@@ -13,6 +13,7 @@ using Aurena.Infrastructure;
 using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.Services;
 using Aurena.Onboarding;
+using Aurena.OsIntegration;
 using Aurena.Themes;
 using Aurena.UI;
 using Aurena.UI.Common;
@@ -315,6 +316,9 @@ public class App : Application
                     _ = services.GetRequiredService<BackupSettingsCoordinator>();
                     // And the delete-to-Trash preference the FileRemover reads on every album/podcast delete.
                     _ = services.GetRequiredService<DeletionSettingsCoordinator>();
+                    // And the pair that project onto the OS's own now-playing surface and hold the machine
+                    // awake while playing — both inert until their settings are switched on.
+                    services.ActivateOsIntegration();
                     // And the one-shot onboarding-completion flag the first-run wizard's trigger reads —
                     // active before the window shows so it catches the first pool the user adds.
                     _ = services.GetRequiredService<OnboardingCompletionCoordinator>();
@@ -412,6 +416,11 @@ public class App : Application
                     };
 
                     mainWindow.Show();
+
+                    // Shown, so it now has a native handle — which Windows needs, because its now-playing
+                    // overlay is obtained per-HWND rather than per-process. Recorded on the UI thread here so
+                    // the bridge can read it from the bus lane without a hop; see OsWindowHandle.
+                    OsWindowHandle.Set(mainWindow);
 
                     // Yield until layout and the first render pass complete
                     await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);

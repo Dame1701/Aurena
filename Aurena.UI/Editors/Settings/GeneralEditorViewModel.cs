@@ -8,8 +8,9 @@ using IconPacks.Avalonia.PhosphorIcons;
 namespace Aurena.UI.Editors;
 
 /// <summary>
-///     App-level plumbing that doesn't belong to the collection, a server or the AI features: background-workflow
-///     retention (<see cref="SettingsSectionCategory.Automation" />) and outbound email
+///     App-level plumbing that doesn't belong to the collection, a server or the AI features: what Aurena hands
+///     to the operating system (<see cref="SettingsSectionCategory.OsIntegration" />), background-workflow retention
+///     (<see cref="SettingsSectionCategory.Automation" />) and outbound email
 ///     (<see cref="SettingsSectionCategory.Notifications" />). Keeps the familiar gear icon.
 /// </summary>
 public sealed class GeneralEditorViewModel : SettingsSectionEditorViewModel
@@ -20,7 +21,8 @@ public sealed class GeneralEditorViewModel : SettingsSectionEditorViewModel
     }
 
     internal GeneralEditorViewModel(IEnumerable<ISettingsSection> sections)
-        : base(sections, SettingsSectionCategory.Automation, SettingsSectionCategory.Notifications)
+        : base(sections, SettingsSectionCategory.OsIntegration, SettingsSectionCategory.Automation,
+            SettingsSectionCategory.Notifications)
     {
     }
 

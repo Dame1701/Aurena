@@ -14,6 +14,7 @@ using Aurena.Hosts.Scan;
 using Aurena.Hosts.Workflows;
 using Aurena.Infrastructure.Services;
 using Aurena.Onboarding;
+using Aurena.OsIntegration;
 using Aurena.Skins;
 using Aurena.Themes;
 using Aurena.UI;
@@ -142,5 +143,10 @@ public static class ServiceCollectionExtensions
         services.AddSettingsPersistence<DeletionSettingsChangedEvent>(
             DeletionSettings.SectionName, (e, s) => s["MoveDeletedFilesToTrash"] = e.MoveDeletedFilesToTrash);
         services.AddSingleton<DeletionSettingsCoordinator>();
+
+        // What Aurena hands to the operating system it is running on: its now-playing surface (and with it
+        // the media keys) and the sleep hold, behind two platform-selected seams with only their null arms
+        // wired so far. See Aurena/OsIntegration.
+        services.AddOsIntegration();
     }
 }

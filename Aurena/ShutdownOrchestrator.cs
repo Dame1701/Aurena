@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using Aurena.Audio;
+using Aurena.OsIntegration;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -90,6 +91,11 @@ internal static class ShutdownOrchestrator
         {
             await StopBackgroundWorkAsync(services);
 
+            // Before the audio device, and with no status line of its own: clearing an info centre and
+            // releasing a bus name are fire-and-forget on every platform, so this is over before the
+            // previous status has finished being read.
+            ReleaseOsIntegration(services);
+
             splash?.ViewModel!.Status = "Releasing the audio device…";
             await ReleaseAudioAsync(services);
         }
@@ -140,6 +146,20 @@ internal static class ShutdownOrchestrator
         catch (Exception ex)
         {
             Log.Logger.Error(ex, "Shutdown: stopping background work failed — quitting anyway");
+        }
+    }
+
+    private static void ReleaseOsIntegration(IServiceProvider services)
+    {
+        try
+        {
+            services.ReleaseOsIntegrationSurfaces();
+        }
+        catch (Exception ex)
+        {
+            // A surface that will not let go is not a reason to refuse to quit — the OS drops both the
+            // now-playing entry and the power assertion when the process goes anyway.
+            Log.Logger.Error(ex, "Shutdown: releasing the OS integration failed — quitting anyway");
         }
     }
 

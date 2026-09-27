@@ -19,6 +19,7 @@ public sealed class SettingsSectionEditorTests
         {
             new FakeSection(SettingsSectionCategory.Library),
             new FakeSection(SettingsSectionCategory.Connectivity),
+            new FakeSection(SettingsSectionCategory.OsIntegration),
             new FakeSection(SettingsSectionCategory.Automation),
             new FakeSection(SettingsSectionCategory.Ai),
             new FakeSection(SettingsSectionCategory.Assistant),
@@ -35,9 +36,13 @@ public sealed class SettingsSectionEditorTests
         Assert.Equal(
             [SettingsSectionCategory.Ai, SettingsSectionCategory.Assistant],
             CategoriesOf(new AiEditorViewModel(all)));
-        // General is the app-plumbing catch-all: automation retention + outbound notifications.
+        // General is the app-plumbing catch-all: what Aurena hands to the desktop, automation retention and
+        // outbound notifications — in the enum's declared order.
         Assert.Equal(
-            [SettingsSectionCategory.Automation, SettingsSectionCategory.Notifications],
+            [
+                SettingsSectionCategory.OsIntegration, SettingsSectionCategory.Automation,
+                SettingsSectionCategory.Notifications
+            ],
             CategoriesOf(new GeneralEditorViewModel(all)));
     }
 
