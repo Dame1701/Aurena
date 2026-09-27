@@ -5,6 +5,7 @@
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Hosts.Workflows;
+using Aurena.OsIntegration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Aurena.Tests.Infrastructure;
@@ -51,6 +52,18 @@ public sealed class HostSettingsPersistenceMappingTests
         Assert.True((bool)json["AutomaticBackupsEnabled"]!);
         Assert.Equal(14, (int)json["FrequencyDays"]!);
         Assert.Equal(5, (int)json["RetentionCount"]!);
+    }
+
+    [Fact]
+    public void OsIntegrationEvent_WritesAllThreeSwitches()
+    {
+        var (section, json) = Probe().Apply(
+            new OsIntegrationSettingsChangedEvent(true, false, true));
+
+        Assert.Equal(OsIntegrationSettings.SectionName, section);
+        Assert.True((bool)json["ShowNowPlaying"]!);
+        Assert.False((bool)json["RespondToMediaKeys"]!);
+        Assert.True((bool)json["PreventSleep"]!);
     }
 
     [Fact]

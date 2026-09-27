@@ -1,0 +1,50 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Aurena.OsIntegration.OsIntegrationSettingsView"
+    x:DataType="os:OsIntegrationSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:os="using:Aurena.OsIntegration"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  Named for the feature, never for the API behind it: no "MPRIS", "SMTC" or "Now Playing Info Centre"
+          appears here. Each row is one of the three tear-down units, so what the UI offers and what the
+          back-end can give back are the same list.  -->
+    <common:SectionPanel IsExpandable="False" Title="OS Integration">
+        <StackPanel Spacing="10">
+
+            <!--  Shown only where none of the three can be honoured yet. The switches stay live: they are the
+                  user's intent, worth remembering on a machine that cannot act on it.  -->
+            <common:WarningLine IsVisible="{CompiledBinding !IsSupportedHere}"
+                                Text="{CompiledBinding SupportedNote}" />
+
+            <common:SettingRow
+                Description="Show the track, cover and controls where this computer draws them — the Control Centre tile and lock screen on a Mac, the media panel elsewhere."
+                Title="Show what's playing">
+                <ToggleSwitch IsChecked="{CompiledBinding ShowNowPlaying, Mode=TwoWay}" />
+            </common:SettingRow>
+
+            <!--  ShowOnDisabled, because the reason is only ever wanted while the switch is dead: the keys are
+                  routed to whoever owns the now-playing surface, so there is nothing to claim without it.  -->
+            <common:SettingRow
+                Description="Let the keyboard's play, pause and skip keys drive Aurena instead of another player."
+                Title="Respond to the media keys">
+                <ToggleSwitch
+                    IsChecked="{CompiledBinding RespondToMediaKeys, Mode=TwoWay}"
+                    IsEnabled="{CompiledBinding CanRespondToMediaKeys}"
+                    ToolTip.ShowOnDisabled="True"
+                    ToolTip.Tip="Turn on &quot;Show what's playing&quot; first — the media keys go to whichever player the computer is showing." />
+            </common:SettingRow>
+
+            <common:SettingRow
+                Description="Stop the computer going to sleep for as long as something is playing. The screen is still free to switch off."
+                Title="Keep the computer awake while playing">
+                <ToggleSwitch IsChecked="{CompiledBinding PreventSleep, Mode=TwoWay}" />
+            </common:SettingRow>
+
+        </StackPanel>
+    </common:SectionPanel>
+
+</UserControl>

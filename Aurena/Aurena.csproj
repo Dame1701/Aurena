@@ -34,6 +34,7 @@
         <!-- Direct refs for the pixel-dissolve transition's custom Skia draw operation (SKRuntimeEffect). -->
         <PackageReference Include="Avalonia.Skia"/>
         <PackageReference Include="SkiaSharp"/>
+        <PackageReference Include="Tmds.DBus.Protocol"/>
         <PackageReference Include="ReactiveUI.Avalonia"/>
         <PackageReference Include="Semi.Avalonia"/>
         <PackageReference Include="Avalonia.Fonts.Inter"/>
@@ -53,6 +54,22 @@
         <PackageReference Include="System.Runtime.Caching"/>
         <PackageReference Include="TagLibSharp"/>
     </ItemGroup>
+
+    <!-- Built, never referenced. Aurena.Platform.Windows targets net10.0-windows10.0.19041.0 for the
+         SystemMediaTransportControls projections, and a net10.0 project may not reference one (NU1201) — so
+         the host builds it as a side effect and WindowsNowPlayingBridge loads it reflectively at run time.
+         SkipGetTargetFrameworkProperties is what stops the reference being rejected for that incompatibility.
+
+         Deliberately unconditional rather than Windows-only: the project sets EnableWindowsTargeting, so it
+         compiles on macOS and Linux too, and building it everywhere is what keeps the SMTC code type-checked
+         on the machine it is actually written on. Only the *copying* below is Windows-only. -->
+    <ItemGroup>
+        <ProjectReference Include="..\Aurena.Platform.Windows\Aurena.Platform.Windows.csproj"
+                          ReferenceOutputAssembly="false" Private="false"
+                          SkipGetTargetFrameworkProperties="true"
+                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+    </ItemGroup>
+
 
     <!-- Windows only: bundle the native GStreamer runtime so users don't have to install it.
          Pairs with the GstSharpBundle binding (selected via UseBundledWindowsGStreamer); its contentFiles
@@ -480,6 +497,93 @@
         <Exec Command="explorer /select,&quot;$(_ZipDestFile)&quot;" Condition="'$(OpenPublishFolder)' != 'false' and $([MSBuild]::IsOSPlatform('Windows'))" IgnoreExitCode="true"/>
         <Exec Command="open -R &quot;$(_ZipDestFile)&quot;" Condition="'$(OpenPublishFolder)' != 'false' and $([MSBuild]::IsOSPlatform('OSX'))" IgnoreExitCode="true"/>
         <Exec Command="xdg-open &quot;$(_ZipDestDir)&quot;" Condition="'$(OpenPublishFolder)' != 'false' and $([MSBuild]::IsOSPlatform('Linux'))" IgnoreExitCode="true"/>
+    </Target>
+
+    <!-- macOS only: compile the now-playing shim (Aurena/macOS/shim/AurenaMediaShim.m) into a flat
+         dylib beside the app. It is the ObjC half of MacNowPlayingBridge — MPNowPlayingInfoCenter and
+         MPRemoteCommandCenter behind a C ABI, which is the cheaper half of the trade against hand-rolled
+         objc_msgSend interop (see the file's own header).
+
+         Built into obj/ and copied to $(OutDir), so an ordinary `dotnet run` has it; added to the publish
+         list below, so it lands in the publish root and CreateMacAppBundle sweeps it into
+         Contents/MacOS with everything else. build-dmg.sh signs every file there whatever its type, so a
+         flat dylib needs no change to the signing script — but the seal is worth verifying the first time.
+
+         Universal (arm64 + x86_64) to match the self-contained publish RIDs, and pinned to the same
+         minimum macOS the bundle's Info.plist declares. Xcode's command line tools are the build
+         dependency this buys; set BuildMacMediaShim=false to publish without it, and the bridge reports no
+         capability rather than failing at the first toggle. -->
+    <!-- IntermediateOutputPath is set by the SDK targets, which an SDK-style project imports AFTER its
+         own body — so the full path is spelled at target-execution time (Inputs/Outputs and a
+         target-scoped PropertyGroup), never baked into an evaluation-time property, where it would
+         resolve against an empty prefix. -->
+    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+        <MacMediaShimName>libAurenaMediaShim.dylib</MacMediaShimName>
+        <MacMediaShimSource>$(MSBuildProjectDirectory)/macOS/shim/AurenaMediaShim.m</MacMediaShimSource>
+    </PropertyGroup>
+
+    <Target Name="BuildMacMediaShim"
+            Condition="$([MSBuild]::IsOSPlatform('OSX')) and '$(BuildMacMediaShim)' != 'false'"
+            Inputs="$(MacMediaShimSource)"
+            Outputs="$(IntermediateOutputPath)shim/$(MacMediaShimName)">
+        <PropertyGroup>
+            <_MacMediaShimDir>$(IntermediateOutputPath)shim</_MacMediaShimDir>
+            <_MacMediaShimBuilt>$(_MacMediaShimDir)/$(MacMediaShimName)</_MacMediaShimBuilt>
+        </PropertyGroup>
+        <MakeDir Directories="$(_MacMediaShimDir)"/>
+        <!-- @loader_path so the dylib resolves beside whatever loaded it, in the bundle and out of it. -->
+        <Exec Command="clang -dynamiclib -fobjc-arc -O2 -Wall -Wextra -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -framework MediaPlayer -framework AppKit -framework Foundation -install_name @loader_path/$(MacMediaShimName) -o &quot;$(_MacMediaShimBuilt)&quot; &quot;$(MacMediaShimSource)&quot;"/>
+        <Message Importance="normal" Text="Built the macOS now-playing shim: $(_MacMediaShimBuilt)"/>
+    </Target>
+
+    <Target Name="CopyMacMediaShimToOutput" AfterTargets="Build" DependsOnTargets="BuildMacMediaShim"
+            Condition="$([MSBuild]::IsOSPlatform('OSX')) and '$(BuildMacMediaShim)' != 'false'">
+        <Copy SourceFiles="$(IntermediateOutputPath)shim/$(MacMediaShimName)"
+              DestinationFolder="$(OutDir)" SkipUnchangedFiles="true"/>
+    </Target>
+
+    <Target Name="AddMacMediaShimToPublish" BeforeTargets="ComputeResolvedFilesToPublishList"
+            DependsOnTargets="BuildMacMediaShim"
+            Condition="$([MSBuild]::IsOSPlatform('OSX')) and '$(BuildMacMediaShim)' != 'false'">
+        <ItemGroup>
+            <ResolvedFileToPublish Include="$(IntermediateOutputPath)shim/$(MacMediaShimName)"
+                                   RelativePath="$(MacMediaShimName)"
+                                   CopyToPublishDirectory="PreserveNewest"/>
+        </ItemGroup>
+    </Target>
+
+    <!-- Windows only: stage Aurena.Platform.Windows beside the app so WindowsNowPlayingBridge can load it.
+         A plain build of that project yields only its own assembly; the CsWinRT projections it needs at run
+         time (Microsoft.Windows.SDK.NET.dll, ~24 MB, and WinRT.Runtime.dll) come from its *publish*, so it is
+         published to a temp directory exactly as the ReadyToRun plugins are, and three files are taken.
+
+         Three by name, not the whole publish directory: it also contains Aurena.Core and the
+         Microsoft.Extensions assemblies, which the host already ships. Copying those over its own would be a
+         silent way to pin the app to whatever versions this side happened to resolve.
+
+         The 24 MB is the price of the overlay and it is paid only by the Windows zip. Set
+         BuildWindowsMediaSurface=false to publish without it — the bridge then finds nothing next to it,
+         reports no capability, and the settings section says so. -->
+    <Target Name="StageWindowsMediaSurface" BeforeTargets="ComputeResolvedFilesToPublishList"
+            Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(BuildWindowsMediaSurface)' != 'false' and '$(PublishDir)' != ''">
+        <PropertyGroup>
+            <_WinSurfaceProject>$(MSBuildProjectDirectory)/../Aurena.Platform.Windows/Aurena.Platform.Windows.csproj</_WinSurfaceProject>
+            <_WinSurfaceStage>$(IntermediateOutputPath)winsurface/</_WinSurfaceStage>
+        </PropertyGroup>
+        <!-- No RuntimeIdentifier: the assemblies are managed and architecture-neutral, and asking for one
+             here would drag a whole second self-contained runtime into the staging directory. -->
+        <Exec Command="dotnet publish &quot;$(_WinSurfaceProject)&quot; -c $(Configuration) -p:PublishDir=&quot;$([System.IO.Path]::GetFullPath('$(_WinSurfaceStage)'))&quot;"
+              WorkingDirectory="$(MSBuildProjectDirectory)"/>
+        <ItemGroup>
+            <_WinSurfaceFile Include="$(_WinSurfaceStage)Aurena.Platform.Windows.dll"/>
+            <_WinSurfaceFile Include="$(_WinSurfaceStage)Microsoft.Windows.SDK.NET.dll"/>
+            <_WinSurfaceFile Include="$(_WinSurfaceStage)WinRT.Runtime.dll"/>
+            <ResolvedFileToPublish Include="@(_WinSurfaceFile)"
+                                   RelativePath="%(Filename)%(Extension)"
+                                   CopyToPublishDirectory="PreserveNewest"/>
+        </ItemGroup>
+        <Error Condition="!Exists('$(_WinSurfaceStage)Microsoft.Windows.SDK.NET.dll')"
+               Text="The Windows media surface staged without its CsWinRT projections, so the overlay would silently never appear. Check the publish above."/>
     </Target>
 
     <!-- macOS only: wrap the published output in a .app bundle.

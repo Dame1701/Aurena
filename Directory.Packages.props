@@ -20,6 +20,12 @@
          `dotnet list package` with the outdated flag will keep offering 4.x — do NOT take it. That hands Avalonia a
          SkiaSharp major it was never built against; bump only when Avalonia's own floor moves. -->
     <PackageVersion Include="SkiaSharp" Version="3.119.4" />
+    <!-- MPRIS2 (the Linux now-playing surface) is served over this. Pinned to exactly what
+         Avalonia.FreeDesktop 12.1.2 already resolves, for the SkiaSharp reason above and one more: it is
+         loaded into the process either way, so matching the version keeps ONE D-Bus stack in there rather
+         than two side by side. The API is not stable across its own minors — `Connection` became
+         `DBusConnection` — so an Avalonia bump wants MprisNowPlayingBridge rebuilt, not just restored. -->
+    <PackageVersion Include="Tmds.DBus.Protocol" Version="0.94.1" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <PackageVersion Include="coverlet.collector" Version="10.0.1" />
     <PackageVersion Include="gstreamer-sharp-netcore" Version="0.0.8" />

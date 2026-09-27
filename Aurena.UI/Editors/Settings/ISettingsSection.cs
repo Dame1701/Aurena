@@ -18,6 +18,14 @@ public enum SettingsSectionCategory
     /// <summary>Remote access and servers (Remote Web, Subsonic).</summary>
     Connectivity,
 
+    /// <summary>
+    ///     What Aurena hands to the operating system it is running on: its now-playing surface, the media
+    ///     keys, the sleep timer. Sorts next to Connectivity because both are about Aurena's edges, but they
+    ///     are not the same edge — Connectivity is who may reach in over a network, this is what the machine
+    ///     Aurena is running on is told.
+    /// </summary>
+    OsIntegration,
+
     /// <summary>Background automation (Workflows).</summary>
     Automation,
 
