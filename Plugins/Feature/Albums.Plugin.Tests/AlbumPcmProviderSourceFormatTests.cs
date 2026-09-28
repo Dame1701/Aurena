@@ -55,6 +55,44 @@ public sealed class AlbumPcmProviderSourceFormatTests
         }
     }
 
+    // An AIFF holds raw PCM, so nothing decodes it and nothing posts an `audio-codec` tag — measured: where
+    // wavparse posts "Uncompressed 16-bit PCM audio", aiffparse posts only `container-format`. Left at that
+    // the strip showed an empty codec and, with no codec to recognise, no bit depth either — for the one new
+    // format where the depth is the whole point of playing it.
+    [Theory]
+    [InlineData(16)]
+    [InlineData(24)]
+    public void An_aiff_reports_pcm_and_its_own_width_though_no_codec_tag_is_posted(int bitsPerSample)
+    {
+        if (!GStreamerAvailable())
+        {
+            return; // No usable GStreamer runtime in this environment — skip.
+        }
+
+        var path = Path.Combine(Path.GetTempPath(), $"aurena_source_{Guid.NewGuid():N}.aiff");
+        AiffFixture.Write(path, bitsPerSample: bitsPerSample, duration: TimeSpan.FromMilliseconds(500));
+        try
+        {
+            AudioSourceFormat? reported = null;
+            using var provider = new AlbumPcmProvider(
+                path, TimeSpan.FromMilliseconds(500), PcmFormat.StereoFloat(44100), sourceFormat: false,
+                NullLogger.Instance);
+            provider.SourceFormatResolved += format => reported = format;
+
+            provider.Pause();
+            WaitFor(() => reported?.Codec is { Length: > 0 }, TimeSpan.FromSeconds(5));
+
+            Assert.Equal("PCM", reported?.Codec);
+            Assert.Equal(44100, reported?.SampleRate);
+            Assert.Equal(bitsPerSample, reported?.BitDepth);
+            Assert.Equal(2, reported?.ChannelCount);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static void WaitFor(Func<bool> condition, TimeSpan patience)
     {
         var deadline = DateTime.UtcNow + patience;

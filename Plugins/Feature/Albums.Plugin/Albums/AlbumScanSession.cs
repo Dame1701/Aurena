@@ -245,6 +245,20 @@ internal sealed class AlbumScanSession : IMediaScanSession
             _messageBus.Publish(new TracksRemovedEvent(removedTrackIds.ToImmutableArray()));
         }
 
+        // A deleted album says so with AlbumRemovedEvent above, but an album that merely LOST tracks announced
+        // only the track ids — and those name no album, so the hydration cache and any open track list went on
+        // showing files that are no longer on disk. Same fix, and same reason, as the single-album rescan.
+        foreach (var (albumId, _) in staleByAlbum)
+        {
+            if (await _repository.GetAlbumByIdAsync(albumId) is not { } pruned)
+            {
+                continue;
+            }
+
+            pruned.MediaPool = poolsById.GetValueOrDefault(pruned.MediaPoolId);
+            _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(pruned)));
+        }
+
         _logger.LogInformation(
             "Album scan pruned {AlbumCount} removed album(s) and {TrackCount} orphaned track(s)",
             albumsToDelete.Count, removedTrackIds.Count);

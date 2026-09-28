@@ -65,6 +65,7 @@ KEEP_PLUGINS=(
     audioconvert audioresample volume                   # raw-audio plumbing (playsink auto-plugs volume)
     autodetect                                          # autoaudiosink
     ogg vorbis opus flac wavparse wavenc                 # ogg/vorbis/opus/flac/wav containers+codecs
+    wavpack aiff                                        # WavPack decode (-good); AIFF parse (-bad, the package libgstwebrtc already needs)
     isomp4 audioparsers id3demux mpg123 lame             # mp4 mux/demux, aac/mp3 parsers, id3, mp3 dec/enc
     equalizer spectrum                                  # DSP elements (equalizer-10bands, spectrum)
     replaygain                                          # rganalysis — deep loudness analysis (ReplayGain / EBU R128)
@@ -99,7 +100,7 @@ REQUIRED_ELEMENTS=(
     playbin decodebin uridecodebin
     audioconvert audioresample volume autoaudiosink
     oggdemux oggmux vorbisdec vorbisenc opusdec flacdec flacenc
-    wavparse wavenc qtdemux mp4mux qtmux
+    wavparse wavenc wavpackparse wavpackdec aiffparse qtdemux mp4mux qtmux
     aacparse mpegaudioparse id3demux mpg123audiodec lamemp3enc
     equalizer-10bands spectrum souphttpsrc rganalysis
     avdec_aac avenc_aac pulsesink

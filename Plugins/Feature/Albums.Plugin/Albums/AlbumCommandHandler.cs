@@ -128,8 +128,16 @@ internal sealed class AlbumCommandHandler(IServiceScopeFactory serviceScopeFacto
             return;
         }
 
+        // The album's own folder always, plus the folder each surviving track sits in — a multi-disc album
+        // spans sub-directories under DirectoryPath, so the track folders are not redundant. Deriving the
+        // list from the tracks *alone* left an album whose files had all been deleted, and which the previous
+        // rescan had therefore pruned to nothing, with no folder left to walk: putting the files back and
+        // rescanning did nothing at all, and the album could never recover.
         var trackDirs = fullAlbum.Tracks
             .Select(t => pool.ToAbsolute(Path.GetDirectoryName(t.FilePath)!))
+            .Concat(string.IsNullOrWhiteSpace(albumToRescan.DirectoryPath)
+                ? []
+                : [pool.ToAbsolute(albumToRescan.DirectoryPath)])
             .Distinct()
             .ToList();
 
@@ -168,6 +176,18 @@ internal sealed class AlbumCommandHandler(IServiceScopeFactory serviceScopeFacto
         {
             searchService.RemoveTracksFromSearchIndex(removedIds);
             messageBus.Publish(new TracksRemovedEvent(removedIds.ToImmutableArray()));
+
+            // TracksRemovedEvent carries track ids and no album, so nothing holding this album by identity —
+            // the hydration cache, the open track list — learns from it that the album's track set shrank.
+            // Both went on showing files that are no longer on disk until Aurena was restarted. The scanner
+            // announces the additions half of a rescan with AlbumUpdatedEvent; the prune is the other half of
+            // the same rescan and says so the same way.
+            var pruned = await albumRepository.GetAlbumByIdAsync(albumToRescan.Id);
+            if (pruned is not null)
+            {
+                pruned.MediaPool = pool;
+                messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(pruned)));
+            }
         }
 
         // Always announce completion — even a rescan that changed nothing publishes this so the tile /

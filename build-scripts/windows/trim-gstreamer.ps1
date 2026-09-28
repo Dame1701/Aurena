@@ -81,6 +81,7 @@ $keepPlugins = @(
     'audioconvert','audioresample','volume',              # raw-audio plumbing
     'autodetect','directsound','wasapi','wasapi2',        # autoaudiosink -> wasapisink/directsoundsink
     'ogg','vorbis','opus','flac','wavparse','wavenc',     # container/codec
+    'wavpack','aiff',                                     # WavPack decode; AIFF parse (24-bit AIFF)
     'isomp4','audioparsers','id3demux','apetag','mpg123','lame',  # mp4 mux/demux, parsers, tags, mp3
     'equalizer','spectrum',                               # DSP elements
     'replaygain',                                         # rganalysis — deep loudness analysis
@@ -116,6 +117,7 @@ $requiredElements = @(
     'autoaudiosink',
     'oggdemux','oggmux','vorbisdec','vorbisenc','opusdec','flacdec','flacenc',
     'wavparse','wavenc',
+    'wavpackparse','wavpackdec','aiffparse',
     'qtdemux','mp4mux','qtmux',
     'aacparse','mpegaudioparse','id3demux','mpg123audiodec','lamemp3enc',
     'equalizer-10bands','spectrum','souphttpsrc','rganalysis',

@@ -98,7 +98,9 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         // fire-and-forget it returned before the re-hydrate and the Tracks rebuild had run, letting two
         // reloads interleave and the slower one's rows land last under the newer album's header.
         MessageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChangedAsync);
-        MessageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated);
+        // SubscribeAsync: a track set that changed reloads the album from the store, and that await has to
+        // stay on this subscriber's serial lane alongside the other reloads (AURBUS003).
+        MessageBus.SubscribeAsync<AlbumUpdatedEvent>(OnAlbumUpdatedAsync);
         MessageBus.Subscribe<AlbumRescanCompletedEvent>(OnAlbumRescanCompleted);
         MessageBus.Subscribe<ScopedLoudnessAnalysisCompletedEvent>(OnLoudnessAnalysisCompleted);
         MessageBus.Subscribe<DeleteAlbumRequestEvent>(OnDeleteAlbumRequested);
@@ -514,6 +516,25 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     }
 
     // Re-hydrates and rebuilds the open album's track rows when a browse snapshot changes its track set.
+    // Whether the rows already show exactly these tracks. By identity, not by count: a rescan that replaced
+    // one file with another — a track re-ripped to a different format — leaves the count alone and still needs
+    // the rows rebuilt, and a count check would leave a row naming a file no longer on disk.
+    //
+    // Order is deliberately not part of it. A re-broadcast of the same tracks in a different order stays the
+    // cheap refresh it has always been, which is what keeps an unsaved drag-reorder from being pulled out from
+    // under the user by an unrelated album update. Ids are unique within an album, so equal counts plus full
+    // containment is set equality.
+    private bool ShowsTheSameTracksAs(TrackCollectionSnapshot collection)
+    {
+        if (collection.OrderedTracks.Count != Tracks.Count)
+        {
+            return false;
+        }
+
+        var shown = Tracks.Select(row => row.Track.Id).ToHashSet();
+        return collection.OrderedTracks.All(track => shown.Contains(track.Id));
+    }
+
     // The snapshot's OrderedTracks are immutable TrackSnapshots frozen at the publish boundary, but the
     // editable rows need the live AlbumTrack (sidecar / fingerprint editing, rating write-back), so we
     // re-read the authoritative album by id from the store rather than reconstructing it from the frozen
@@ -521,9 +542,8 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     private async Task ReloadOpenAlbumAsync(TrackCollectionSnapshot collection)
     {
         // Gate on the UI thread before touching the store: only the album already open here reloads, and
-        // only when the track COUNT actually changed — a playing-track move re-broadcasts the same set and
-        // must stay a cheap glow refresh, not a DB round-trip. SelectedTrackCollection stays the live Album
-        // set by ShowCollection (album operations downcast it) — only the track set is refreshed.
+        // only when the track SET actually changed — a playing-track move re-broadcasts the same set and
+        // must stay a cheap glow refresh, not a DB round-trip.
         var shouldReload = await RunOnUi(() =>
         {
             if (collection.CollectionId != SelectedTrackCollection?.CollectionId)
@@ -531,7 +551,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
                 return false;
             }
 
-            if (collection.OrderedTracks.Count == 0 || collection.OrderedTracks.Count == Tracks.Count)
+            if (collection.OrderedTracks.Count == 0 || ShowsTheSameTracksAs(collection))
             {
                 // No tracks to apply, or unchanged — just re-sync selection in case the ListBox reset.
                 this.RaisePropertyChanged(nameof(SelectedItemIndex));
@@ -541,8 +561,17 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
             return true;
         });
 
-        if (!shouldReload
-            || await _trackStore.GetHydratedItemAsync(collection.CollectionId) is not Models.Album hydrated)
+        if (!shouldReload)
+        {
+            return;
+        }
+
+        // Evict before reading. The store drops its own hydrated copy when the album's change event reaches
+        // it, but that is a different subscriber on a different bus queue — for the event being handled here
+        // there is no ordering between the two, so trusting the cache could hand back the copy from before
+        // the change and rebuild the rows from it. Doing both here makes the pair ordered by construction.
+        _trackStore.Invalidate(collection.CollectionId);
+        if (await _trackStore.GetHydratedItemAsync(collection.CollectionId) is not Models.Album hydrated)
         {
             return;
         }
@@ -551,6 +580,13 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         // the dispatcher, or it races the load lambda enumerating Tracks in RebuildItems.
         OnUi(() =>
         {
+            // Become the hydrated album, exactly as the first open does. The rows are positions *into*
+            // SelectedTrackCollection — that is what a play request carries — so rebuilding one without the
+            // other publishes an index the collection no longer has, and the play is refused ("index 1 is
+            // out of range for collection … with 1 track(s)") until the app is restarted. It stays a live
+            // Models.Album, which is what the album operations downcast it to.
+            hydrated.MediaPool ??= (SelectedTrackCollection as Models.Album)?.MediaPool;
+            SelectedTrackCollection = hydrated;
             SyncCollectionHeader();
             UpdateCurrentAlbumViewModel();
             _trackSubscriptions.Clear();
@@ -591,7 +627,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         CurrentAlbumViewModel = viewModel;
     }
 
-    private void OnAlbumUpdated(AlbumUpdatedEvent e)
+    private async Task OnAlbumUpdatedAsync(AlbumUpdatedEvent e)
     {
         if (e.Album.CollectionId != SelectedTrackCollection?.CollectionId)
         {
@@ -635,5 +671,12 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
             SyncCollectionHeader();
             UpdateCurrentAlbumViewModel();
         });
+
+        // The album's own fields are mirrored above; a rescan that found or lost a file also changed the
+        // *track set*, which nothing here was rebuilding — the new track stayed invisible until the view was
+        // closed and reopened. Reload it through the one path that keeps the rows and the collection behind
+        // them in step; its count guard makes a metadata-only update (identical track set, e.g. a rename or a
+        // relocation) the no-op it already was.
+        await ReloadOpenAlbumAsync(e.Album);
     }
 }

@@ -16,20 +16,12 @@ internal sealed class AlbumEngineContributor(
     ILoggerFactory loggerFactory)
     : IEngineContributor
 {
-    // Internal so the badge catalogue (AlbumBadgeContributor) derives its file-format badges from the very set
-    // the engine scans — the catalogue can never drift from what actually imports.
-    internal static readonly IReadOnlySet<string> SupportedExtensions =
-        new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "mp3",
-            "flac",
-            "ogg",
-            "m4a",
-            "aac",
-            "wav",
-            "wma",
-            "opus"
-        };
+    // *Is* the Core scan filter, not a copy of it: FileTypes.MusicExtensions decides what the shared
+    // directory walk hands this plugin, so an extension listed there and not here is imported as a track
+    // with no engine to play it (RoutingMediaPlayerEngine falls back to the silent dummy — how `mp4` came
+    // to be scanned but unplayable). Internal so the badge catalogue (AlbumBadgeContributor) derives its
+    // file-format badges from the very set the engine scans.
+    internal static IReadOnlySet<string> SupportedExtensions => FileTypes.MusicExtensions;
 
     public IReadOnlySet<string> Extensions => SupportedExtensions;
 

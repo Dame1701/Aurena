@@ -441,15 +441,22 @@
         </Grid>
 
         <!--
-            Unsupported-track-type warning banner. Spans the whole grid and aligns bottom-left so it
-            sits in the corner above all other controls; collapses (reserving no space) when inactive.
+            Why the track is silent (no engine for its type, or no decoder for what is inside it). Sits on the
+            seek row, centred on the progress bar's own centre line, rather than tucking into a corner: the
+            bar it covers is reporting a position that means nothing while nothing is playing, and the reason
+            is worth more than a stalled readout. Non-interactive, so a click still reaches the bar
+            underneath, and it collapses, reserving no space, when there is nothing to say.
+
+            The -4/+4 pair lifts it onto that centre line. This banner is a child of the outer grid, so it
+            centres on the whole row, while the bar centres inside the seek grid — which carries an 8px
+            bottom margin, putting the bar half of that (4px) higher. The margins offset rather than
+            one-sided because a centred child splits a one-sided margin, which would move it only 2.
         -->
         <common:PlaybackWarningView
             DataContext="{CompiledBinding PlaybackWarning}"
-            Grid.Row="0"
-            Grid.RowSpan="2"
-            HorizontalAlignment="Left"
-            Margin="2"
-            VerticalAlignment="Bottom" />
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            Margin="0,-4,0,4"
+            VerticalAlignment="Center" />
     </Grid>
 </UserControl>

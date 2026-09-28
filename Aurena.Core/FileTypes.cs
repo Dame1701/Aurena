@@ -12,9 +12,11 @@ public static class FileTypes
     public const string ArtworkStoreName = ".artwork";
     public const string MetadataStoreName = ".metadata";
 
-    // The music file extensions (lower-case, no leading dot) the album library recognises. Exposed as
-    // the album scanner's file-type filter for the scan coordinator, and the single source of truth
-    // behind IsMusicFile.
+    // The music file extensions (lower-case, no leading dot) the album library recognises. The single
+    // source of truth behind IsMusicFile, the album scanner's file-type filter for the scan coordinator
+    // (AlbumMediaLibrary.FileExtensions) *and* the Albums engine's routing key
+    // (AlbumEngineContributor.Extensions). One set, because two were two spellings of one claim and had
+    // drifted: `mp4` was scanned and imported with no engine registered to play it.
     public static readonly IReadOnlySet<string> MusicExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "mp3",
@@ -25,7 +27,20 @@ public static class FileTypes
         "aac",
         "flac",
         "wma",
-        "opus"
+        "opus",
+        // Lossless and lossy formats added in the audio-format Step 1. The decoders are all in the
+        // bundled GStreamer (APE, Musepack and 16-bit AIFF via gst-libav; WavPack and 24-bit AIFF via the
+        // `wavpack` and `aiff` plugins the trim scripts now keep), so these are packaging, not decoding.
+        // Two extensions are deliberately absent. `wvc`: a WavPack hybrid correction file is not a track of
+        // its own and would import as a phantom one. `aifc`: TagLib 2.3 registers no handler for it and its
+        // AIFF reader rejects an AIFF-C body outright ("File form type is not AIFF"), so an AIFF-C file can
+        // only ever be a scan error — measured, not assumed.
+        "aiff",
+        "aif",
+        "wv",
+        "ape",
+        "mpc",
+        "mpp"
     };
 
     private static readonly IReadOnlySet<string> OsJunkFileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

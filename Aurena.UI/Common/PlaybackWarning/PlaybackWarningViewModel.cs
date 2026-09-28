@@ -10,15 +10,13 @@ using ReactiveUI;
 namespace Aurena.UI.Common;
 
 /// <summary>
-///     Drives the flashing transport banner shown when playback falls back to the silent dummy player
-///     because no engine is registered for the track's type (e.g. a RetroFormats track when that plugin
-///     isn't loaded). Silent dummy playback is effectively an error — without this the user just hears
-///     nothing and can't tell why.
+///     Drives the flashing transport banner shown when the track that is supposedly playing is silent —
+///     because no engine is registered for its type, or because an engine took it and GStreamer had no
+///     decoder for what was inside. Either way the user otherwise just hears nothing and can't tell why.
 ///     <para>
-///         The banner simply mirrors <see cref="DummyPlaybackChangedEvent" />, which the routing engine
-///         raises whenever the active engine changes. So it shows the moment the dummy player takes over,
-///         clears the instant a real engine plays (or playback stops), and re-appears for the next
-///         unsupported track — driven entirely by what is actually playing, with no per-track bookkeeping.
+///         The banner simply mirrors <see cref="PlaybackWarningEvent" />: it shows while a reason stands
+///         and clears the instant a real engine plays (or playback stops), so it is driven entirely by what
+///         is actually playing, with no per-track bookkeeping and nothing to clear by hand.
 ///     </para>
 /// </summary>
 public class PlaybackWarningViewModel : ViewModelBase
@@ -28,7 +26,7 @@ public class PlaybackWarningViewModel : ViewModelBase
     {
         // SubscribeOnUi marshals every delivery onto the UI thread, so the handler mutates bound state
         // directly — no per-call OnUi, and the subscription's lifetime is owned by the base.
-        SubscribeOnUi<DummyPlaybackChangedEvent>(OnDummyPlaybackChanged);
+        SubscribeOnUi<PlaybackWarningEvent>(OnPlaybackWarning);
     }
 
     /// <summary>All-caps banner text while a track is playing silently, or null when playback is fine.</summary>
@@ -36,13 +34,27 @@ public class PlaybackWarningViewModel : ViewModelBase
 
     public bool IsVisible => Warning is not null;
 
-    private void OnDummyPlaybackChanged(DummyPlaybackChangedEvent e)
-        => SetWarning(e.IsFallback ? WarningFor(e.TrackType) : null);
+    private void OnPlaybackWarning(PlaybackWarningEvent e)
+        => SetWarning(WarningFor(e.Kind, e.Detail));
 
-    private static string WarningFor(string trackType)
+    // Each reason wants something different of the user, so each says something different. A missing plugin
+    // or decoder is the install to fix and the file is fine; a failed or missing file is the other way round.
+    // GStreamer's own description ("Wavpack decoder") is used verbatim rather than re-worded from the caps,
+    // since it is already the name a person would search for — but nothing else here quotes the underlying
+    // error, which talks about streams and pipelines and would only tell the user about our plumbing.
+    private static string? WarningFor(PlaybackWarningKind kind, string detail)
     {
-        var type = string.IsNullOrWhiteSpace(trackType) ? "THIS FILE TYPE" : $".{trackType.ToUpperInvariant()}";
-        return $"WARNING: NO PLUGIN REGISTERED FOR {type}";
+        var subject = detail.Trim();
+        return kind switch
+        {
+            PlaybackWarningKind.NoEngine => "WARNING: NO PLUGIN REGISTERED FOR "
+                                            + (subject.Length == 0 ? "THIS FILE TYPE" : $".{subject.ToUpperInvariant()}"),
+            PlaybackWarningKind.MissingDecoder => "WARNING: THIS INSTALL IS MISSING THE "
+                                                  + (subject.Length == 0 ? "DECODER FOR THIS FILE" : subject.ToUpperInvariant()),
+            PlaybackWarningKind.Failed => "WARNING: THIS TRACK COULD NOT BE PLAYED",
+            PlaybackWarningKind.FileMissing => "WARNING: THIS TRACK'S FILE IS MISSING",
+            _ => null
+        };
     }
 
     private void SetWarning(string? value)

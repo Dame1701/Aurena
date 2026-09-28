@@ -31,8 +31,10 @@
     </UserControl.Styles>
 
     <!--
-        Large all-caps attention-orange banner. Non-interactive (sits over the transport) and
-        collapses, reserving no space, when no warning is active.
+        All-caps attention-orange banner. Non-interactive (it sits over the transport's own controls, and a
+        click must still reach them) and collapses, reserving no space, when no warning is active. Sized to
+        its text: the reason is a variable-length phrase — an extension, or GStreamer's description of the
+        decoder it lacks — so nothing here may assume a fixed width.
     -->
     <Border
         Background="{DynamicResource AurenaPlaybackWarningBackgroundBrush}"
@@ -50,7 +52,7 @@
                 Size="ExtraSmall"
                 VerticalAlignment="Center" />
             <TextBlock
-                FontSize="7.5"
+                FontSize="9"
                 FontWeight="Bold"
                 Foreground="{DynamicResource AurenaPlaybackWarningBrush}"
                 Text="{CompiledBinding Warning}"

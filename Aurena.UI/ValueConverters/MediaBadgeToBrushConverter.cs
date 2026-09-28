@@ -44,12 +44,24 @@ public sealed class MediaBadgeToBrushConverter : IValueConverter
             ["alac"] = "AurenaBadgeEmeraldBrush",
             ["wav"] = "AurenaBadgeTealBrush",
             ["aiff"] = "AurenaBadgeCyanBrush",
+            // An alias extension takes its format's colour, so the same colour always means the same format:
+            // .aif is AIFF, .mpp is Musepack, .mp4 is the same MPEG-4 container as .m4a.
+            ["aif"] = "AurenaBadgeCyanBrush",
             ["mp3"] = "AurenaBadgeBlueBrush",
             ["m4a"] = "AurenaBadgeVioletBrush",
+            ["mp4"] = "AurenaBadgeVioletBrush",
             ["aac"] = "AurenaBadgeMagentaBrush",
             ["ogg"] = "AurenaBadgeOrangeBrush",
             ["opus"] = "AurenaBadgeAmberBrush",
             ["wma"] = "AurenaBadgeSkyBrush",
+            // The palette holds 14 hues and the format vocabulary has outgrown it, so these three land on a
+            // hue their family already uses rather than hashing to an arbitrary one — APE and WavPack in the
+            // greens/teals with the other lossless formats, Musepack in the blues with the other lossy ones.
+            // The pairing is deliberate: a shared hue always means a shared family here.
+            ["ape"] = "AurenaBadgeLimeBrush",
+            ["wv"] = "AurenaBadgeEmeraldBrush",
+            ["mpc"] = "AurenaBadgeSkyBrush",
+            ["mpp"] = "AurenaBadgeSkyBrush",
             // Retro chiptune formats.
             ["sid"] = "AurenaBadgeRedBrush",
             ["ay"] = "AurenaBadgeYellowBrush",

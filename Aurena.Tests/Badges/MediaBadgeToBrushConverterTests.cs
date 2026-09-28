@@ -41,6 +41,13 @@ public sealed class MediaBadgeToBrushConverterTests
                      "zxspectrum",
                      "c64",
                      "album",
+                     "aiff",
+                     "aif",
+                     "wv",
+                     "ape",
+                     "mpc",
+                     "mpp",
+                     "mp4",
                      "unknownxyz"
                  })
         {
@@ -61,6 +68,23 @@ public sealed class MediaBadgeToBrushConverterTests
             });
 
         Assert.Equal(asFormat, asPlatform);
+    }
+
+    // A shared hue means a shared format: the alias extensions of one format are the same format, and the
+    // palette's 14 hues cannot give each its own anyway — so the reuse is made deliberate rather than left
+    // to the hash, which would colour .aif unlike .aiff.
+    [Theory]
+    [InlineData("aiff", "aif")]
+    [InlineData("mpc", "mpp")]
+    [InlineData("m4a", "mp4")]
+    public void An_alias_extension_reads_in_its_formats_colour(string format, string alias)
+    {
+        // Arrange & Act
+        var formatSwatch = MediaBadgeToBrushConverter.ResourceKeyFor(Badge(format));
+        var aliasSwatch = MediaBadgeToBrushConverter.ResourceKeyFor(Badge(alias));
+
+        // Assert
+        Assert.Equal(formatSwatch, aliasSwatch);
     }
 
     [Fact]

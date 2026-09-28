@@ -283,12 +283,15 @@ Traced from every `ElementFactory.Make`, `Parse.Launch`, `new AppSrc/AppSink`, a
 - **gstreamer core** — coreelements
 - **gst-plugins-base** — app, audioconvert, audioresample, playback, typefindfunctions, vorbis,
   ogg, opus *(+ alsa, cdparanoia on Linux only)*
-- **gst-plugins-good** — autodetect, flac, wavparse, wavenc, isomp4, audioparsers, id3demux,
-  equalizer, spectrum, mpg123, lame, **osxaudio** (mac), **wasapi2/directsound** (win),
+- **gst-plugins-good** — autodetect, flac, wavparse, wavenc, wavpack, isomp4, audioparsers, id3demux,
+  apetag, equalizer, spectrum, mpg123, lame, **osxaudio** (mac), **wasapi2/directsound** (win),
   pulseaudio (linux)
 - **gst-libav** — `avenc_aac` + broad `avdec_*` decode coverage (ship an **LGPL/decode-focused**
-  ffmpeg build)
-- **gst-plugins-bad** — *only* for `fdkaacenc` (optional; we fall back to `avenc_aac`)
+  ffmpeg build). Also what decodes APE, Musepack and 16-bit AIFF, with no plugin of their own
+- **gst-plugins-bad** — **aiff** (`aiffparse`, the only thing in the stack that reads a 24-bit AIFF —
+  gst-libav's demuxer emits `pcm_s24be`, which it has no mapping for), plus `fdkaacenc` which stays
+  excluded (optional; we fall back to `avenc_aac`). On Linux this is `gstreamer1.0-plugins-bad`, whose
+  shared library the binding's `libgstwebrtc` already required
 - **gst-plugins-ugly** — **not needed** ✅ (MP3 path uses mpg123/lame from -good)
 
 ### E. Caveats & licensing decisions ⚠️
@@ -302,11 +305,16 @@ Traced from every `ElementFactory.Make`, `Parse.Launch`, `new AppSrc/AppSink`, a
    only ripper today. macOS CD ripping is a separate project (mac disc service + libcdio). See
    platform-support-status memory.
 4. **`lamemp3enc`** module (good vs ugly) varies by GStreamer version — verify in the exact build.
+5. **`wavpack` and `aiff`** change nothing here: `wavpack` is LGPL over a BSD library and `aiff` is LGPL
+   and not patent-encumbered, so taking one plugin out of -bad pulls in no new licence obligation and
+   nothing from -ugly. Both are ~100–200 KB and add no shared library to the closure that is not already
+   in it (`libwavpack` is linked by the plugin, so the orphan-prune walk keeps it).
 
 ### Net
 
-Ship **core + base + good + gst-libav** on Windows/macOS (skip ugly entirely, skip fdkaac), plus
-the platform sink. On Flatpak, declare the freedesktop runtime + an ffmpeg extension; bundle nothing.
+Ship **core + base + good + gst-libav + the `aiff` plugin from -bad** on Windows/macOS (skip ugly
+entirely, skip fdkaac), plus the platform sink. On Flatpak, declare the freedesktop runtime + an ffmpeg
+extension; bundle nothing.
 
 ## Other native deps (same bundling story, smaller)
 

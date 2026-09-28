@@ -133,6 +133,35 @@ public class RoutingMediaPlayerEngineTests
     }
 
     [Fact]
+    public void TwoContributorsClaimingOneExtension_Construct_AndTheFirstClaimWins()
+    {
+        // Arrange — a second plugin lays claim to an extension another already handles (`.dsf` is both DSD
+        // Stream File and Dreamcast Sound Format, so this is one retro agent away). Building the routing map
+        // must not throw: an unhandled ArgumentException here happens during DI construction, so the app
+        // fails to start with nothing in the UI to say why.
+        var firstClaim = Substitute.For<IMediaPlayerEngine>();
+        var losingClaim = Substitute.For<IMediaPlayerEngine>();
+        _mediaPool.ResolvePath(Arg.Any<ITrack>()).Returns(ci => ((ITrack)ci[0]).FilePath);
+
+        // Act
+        using var routing = new RoutingMediaPlayerEngine(
+            [TestData.Contributor("mp3", () => firstClaim), TestData.Contributor("mp3", () => losingClaim)],
+            new CrossfadeOrchestrator(_bus, _bridge),
+            new CrossfadeSettings(),
+            new VolumeSettings(),
+            _bus,
+            _bridge,
+            _mediaPool,
+            NullLogger<RoutingMediaPlayerEngine>.Instance,
+            () => _now);
+        routing.Load(CreateTrack());
+
+        // Assert
+        firstClaim.Received().Load(Arg.Any<ITrack>());
+        losingClaim.DidNotReceive().Load(Arg.Any<ITrack>());
+    }
+
+    [Fact]
     public void Duration_WithNoActiveEngine_IsZero()
     {
         // Arrange

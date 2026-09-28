@@ -130,6 +130,84 @@ internal sealed class TrackListViewModelHarness : IDisposable
         return (Models.Album)Vm.SelectedTrackCollection!;
     }
 
+    // Persists one more track into the album and publishes the AlbumUpdatedEvent the scanner publishes when a
+    // rescan finds a new file — the exact sequence "copy a file into the album folder, then Rescan album".
+    public async Task RescanAddsTrackAsync(Models.Album album, string fileName)
+    {
+        Models.Album? rescanned;
+        using (var scope = _provider.CreateScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            rescanned = await repository.GetAlbumByIdAsync(album.Id);
+            rescanned!.Tracks.Add(new Models.AlbumTrack($"{rescanned.DirectoryPath}/{fileName}")
+            {
+                AlbumId = album.Id,
+                Name = Path.GetFileNameWithoutExtension(fileName),
+                Index = rescanned.Tracks.Count + 1,
+                DiscNumber = 1
+            });
+            await repository.AddOrUpdateAsync(rescanned);
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
+        }
+
+        Bus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(rescanned)));
+    }
+
+    // Adds a track straight to the database and tells nobody. That is the state the store is in whenever its
+    // own eviction has not run yet: it and the view model sit on separate bus queues (keyed by subscriber
+    // instance), so for one event there is no ordering between them.
+    public async Task<Models.Album> AddTrackToDatabaseAsync(Models.Album album, string fileName)
+    {
+        using var scope = _provider.CreateScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var stored = await repository.GetAlbumByIdAsync(album.Id);
+        stored!.Tracks.Add(new Models.AlbumTrack($"{stored.DirectoryPath}/{fileName}")
+        {
+            AlbumId = album.Id,
+            Name = Path.GetFileNameWithoutExtension(fileName),
+            Index = stored.Tracks.Count + 1,
+            DiscNumber = 1
+        });
+        await repository.AddOrUpdateAsync(stored);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
+        return stored;
+    }
+
+    // The AlbumUpdatedEvent a rescan publishes when a file was REPLACED rather than added — the user swapped
+    // one encoding of a track for another. Adds then prunes, exactly as AlbumCommandHandler.RescanAlbumAsync
+    // does, so the album ends up with the same track count and a different track in it.
+    public async Task RescanReplacesLastTrackAsync(Models.Album album, string fileName)
+    {
+        Models.Album? rescanned;
+        using (var scope = _provider.CreateScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
+            rescanned = await repository.GetAlbumByIdAsync(album.Id);
+            var replaced = rescanned!.Tracks.OrderBy(t => t.Index).Last();
+            rescanned.Tracks.Add(new Models.AlbumTrack($"{rescanned.DirectoryPath}/{fileName}")
+            {
+                AlbumId = album.Id,
+                Name = Path.GetFileNameWithoutExtension(fileName),
+                Index = replaced.Index,
+                DiscNumber = replaced.DiscNumber
+            });
+            await repository.AddOrUpdateAsync(rescanned);
+            await unitOfWork.SaveChangesAsync();
+
+            var onDisk = rescanned.Tracks
+                .Where(t => t.FilePath != replaced.FilePath)
+                .Select(t => t.FilePath)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            await repository.RemoveStaleTracksAsync(album.Id, onDisk);
+            await unitOfWork.SaveChangesAsync();
+
+            rescanned = await repository.GetAlbumByIdAsync(album.Id);
+        }
+
+        Bus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(rescanned!)));
+    }
+
     // Puts the open album into the state it is in immediately after a metadata save commits: the editor is
     // active and its baseline is captured at the just-saved values (and the current, pre-move track paths).
     // This is the exact precondition under which a background relocation then lands.

@@ -20,6 +20,11 @@ internal sealed class AlbumMediaPlayerEngine : PcmProviderEngineBase
 
     private readonly IPcmBusFormat _busFormat;
 
+    // Whether this track already explained itself with a specific reason, so the generic "could not be
+    // played" doesn't overwrite the more useful one. Reset per Load, which is the only place a provider
+    // is created, so it can never describe the previous track.
+    private bool _reasonAlreadyGiven;
+
     public AlbumMediaPlayerEngine(
         IAudioRuntime runtime,
         IPcmBusFormat busFormat,
@@ -43,9 +48,15 @@ internal sealed class AlbumMediaPlayerEngine : PcmProviderEngineBase
             return;
         }
 
+        _reasonAlreadyGiven = false;
+
         if (!IsPlayableSource(track.FilePath))
         {
+            // The library outlasted the file: moved, renamed, deleted, or on a drive that isn't mounted.
+            // Nothing is opened, so no pipeline error follows to explain it — said here or not at all.
             _logger.LogWarning("Album engine: track source not found: '{FilePath}'", track.FilePath);
+            _reasonAlreadyGiven = true;
+            _messageBus.PublishSync(new PlaybackWarningEvent(PlaybackWarningKind.FileMissing, string.Empty));
             DisposeProvider(SetActiveProvider(null, track));
             UpdateState(PlayerState.NoMedia);
             return;
@@ -56,6 +67,7 @@ internal sealed class AlbumMediaPlayerEngine : PcmProviderEngineBase
             track.FilePath, track.Duration, _busFormat.Requested, _busFormat.AcceptsSourceFormat, _logger);
         provider.StateChanged += OnProviderStateChanged;
         provider.Error += OnProviderError;
+        provider.MissingPlugin += OnProviderMissingPlugin;
         provider.SourceFormatResolved += source => PublishSourceFormat(trackId, source);
 
         DisposeProvider(SetActiveProvider(provider, track));
@@ -104,6 +116,7 @@ internal sealed class AlbumMediaPlayerEngine : PcmProviderEngineBase
 
         album.StateChanged -= OnProviderStateChanged;
         album.Error -= OnProviderError;
+        album.MissingPlugin -= OnProviderMissingPlugin;
         album.Dispose();
     }
 
@@ -147,6 +160,41 @@ internal sealed class AlbumMediaPlayerEngine : PcmProviderEngineBase
     private void OnProviderError(string message, string debug)
     {
         _logger.LogError("Album engine: pipeline error: {Error} | Debug: {Debug}", message, debug);
+
+        // Anything else that stops a file playing — truncated, corrupt, not the kind of file its name
+        // claims. Said plainly rather than by quoting GStreamer, whose wording is about streams and
+        // pipelines and would tell the user only about our plumbing.
+        if (!_reasonAlreadyGiven)
+        {
+            _reasonAlreadyGiven = true;
+            _messageBus.PublishSync(new PlaybackWarningEvent(PlaybackWarningKind.Failed, string.Empty));
+        }
+
         UpdateState(PlayerState.NoMedia);
+    }
+
+    // A pipeline that errored is not a track that finished. Reporting a finish advanced to the next track
+    // exactly as a real ending does, which skipped past the unplayable file without a word — and the
+    // advance's own load then cleared the warning that had just said why. Stop on it instead: the reason
+    // stays on screen and the user decides whether to skip.
+    protected override void OnProviderEndReached()
+    {
+        if (Provider is AlbumPcmProvider { HasFailed: true })
+        {
+            return;
+        }
+
+        base.OnProviderEndReached();
+    }
+
+    // A format this build claims but this GStreamer cannot decode — a packaging problem, not a broken file,
+    // and the one thing the user can act on. PublishSync to match the routing engine's own load-time publish
+    // of this event, so the clear that a following track issues can never be overtaken by this set and leave
+    // a warning standing over a track that plays.
+    private void OnProviderMissingPlugin(string description)
+    {
+        _logger.LogError("Album engine: GStreamer has no plugin for this file — missing '{Missing}'", description);
+        _reasonAlreadyGiven = true;
+        _messageBus.PublishSync(new PlaybackWarningEvent(PlaybackWarningKind.MissingDecoder, description));
     }
 }
