@@ -37,3 +37,16 @@ steps:
 - script: dotnet test $(solution) --configuration $(buildConfiguration) --no-build
   displayName: 'Run tests'
   workingDirectory: '$(sourcesPath)'
+
+# Aurena.UI.Tests is deliberately a second step, not part of the solution run above. It is an xunit v3 /
+# Microsoft.Testing.Platform project (its own test host, no Microsoft.NET.Test.Sdk), and a solution-level
+# `dotnet test` drives VSTest — which walks straight past it without reporting anything. Its 36 headless
+# Avalonia tests therefore ran nowhere for as long as this file had a single test step, which is precisely
+# the assembly we can least afford to be silent: it exists because three animations shipped un-animated
+# and only a real visual tree with a tickable clock catches that. Do not fold this back into the step
+# above until every test project is on Microsoft.Testing.Platform.
+# succeededOrFailed so a failure in the solution run doesn't hide these results.
+- script: dotnet test Aurena.UI.Tests/Aurena.UI.Tests.csproj --configuration $(buildConfiguration) --no-build
+  displayName: 'Run UI tests (headless Avalonia)'
+  workingDirectory: '$(sourcesPath)'
+  condition: succeededOrFailed()
