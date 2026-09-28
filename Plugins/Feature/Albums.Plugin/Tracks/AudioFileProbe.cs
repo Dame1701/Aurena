@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Gst;
 using Gst.PbUtils;
 using GstConstants = Gst.Constants;
 using SystemUri = System.Uri;
@@ -53,7 +52,7 @@ internal static class AudioFileProbe
             {
                 if (containerCaps?.GetStructure(0) is { } containerStructure)
                 {
-                    container = FormatContainer(containerStructure.Name);
+                    container = ProbeFormatNames.Container(containerStructure.Name);
                 }
             }
 
@@ -62,7 +61,10 @@ internal static class AudioFileProbe
             {
                 if (audioCaps?.GetStructure(0) is { } audioStructure)
                 {
-                    codec = FormatCodec(audioStructure);
+                    codec = ProbeFormatNames.Codec(
+                        audioStructure.Name,
+                        audioStructure.GetInt("layer", out var layer) ? layer : null,
+                        audioStructure.GetInt("mpegversion", out var mpegVersion) ? mpegVersion : null);
                 }
             }
 
@@ -72,7 +74,7 @@ internal static class AudioFileProbe
             // Only formats that actually quantise samples have a bit depth. For a lossy stream GStreamer
             // reports its decoder's output width here (16), which reads as a property of the file and is
             // not one — the samples are reconstructed from a transform, not stored at a depth.
-            var bitDepth = CarriesBitDepth(codec) ? (int)(audioStream?.Depth ?? 0u) : 0;
+            var bitDepth = ProbeFormatNames.CarriesBitDepth(codec) ? (int)(audioStream?.Depth ?? 0u) : 0;
 
             var bitrateKbps = (int)((audioStream?.Bitrate ?? 0u) / 1000);
             if (bitrateKbps == 0)
@@ -111,60 +113,6 @@ internal static class AudioFileProbe
         {
             return null;
         }
-    }
-
-    private static string FormatContainer(string name)
-    {
-        return name switch
-        {
-            "audio/ogg" => "OGG",
-            "audio/flac" => "FLAC",
-            "video/quicktime" => "M4A",
-            "application/x-id3" => "MP3",
-            "audio/mpeg" => "MP3",
-            "audio/x-m4a" => "M4A",
-            "audio/aac" => "AAC",
-            "audio/x-matroska" => "MKA",
-            _ => name
-        };
-    }
-
-    private static bool CarriesBitDepth(string codec)
-        => codec is "FLAC" or "ALAC" or "PCM";
-
-    private static string FormatCodec(Structure structure)
-    {
-        return structure.Name switch
-        {
-            "audio/x-flac" => "FLAC",
-            "audio/mpeg" => MpegCodecName(structure),
-            "audio/x-vorbis" => "Vorbis",
-            "audio/x-opus" => "Opus",
-            "audio/x-aac" => "AAC",
-            "audio/x-alac" => "ALAC",
-            "audio/x-wma" => "WMA",
-            "audio/x-wav" or "audio/x-raw" => "PCM",
-            _ => structure.Name
-        };
-    }
-
-    // audio/mpeg is the whole MPEG family, and the name a listener knows the file by is the specific one.
-    // A layer field means one of the classic layers (3 being MP3); without one it is AAC, which shares the
-    // caps name and overlaps it on mpegversion — so the layer, not the version, is what separates them.
-    private static string MpegCodecName(Structure structure)
-    {
-        if (structure.GetInt("layer", out var layer))
-        {
-            return layer switch
-            {
-                1 => "MP1",
-                2 => "MP2",
-                3 => "MP3",
-                _ => "MPEG Audio"
-            };
-        }
-
-        return structure.GetInt("mpegversion", out var version) && version >= 2 ? "AAC" : "MPEG Audio";
     }
 
     // Local paths become file:// URIs; an http(s) enclosure (a podcast) is already one and must not be run

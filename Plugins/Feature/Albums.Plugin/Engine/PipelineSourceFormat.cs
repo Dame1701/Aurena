@@ -15,10 +15,12 @@ namespace Albums.Plugin.Engine;
 internal static class PipelineSourceFormat
 {
     // audioCodecTag is GStreamer's own prose ("Free Lossless Audio Codec (FLAC)"), absent until the tag
-    // message arrives. rawSampleFormat is the decoder's output format at the audio-filter ("S16LE"), which
-    // is the file's own width for a format that stores one.
+    // message arrives — and, for a container of raw PCM, never posted at all, which is what containerFormatTag
+    // covers. rawSampleFormat is the decoder's output format at the audio-filter ("S16LE"), which is the
+    // file's own width for a format that stores one.
     internal static AudioSourceFormat? From(
-        string? audioCodecTag, string? rawSampleFormat, int sampleRate, int channelCount)
+        string? audioCodecTag, string? containerFormatTag, string? rawSampleFormat, int sampleRate,
+        int channelCount)
     {
         // Nothing negotiated yet. A zeroed format would read as a 0 kHz file rather than as "not known
         // yet", and the transport draws what it is given.
@@ -28,6 +30,11 @@ internal static class PipelineSourceFormat
         }
 
         var codec = CodecName(audioCodecTag);
+        if (codec.Length == 0 && HoldsRawPcm(containerFormatTag))
+        {
+            codec = "PCM";
+        }
+
         var bitDepth = CarriesBitDepth(codec) ? WidthOf(rawSampleFormat) : 0;
 
         return new AudioSourceFormat(codec, sampleRate, bitDepth, channelCount);
@@ -57,6 +64,11 @@ internal static class PipelineSourceFormat
             _ when Mentions(named, "Opus") => "Opus",
             _ when Mentions(named, "PCM") || Mentions(named, "Uncompressed") => "PCM",
             _ when Mentions(named, "WMA") || Mentions(named, "Windows Media") => "WMA",
+            // Matched on "Monkey" rather than the full "Monkey's Audio" so the apostrophe GStreamer happens
+            // to emit — straight or typographic — can't decide whether an APE file names its codec.
+            _ when Mentions(named, "Monkey") => "APE",
+            _ when Mentions(named, "WavPack") => "WavPack",
+            _ when Mentions(named, "Musepack") => "Musepack",
             _ => named
         };
     }
@@ -64,11 +76,22 @@ internal static class PipelineSourceFormat
     private static bool Mentions(string named, string token)
         => named.Contains(token, StringComparison.OrdinalIgnoreCase);
 
+    // A container of raw PCM has nothing to decode, so no element posts an `audio-codec` tag for it and the
+    // strip would sit empty — measured: aiffparse posts only `container-format`, where wavparse posts
+    // "Uncompressed 16-bit PCM audio" and so needs none of this. Such a file's codec *is* PCM, which is what
+    // a WAV already reads as. Only containers known to hold raw PCM count: the container tag is posted for
+    // compressed files too (a WavPack file reports "APE tag" for its tag block), and reading one of those as
+    // the codec would name the wrapper instead — and briefly, before the real codec tag arrived.
+    private static bool HoldsRawPcm(string? containerFormatTag)
+        => !string.IsNullOrWhiteSpace(containerFormatTag) && Mentions(containerFormatTag, "AIFF");
+
     // Only formats that actually quantise samples have a bit depth. A lossy decoder still hands over
     // samples of some width — mpg123 emits float — but that width is the decoder's choice, not a property
     // of the file, and reporting it would read as one. Limited to the codecs we can name with certainty.
+    // Musepack is the near miss: lossless-looking company, but lossy, so its decoder's width is exactly the
+    // number this must not print. AIFF needs no entry — it decodes to raw PCM and is named "PCM" here.
     private static bool CarriesBitDepth(string codec)
-        => codec is "FLAC" or "ALAC" or "PCM";
+        => codec is "FLAC" or "ALAC" or "PCM" or "APE" or "WavPack";
 
     // The width in a GStreamer raw audio format name: S16LE → 16, F32LE → 32, S24_32LE → 24 (24 real bits
     // carried in 32). The first run of digits is the one that says what the samples are.

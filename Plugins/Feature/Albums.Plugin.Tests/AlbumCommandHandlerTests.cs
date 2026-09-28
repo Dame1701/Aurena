@@ -322,6 +322,94 @@ public sealed class AlbumCommandHandlerTests : IDisposable
             e => e is AlbumRescanCompletedEvent completed && completed.Id == resident.Id);
     }
 
+    // The folders a rescan walks were derived only from the tracks the album still has, so an album whose
+    // files were all deleted — and pruned down to nothing by the previous rescan — had no folder left to walk.
+    // Putting the files back and rescanning did nothing, for ever: the album could never recover.
+    [Fact]
+    public async Task RescanAlbum_WithEveryTrackPruned_StillWalksItsOwnFolder()
+    {
+        // Arrange — the files are back on disk, but the album was emptied by an earlier rescan
+        var poolId = MediaPoolId.Generate();
+        var pool = new MediaPool
+        {
+            Id = poolId,
+            RootPath = _tempRoot
+        };
+        _pools.GetById(poolId).Returns(pool);
+
+        var albumDir = Path.Combine(_tempRoot, "Emptied");
+        Directory.CreateDirectory(albumDir);
+        File.WriteAllText(Path.Combine(albumDir, "01.flac"), "audio");
+
+        var resident = new Models.Album(AlbumId.Generate(), "Emptied")
+        {
+            MediaPoolId = poolId,
+            DirectoryPath = "Emptied",
+            MediaPool = pool
+        };
+        _cache.Cache(Models.AlbumSnapshot.From(resident));
+
+        var emptied = new Models.Album(resident.Id, "Emptied")
+        {
+            MediaPoolId = poolId,
+            DirectoryPath = "Emptied"
+        };
+        _repository.GetAlbumByIdAsync(resident.Id).Returns(emptied);
+
+        // Act
+        await _handler.RescanAlbumAsync(new RescanAlbumRequestEvent(resident.Id));
+
+        // Assert
+        await _scanner.Received(1).ScanDirectoryAsync(
+            Arg.Any<IAlbumRepository>(), Arg.Any<IUnitOfWork<AlbumContext>>(), pool,
+            albumDir, Arg.Any<List<Models.Album>>(), Arg.Any<List<string>>());
+    }
+
+    // TracksRemovedEvent carries track ids and no album, so nothing holding this album by identity — the
+    // hydration cache, the open track list — learns from it that its track set shrank. Deleting files from an
+    // album folder and rescanning left both showing tracks whose files were gone, until Aurena was restarted.
+    // The scanner announces the additions half of a rescan with AlbumUpdatedEvent; the prune is the other half.
+    [Fact]
+    public async Task RescanAlbum_ThatPrunedTracks_AnnouncesTheAlbumChanged()
+    {
+        // Arrange — a real on-disk track directory so the scan loop runs; the scan itself is stubbed.
+        var poolId = MediaPoolId.Generate();
+        var pool = new MediaPool
+        {
+            Id = poolId,
+            RootPath = _tempRoot
+        };
+        _pools.GetById(poolId).Returns(pool);
+
+        var trackDir = Path.Combine(_tempRoot, "Pruned");
+        Directory.CreateDirectory(trackDir);
+        File.WriteAllText(Path.Combine(trackDir, "01.flac"), "audio");
+
+        var resident = new Models.Album(AlbumId.Generate(), "Pruned")
+        {
+            MediaPoolId = poolId,
+            DirectoryPath = "Pruned",
+            MediaPool = pool
+        };
+        _cache.Cache(Models.AlbumSnapshot.From(resident));
+
+        var full = new Models.Album(resident.Id, "Pruned")
+        {
+            MediaPoolId = poolId
+        };
+        full.Tracks.Add(new Models.AlbumTrack(Path.Combine("Pruned", "01.flac")));
+        _repository.GetAlbumByIdAsync(resident.Id).Returns(full);
+        _repository.RemoveStaleTracksAsync(resident.Id, Arg.Any<HashSet<string>>())
+            .Returns([TrackId.Generate()]);
+
+        // Act
+        await _handler.RescanAlbumAsync(new RescanAlbumRequestEvent(resident.Id));
+
+        // Assert
+        Assert.Contains(_bus.Published,
+            e => e is AlbumUpdatedEvent updated && updated.Album.CollectionId == resident.CollectionId);
+    }
+
     // The completion signal exists so the UI can flash the artwork even when the rescan changed nothing — so
     // it must fire on a pure no-op too, where no TracksRemovedEvent (or any other change event) is published.
     [Fact]

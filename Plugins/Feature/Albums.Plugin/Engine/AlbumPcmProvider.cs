@@ -51,8 +51,10 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
     // Both are touched only from bus message handlers, which GStreamer delivers on the one GLib loop
     // thread, so they need no lock of their own.
     private string? _sourceCodecTag;
+    private string? _sourceContainerTag;
     private AudioSourceFormat? _reportedSource;
     private volatile bool _hasEnded;
+    private volatile bool _hasFailed;
     private bool _isDisposed;
 
     // estimatedDuration is the scan-time estimate from track metadata — used as the timeline
@@ -202,6 +204,22 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 
     public event Action<GstState>? StateChanged;
     public event Action<string, string>? Error;
+
+    /// <summary>
+    ///     GStreamer has no plugin for part of this file, described the way it describes it ("Wavpack
+    ///     decoder"). Separate from <see cref="Error" /> because the pipeline error that follows is a
+    ///     *consequence*, not the cause: with the decoder missing the parser downstream of the gap stops
+    ///     with "Internal data stream error", which is what the user was being shown. The useful fact is
+    ///     only stated here.
+    /// </summary>
+    public event Action<string>? MissingPlugin;
+
+    /// <summary>
+    ///     Whether this pipeline stopped because it errored rather than because the track ended. Both end
+    ///     the stream, so without this a file that could not be played reported a finish — and the player
+    ///     advanced past it exactly as it would past a track that had played.
+    /// </summary>
+    public bool HasFailed => _hasFailed;
 
     public void Play()
     {
@@ -368,7 +386,8 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
             return;
         }
 
-        var source = PipelineSourceFormat.From(_sourceCodecTag, structure.GetString("format"), rate, channels);
+        var source = PipelineSourceFormat.From(
+            _sourceCodecTag, _sourceContainerTag, structure.GetString("format"), rate, channels);
         if (source is null || source == _reportedSource)
         {
             return;
@@ -417,16 +436,41 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
                         {
                             _sourceCodecTag = codec;
                         }
+
+                        // A container of raw PCM has no codec to decode and so posts no audio-codec tag at
+                        // all — an AIFF names itself only here. Kept as the fallback rather than the answer;
+                        // PipelineSourceFormat reads it only when there is no codec tag.
+                        if (tags.GetString(GstConstants.TAG_CONTAINER_FORMAT, out var container)
+                            && !string.IsNullOrWhiteSpace(container))
+                        {
+                            _sourceContainerTag = container;
+                        }
                     }
 
                     TryReportSourceFormat();
+                    break;
+
+                case MessageType.Element:
+                    // Posted by decodebin before it gives up, via gst-pbutils' installer API — so the
+                    // description is GStreamer's own and needs no parsing of its English error text.
+                    if (Gst.PbUtils.Global.IsMissingPluginMessage(e.Message)
+                        && Gst.PbUtils.Global.MissingPluginMessageGetDescription(e.Message) is
+                            { Length: > 0 } missing)
+                    {
+                        MissingPlugin?.Invoke(missing);
+                    }
+
                     break;
 
                 case MessageType.Error:
                     e.Message.ParseError(out var err, out var debug);
                     lock (_lock)
                     {
+                        // Ends the stream so nothing goes on pulling at a pipeline that has stopped, but
+                        // records *why* separately: an error is not a track reaching its end, and the two
+                        // were indistinguishable to everything downstream.
                         _hasEnded = true;
+                        _hasFailed = true;
                     }
 
                     Error?.Invoke(err?.Message ?? "Unknown error", debug ?? string.Empty);

@@ -111,6 +111,19 @@ internal class AlbumTrackStore : ITrackStore
         }
     }
 
+    // Drops any hydrated copy of one album, so the next hydration re-reads it. Cache() does this for every
+    // consumer when the album's own change event arrives — but each subscriber has its own bus queue, so a
+    // consumer that reacts to that same event cannot assume this store has processed it first. One that needs
+    // a copy no older than the event it is handling calls this itself and then hydrates; a double eviction is
+    // free, and the pair happens under this store's lock either way.
+    internal void Invalidate(Guid collectionId)
+    {
+        lock (_sync)
+        {
+            EvictHydrated(collectionId);
+        }
+    }
+
     private void Cache(Models.AlbumSnapshot album)
     {
         lock (_sync)

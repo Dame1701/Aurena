@@ -210,6 +210,74 @@ public sealed class TrackScanServiceTests : IDisposable
         Assert.True(track.Duration > TimeSpan.Zero);
     }
 
+    // The scan pipeline is format-agnostic because TagLib's unified Tag is — nothing in it names a codec. AIFF
+    // is the one format added in audio-format Step 1 whose bytes can be synthesised honestly, so it is the one
+    // that can prove that here rather than by hand: three real files, one per AIFF flavour, read by the real
+    // TagLib and stored by the real repository with no scan-pipeline change of any kind.
+    [Theory]
+    [InlineData("track.aiff", 16)]
+    [InlineData("track.aif", 24)]
+    public async Task Scan_AiffTrack_ImportsWithItsTagsAndDuration(string fileName, int bitsPerSample)
+    {
+        // Arrange
+        AiffFixture.Write(TrackPath("Miles Davis/Kind of Blue", fileName),
+            "So What", "Kind of Blue", "Miles Davis", 1, 1959, bitsPerSample);
+
+        // Act
+        await ScanAsync();
+
+        // Assert
+        var album = Assert.Single(await AlbumsInDbAsync());
+        Assert.Equal("Kind of Blue", album.Name);
+        Assert.Equal("Miles Davis", album.Artist);
+        Assert.Equal(1959u, album.Year);
+        var track = Assert.Single(album.Tracks);
+        Assert.Equal("So What", track.Name);
+        Assert.True(track.Duration > TimeSpan.Zero);
+        Assert.Empty(_errors);
+    }
+
+    // AIFF-C is the AIFF flavour nothing in the stack can tag: TagLib rejects the body whatever the file is
+    // called, so a `.aif` holding one is unreadable. It must cost that one file and nothing else — the album
+    // still imports, and the reason reaches the Scan tab as a listed error rather than a lost directory.
+    [Fact]
+    public async Task Scan_FileTheTagReaderRefuses_IsReportedAndTheRestOfTheAlbumStillImports()
+    {
+        // Arrange
+        AiffFixture.Write(TrackPath("Miles Davis/Kind of Blue", "01.aiff"),
+            "So What", "Kind of Blue", "Miles Davis", 1, 1959);
+        AiffFixture.WriteAiffC(TrackPath("Miles Davis/Kind of Blue", "02.aif"));
+
+        // Act
+        await ScanAsync();
+
+        // Assert
+        var album = Assert.Single(await AlbumsInDbAsync());
+        var track = Assert.Single(album.Tracks);
+        Assert.Equal("So What", track.Name);
+        Assert.NotEmpty(_errors);
+        Assert.All(_errors, error => Assert.Contains("02.aif", error));
+    }
+
+    [Fact]
+    public async Task Scan_MixedFormatAlbum_KeepsEveryFormatInOneAlbum()
+    {
+        // Arrange — the shape a real library has after a format change mid-collection.
+        WavFixture.Write(TrackPath("Miles Davis/Kind of Blue", "01.wav"),
+            "So What", "Kind of Blue", "Miles Davis", 1, year: 1959);
+        AiffFixture.Write(TrackPath("Miles Davis/Kind of Blue", "02.aiff"),
+            "Freddie Freeloader", "Kind of Blue", "Miles Davis", 2, 1959);
+
+        // Act
+        await ScanAsync();
+
+        // Assert
+        var album = Assert.Single(await AlbumsInDbAsync());
+        Assert.Equal(["So What", "Freddie Freeloader"],
+            album.Tracks.OrderBy(t => t.Index).Select(t => t.Name).ToList());
+        Assert.Empty(_errors);
+    }
+
     [Fact]
     public async Task Scan_NestedArtists_CreatesSeparateAlbums()
     {

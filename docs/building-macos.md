@@ -59,6 +59,35 @@ PUBLISH_READY_TO_RUN=false ./build-scripts/macos/build-dmg.sh
 | `STYLED` | `1` | Set `0` to build a plain (unstyled) DMG without `create-dmg` (headless CI). |
 | `BACKGROUND` | `Aurena/macOS/aurena-dmg-background@2x.png` | DMG window background (authored @2x). |
 
+## Running a dev build: you get Homebrew's GStreamer, not the bundled one
+
+`Program.EnsureBundledGStreamer` looks for the framework at `../Frameworks/GStreamer.framework` **relative
+to the executable**, which only exists inside a published `.app`; the staging target is gated on
+`UseBundledGStreamer=true` plus an `osx` RID and writes into `$(PublishDir)Aurena.app`. So this is
+**packaged vs not, not Debug vs Release** — `dotnet build -c Release` falls back to the Homebrew install
+exactly as a Debug run does.
+
+That matters because **Homebrew's GStreamer ships no `wavpack` plugin** (and no `libwavpack` at all), so
+**WavPack cannot play from any dev run**, no matter what the branch does. It is not a regression when it
+happens. The failure is unhelpfully indirect: `wavpackparse` lives in `audioparsers`, which Homebrew *does*
+have, so a pipeline builds and then dies with `Internal data stream error`, and only the log carries
+`Missing decoder: Wavpack`. The same applies to anything else the bundle keeps but Homebrew lacks; Homebrew
+does have `aiff`, which is why AIFF is unaffected.
+
+The test suite runs against Homebrew too (`DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`), so a
+real-pipeline test can only cover formats Homebrew can decode. Everything else is covered by the
+`REQUIRED_ELEMENTS` assertion in `fetch-gstreamer-framework.sh`, which fails the build if a kept plugin
+stops resolving.
+
+To exercise the bundled plugins, either build the DMG, or run the Debug binary against the framework:
+
+```sh
+FW=$PWD/Aurena/macOS/GStreamer.framework/Versions/1.0
+DYLD_FALLBACK_LIBRARY_PATH=$FW/lib GST_PLUGIN_SYSTEM_PATH=$FW/lib/gstreamer-1.0 GST_PLUGIN_SCANNER=$FW/libexec/gstreamer-1.0/gst-plugin-scanner GST_REGISTRY=$TMPDIR/aurena-gstreamer-registry.bin   Aurena/bin/Debug/net10.0/Aurena
+```
+
+Those are the four variables `ResolveBundledGStreamerEnv` sets for the real `.app`.
+
 ## The scripts
 
 All live in `build-scripts/macos/`.

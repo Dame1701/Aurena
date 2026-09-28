@@ -40,6 +40,7 @@ KEEP_PLUGINS=(
     audioconvert audioresample volume               # raw-audio plumbing (playsink auto-plugs volume)
     autodetect osxaudio                             # autoaudiosink -> osxaudiosink
     ogg vorbis opus flac wavparse wavenc            # container/codec: ogg/vorbis/opus/flac/wav
+    wavpack aiff                                    # WavPack decode; AIFF parse (24-bit AIFF, which gst-libav cannot map)
     isomp4 audioparsers id3demux apetag mpg123 lame # mp4/qt mux+demux, aac/mp3 parsers, id3 + APEv2 tag strip, mp3 decode/encode
     equalizer spectrum                              # DSP elements (equalizer-10bands, spectrum)
     replaygain                                      # rganalysis — deep loudness analysis (ReplayGain / EBU R128)
@@ -84,6 +85,7 @@ REQUIRED_ELEMENTS=(
     autoaudiosink osxaudiosink
     oggdemux oggmux vorbisdec vorbisenc opusdec flacdec flacenc
     wavparse wavenc
+    wavpackparse wavpackdec aiffparse
     qtdemux mp4mux qtmux
     aacparse mpegaudioparse id3demux mpg123audiodec lamemp3enc
     equalizer-10bands spectrum souphttpsrc rganalysis

@@ -29,6 +29,9 @@ internal static class SubsonicFormat
         return utc.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
     }
 
+    // Every extension the library scans needs a type here: the application/octet-stream fallback is one
+    // some clients refuse outright, so an unlisted format serves bytes nothing will play. mp4 and wma were
+    // already in that state before the lossless formats joined them.
     public static string ContentTypeFor(string extension)
     {
         return extension.ToLowerInvariant() switch
@@ -40,6 +43,12 @@ internal static class SubsonicFormat
             ".wav" => "audio/wav",
             ".aac" => "audio/aac",
             ".opus" => "audio/opus",
+            ".mp4" => "audio/mp4",
+            ".wma" => "audio/x-ms-wma",
+            ".aiff" or ".aif" => "audio/aiff",
+            ".wv" => "audio/x-wavpack",
+            ".ape" => "audio/x-ape",
+            ".mpc" or ".mpp" => "audio/x-musepack",
             ".jpg" or ".jpeg" => "image/jpeg",
             ".png" => "image/png",
             ".webp" => "image/webp",

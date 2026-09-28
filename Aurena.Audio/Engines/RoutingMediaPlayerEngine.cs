@@ -62,10 +62,23 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _isMuted = volumeSettings.IsMuted;
         _bridge.Volume = EffectiveVolumeLocked();
 
-        _engineFactories = contributors
-            .SelectMany(c => c.Extensions.Select(ext => (ext, c)))
-            .ToDictionary(t => t.ext, t => (Func<IMediaPlayerEngine>)t.c.CreateEngine,
-                StringComparer.OrdinalIgnoreCase);
+        // A grouped add, not ToDictionary: two contributors claiming one extension would make ToDictionary
+        // throw an unhandled ArgumentException during DI construction, so the app would fail to start with
+        // nothing in the UI to say why. Nothing collides today, but `.dsf` is one plugin away from it — it
+        // is both DSD Stream File and Dreamcast Sound Format. First claim wins and the loser is logged, so
+        // a collision costs one format its engine instead of costing the user the whole app.
+        _engineFactories = new Dictionary<string, Func<IMediaPlayerEngine>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (extension, contributor) in contributors.SelectMany(c => c.Extensions.Select(ext => (ext, c))))
+        {
+            if (_engineFactories.TryAdd(extension, contributor.CreateEngine))
+            {
+                continue;
+            }
+
+            _logger.LogWarning(
+                "Two engine contributors claim '.{Extension}' — keeping the first, ignoring {Contributor}",
+                extension, contributor.GetType().Name);
+        }
 
         _orchestrator.FadeStarted += OnFadeStarted;
         _orchestrator.FadeCompleted += OnFadeCompleted;
@@ -264,8 +277,12 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         }
 
         _orchestrator.SetCurrent(newEngine);
-        newEngine.Load(Resolve(track));
+
+        // Clear the previous track's warning BEFORE handing the track over, not after. The engine reports
+        // its own reasons for not playing — a missing file, a decoder this install lacks — from inside
+        // Load, so a clear issued afterwards would wipe the very warning this track just raised.
         PublishDummyState(newEngine, track);
+        newEngine.Load(Resolve(track));
 
         if (newEngine is IPcmProviderEngine pce)
         {
@@ -436,14 +453,17 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
     // Reports whether the engine that just became active is the silent dummy fallback (no engine
     // registered for the track's type), so the transport can warn the user and clear the warning the
     // instant a real engine takes over. PublishSync keeps these state changes ordered on the audio
-    // thread, so a rapid unsupported->supported switch can't leave a stale warning showing.
+    // thread, so a rapid unsupported->supported switch can't leave a stale warning showing — and a
+    // engine that goes on to fail for its own reason (a missing decoder) publishes the same event, so
+    // this load-time clear is what stops that warning outliving the track it belongs to.
     private void PublishDummyState(IMediaPlayerEngine? engine, ITrack? track)
     {
         var isFallback = engine is DummyMediaPlayerEngine;
         var trackType = isFallback && track is not null
             ? GetPlaybackExtension(track.FilePath).ToLowerInvariant()
             : string.Empty;
-        _messageBus.PublishSync(new DummyPlaybackChangedEvent(isFallback, trackType));
+        _messageBus.PublishSync(new PlaybackWarningEvent(
+            isFallback ? PlaybackWarningKind.NoEngine : PlaybackWarningKind.None, trackType));
     }
 
     private IMediaPlayerEngine CreateEngineFor(string filePath)

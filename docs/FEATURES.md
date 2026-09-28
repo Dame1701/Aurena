@@ -22,7 +22,7 @@ This document is the full, current feature list. For the short version, see the 
 
 The part that matters most: how it actually sounds.
 
-- **High-quality playback engine** — built on GStreamer, with the native runtime bundled on Windows and driven from your system install on Linux/macOS. Plays everything from lossless FLAC to everyday MP3/AAC/OGG without fuss.
+- **High-quality playback engine** — built on GStreamer, with the native runtime bundled on Windows and driven from your system install on Linux/macOS. Plays the lossless family — **FLAC, ALAC, WavPack, APE (Monkey's Audio), AIFF and WAV**, at their own bit depth and sample rate — alongside everyday **MP3, AAC, OGG, Opus, Musepack and WMA**, without fuss.
 - **Gapless advancement** — live albums, DJ mixes, and concept records run track-to-track with no silence punched into the seams.
 - **Configurable crossfade** — overlap one track into the next over a window you choose (default 3 s), with the outgoing track fading down as the incoming one fades up. Tuned to behave identically across regular albums and retro/chiptune formats.
 - **Independent shuffle & tri-state repeat** — Shuffle (random order) and Repeat are two separate toggles, exactly as every mainstream player treats them, rather than one fused mode. Repeat cycles **off → all → one**: *off* plays through the collection and stops, *all* loops the collection, *one* loops the current track. Both settings persist across restarts.

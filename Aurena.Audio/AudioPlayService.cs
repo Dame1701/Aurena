@@ -454,6 +454,26 @@ internal class AudioPlayService : IAudioPlayService
         return -1;
     }
 
+    // Ordered track ids, not just the count: a rescan that replaced one file with another keeps the count
+    // and is still a different album to navigate.
+    private static bool TrackSetChanged(TrackCollection playing, TrackCollection incoming)
+    {
+        if (playing.OrderedTracks.Count != incoming.OrderedTracks.Count)
+        {
+            return true;
+        }
+
+        for (var i = 0; i < playing.OrderedTracks.Count; i++)
+        {
+            if (playing.OrderedTracks[i].Id != incoming.OrderedTracks[i].Id)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     //  Event handlers
     // ─────────────────────────────────────────────────────────────────────────
@@ -489,7 +509,15 @@ internal class AudioPlayService : IAudioPlayService
         // froze it). _playingTrack is kept in step for the refresh-relocation path.
         var from = current?.Index ?? 0;
         var track = e.TrackCollection.OrderedTracks[e.NewTrackIndex];
-        var collection = collectionChanged ? e.TrackCollection : current!.Collection;
+
+        // Keeping the existing snapshot for a known id stops a plain track-to-track move churning it — but
+        // only while it still describes the same album. A rescan that finds a new file republishes the same
+        // collection id with one more track, and holding the old snapshot left everything that reads the
+        // playing collection (navigation, the transport listing, the queue's context) working from an album
+        // that ended a track early, until the app was restarted.
+        var collection = collectionChanged || TrackSetChanged(current!.Collection, e.TrackCollection)
+            ? e.TrackCollection
+            : current.Collection;
         _playingTrack = track;
         _position = new PlaybackPosition(collection, e.NewTrackIndex);
 
