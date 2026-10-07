@@ -16,37 +16,47 @@ variables:
   solution: 'Aurena.sln'
   sourcesPath: '$(Build.SourcesDirectory)/Aurena'
 
-steps:
-- checkout: self
-- checkout: aurenaDependency
+# An explicit job, only so it can carry a timeout. Without one a job on a self-hosted agent takes the
+# default hour, and on 2026-09-28 a wedged GStreamer pipeline in the test step spent every minute of it:
+# the step went silent 51 seconds in and the server cancelled it at 59:59, with the agent unavailable for
+# anything else throughout. The whole pipeline takes about two minutes, so a quarter of an hour is already
+# far more headroom than honest work needs — past that it is a hang, and the useful thing is to fail and
+# give the agent back rather than to keep waiting.
+jobs:
+- job: build_and_test
+  displayName: 'Build and test'
+  timeoutInMinutes: 15
+  steps:
+  - checkout: self
+  - checkout: aurenaDependency
 
-- task: UseDotNet@2
-  displayName: 'Install .NET SDK'
-  inputs:
-    packageType: 'sdk'
-    version: '10.x'
+  - task: UseDotNet@2
+    displayName: 'Install .NET SDK'
+    inputs:
+      packageType: 'sdk'
+      version: '10.x'
 
-- script: dotnet restore $(solution)
-  displayName: 'Restore packages'
-  workingDirectory: '$(sourcesPath)'
+  - script: dotnet restore $(solution)
+    displayName: 'Restore packages'
+    workingDirectory: '$(sourcesPath)'
 
-- script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore
-  displayName: 'Build'
-  workingDirectory: '$(sourcesPath)'
+  - script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore
+    displayName: 'Build'
+    workingDirectory: '$(sourcesPath)'
 
-- script: dotnet test $(solution) --configuration $(buildConfiguration) --no-build
-  displayName: 'Run tests'
-  workingDirectory: '$(sourcesPath)'
+  - script: dotnet test $(solution) --configuration $(buildConfiguration) --no-build
+    displayName: 'Run tests'
+    workingDirectory: '$(sourcesPath)'
 
-# Aurena.UI.Tests is deliberately a second step, not part of the solution run above. It is an xunit v3 /
-# Microsoft.Testing.Platform project (its own test host, no Microsoft.NET.Test.Sdk), and a solution-level
-# `dotnet test` drives VSTest — which walks straight past it without reporting anything. Its 36 headless
-# Avalonia tests therefore ran nowhere for as long as this file had a single test step, which is precisely
-# the assembly we can least afford to be silent: it exists because three animations shipped un-animated
-# and only a real visual tree with a tickable clock catches that. Do not fold this back into the step
-# above until every test project is on Microsoft.Testing.Platform.
-# succeededOrFailed so a failure in the solution run doesn't hide these results.
-- script: dotnet test Aurena.UI.Tests/Aurena.UI.Tests.csproj --configuration $(buildConfiguration) --no-build
-  displayName: 'Run UI tests (headless Avalonia)'
-  workingDirectory: '$(sourcesPath)'
-  condition: succeededOrFailed()
+  # Aurena.UI.Tests is deliberately a second step, not part of the solution run above. It is an xunit v3 /
+  # Microsoft.Testing.Platform project (its own test host, no Microsoft.NET.Test.Sdk), and a solution-level
+  # `dotnet test` drives VSTest — which walks straight past it without reporting anything. Its 36 headless
+  # Avalonia tests therefore ran nowhere for as long as this file had a single test step, which is precisely
+  # the assembly we can least afford to be silent: it exists because three animations shipped un-animated
+  # and only a real visual tree with a tickable clock catches that. Do not fold this back into the step
+  # above until every test project is on Microsoft.Testing.Platform.
+  # succeededOrFailed so a failure in the solution run doesn't hide these results.
+  - script: dotnet test Aurena.UI.Tests/Aurena.UI.Tests.csproj --configuration $(buildConfiguration) --no-build
+    displayName: 'Run UI tests (headless Avalonia)'
+    workingDirectory: '$(sourcesPath)'
+    condition: succeededOrFailed()
