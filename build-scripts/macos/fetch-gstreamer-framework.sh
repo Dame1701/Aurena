@@ -90,6 +90,9 @@ REQUIRED_ELEMENTS=(
     aacparse mpegaudioparse id3demux mpg123audiodec lamemp3enc
     equalizer-10bands spectrum souphttpsrc rganalysis
     avdec_aac avenc_aac
+    # TTA needs no plugin of its own — both come from libav, already kept for APE and Musepack — so
+    # these are here to fail the build if a future trim narrows libav and takes TTA with it.
+    avdemux_tta avdec_tta
 )
 
 log() { printf '\033[1;34m[fetch-gst]\033[0m %s\n' "$*"; }

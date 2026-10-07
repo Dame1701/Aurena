@@ -1,0 +1,48 @@
+<UserControl
+    d:DesignHeight="120"
+    d:DesignWidth="300"
+    mc:Ignorable="d"
+    x:Class="AudioTransformation.Plugin.Encoding.Formats.Aiff.AiffSettingsView"
+    x:DataType="aiff:AiffSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:aiff="using:AudioTransformation.Plugin.Encoding.Formats.Aiff"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="using:AudioTransformation.Plugin.Encoding"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="20">
+
+        <Grid ColumnDefinitions="*,20,*">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Sample width" />
+                <ItemsControl ItemsSource="{CompiledBinding BitsPerSampleItems}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="0" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="editor:SegmentedButtonItem">
+                            <common:ToggleRadioButton
+                                BorderThickness="{CompiledBinding BorderThickness}"
+                                Content="{CompiledBinding Label}"
+                                CornerRadius="{CompiledBinding CornerRadius}"
+                                GroupName="AiffBitsPerSampleGroup"
+                                IsChecked="{CompiledBinding IsSelected,
+                                                            Mode=TwoWay}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Grid>
+
+        <TextBlock
+            FontSize="{DynamicResource MicroTextRegular}"
+            Foreground="{DynamicResource AurenaInfoForegroundBrush}"
+            Text="AIFF stores audio uncompressed, so files are around ten times the size of FLAC for identical sound. Choose it when something on the other end needs uncompressed audio."
+            TextWrapping="Wrap" />
+
+    </StackPanel>
+</UserControl>

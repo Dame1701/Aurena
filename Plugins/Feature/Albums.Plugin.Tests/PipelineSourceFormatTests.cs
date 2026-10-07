@@ -30,6 +30,8 @@ public sealed class PipelineSourceFormatTests
     [InlineData("WavPack", "WavPack")]
     [InlineData("Wavpack lossless audio", "WavPack")]
     [InlineData("Musepack SV8", "Musepack")]
+    [InlineData("TTA (True Audio)", "TTA")]
+    [InlineData("True Audio", "TTA")]
     public void The_codec_is_the_name_a_listener_knows_the_file_by(string audioCodecTag, string expected)
     {
         var source = PipelineSourceFormat.From(audioCodecTag, null, "S16LE", 44100, 2);
@@ -45,6 +47,7 @@ public sealed class PipelineSourceFormatTests
     [InlineData("Uncompressed 16-bit PCM audio", "S16LE", 16)]
     [InlineData("Monkey's Audio", "S24_32LE", 24)]
     [InlineData("WavPack", "S24_32LE", 24)]
+    [InlineData("TTA (True Audio)", "S16LE", 16)]
     public void A_lossless_source_carries_the_width_its_decoder_hands_over(
         string audioCodecTag, string rawFormat, int expectedDepth)
     {
@@ -139,12 +142,16 @@ public sealed class PipelineSourceFormatTests
     // A codec we have no short name for is still named — by whatever the pipeline called it, which is
     // better than an empty chip. Its depth stays unreported: we only know which codecs quantise samples
     // for the ones we recognise.
+    //
+    // The example used to be "True Audio (TTA)", which stopped being unrecognised when TTA was added.
+    // Shorten takes its place: gst-libav decodes `.shn` and would name it exactly like this, but nothing
+    // in the library scans the extension, so it is genuinely a codec with no short name here.
     [Fact]
     public void An_unrecognised_codec_is_reported_as_the_pipeline_named_it()
     {
-        var source = PipelineSourceFormat.From("True Audio (TTA)", null, "S16LE", 44100, 2);
+        var source = PipelineSourceFormat.From("Shorten", null, "S16LE", 44100, 2);
 
-        Assert.Equal("True Audio (TTA)", source?.Codec);
+        Assert.Equal("Shorten", source?.Codec);
         Assert.Equal(0, source?.BitDepth);
     }
 }

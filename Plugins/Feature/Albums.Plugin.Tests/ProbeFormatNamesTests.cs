@@ -20,6 +20,7 @@ public sealed class ProbeFormatNamesTests
     [InlineData("audio/x-wavpack", "WavPack")]
     [InlineData("application/x-ape", "APE")]
     [InlineData("audio/x-musepack", "Musepack")]
+    [InlineData("audio/x-ttafile", "TTA")]
     public void The_container_is_the_name_a_listener_knows_the_file_by(string capsName, string expected)
     {
         // Arrange & Act
@@ -47,6 +48,7 @@ public sealed class ProbeFormatNamesTests
     [InlineData("audio/x-wavpack", "WavPack")]
     [InlineData("audio/x-ffmpeg-parsed-ape", "APE")]
     [InlineData("audio/x-ffmpeg-parsed-musepack", "Musepack")]
+    [InlineData("audio/x-tta", "TTA")]
     public void The_codec_is_the_name_a_listener_knows_the_file_by(string capsName, string expected)
     {
         // Arrange & Act
@@ -78,6 +80,7 @@ public sealed class ProbeFormatNamesTests
     [InlineData("PCM")]
     [InlineData("APE")]
     [InlineData("WavPack")]
+    [InlineData("TTA")]
     public void A_lossless_codec_carries_a_bit_depth(string codec)
     {
         // Arrange & Act

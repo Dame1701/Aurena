@@ -1,0 +1,69 @@
+<UserControl
+    d:DesignHeight="180"
+    d:DesignWidth="300"
+    mc:Ignorable="d"
+    x:Class="AudioTransformation.Plugin.Encoding.Formats.WavPack.WavPackSettingsView"
+    x:DataType="wavpack:WavPackSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="using:AudioTransformation.Plugin.Encoding"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:wavpack="using:AudioTransformation.Plugin.Encoding.Formats.WavPack"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="20">
+
+        <StackPanel Spacing="4">
+            <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Compression" />
+            <ItemsControl ItemsSource="{CompiledBinding ModeItems}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="0" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="editor:SegmentedButtonItem">
+                        <common:ToggleRadioButton
+                            BorderThickness="{CompiledBinding BorderThickness}"
+                            Content="{CompiledBinding Label}"
+                            CornerRadius="{CompiledBinding CornerRadius}"
+                            GroupName="WavPackModeGroup"
+                            IsChecked="{CompiledBinding IsSelected,
+                                                        Mode=TwoWay}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    FontSize="{DynamicResource DescriptionTextRegular}"
+                    Grid.Column="0"
+                    Text="Extra processing"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    FontSize="{DynamicResource DescriptionTextRegular}"
+                    Foreground="{DynamicResource AurenaInfoForegroundBrush}"
+                    Grid.Column="1"
+                    Text="{CompiledBinding ExtraProcessing}"
+                    VerticalAlignment="Center" />
+            </Grid>
+            <Slider
+                IsSnapToTickEnabled="True"
+                Maximum="6"
+                Minimum="0"
+                SmallChange="1"
+                TickFrequency="1"
+                Value="{CompiledBinding ExtraProcessing,
+                                        Mode=TwoWay}" />
+            <TextBlock
+                FontSize="{DynamicResource MicroTextRegular}"
+                Foreground="{DynamicResource AurenaInfoForegroundBrush}"
+                Text="Extra filter passes trade encoding time for a slightly smaller file. Lossless either way."
+                TextWrapping="Wrap" />
+        </StackPanel>
+
+    </StackPanel>
+</UserControl>

@@ -33,6 +33,9 @@ public sealed class AlbumEngineExtensionsTests
     [InlineData("ape")]
     [InlineData("mpc")]
     [InlineData("mpp")]
+    // TTA joined later and by a different route: its decoder was already bundled, but TagLibSharp ships no
+    // reader for it, so the extension could only be claimed once Albums.Plugin registered TrueAudioFile.
+    [InlineData("tta")]
     public void ALosslessOrLossyFormatAddedInStepOne_IsBothScannedAndPlayable(string extension)
     {
         // Arrange & Act

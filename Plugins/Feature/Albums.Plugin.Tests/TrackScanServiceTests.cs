@@ -259,6 +259,33 @@ public sealed class TrackScanServiceTests : IDisposable
         Assert.All(_errors, error => Assert.Contains("02.aif", error));
     }
 
+    // TTA is the format that proves the scan needs nothing but a reader: TagLibSharp ships none, so before
+    // Albums.Plugin registered one every .tta failed here exactly as the AIFF-C above does. With the reader in
+    // place the same format-agnostic pipeline imports it — and its duration is exact rather than estimated,
+    // because TTA stores its sample count outright.
+    [Theory]
+    [InlineData(16)]
+    [InlineData(24)]
+    public async Task Scan_TtaTrack_ImportsWithItsTagsAndDuration(int bitsPerSample)
+    {
+        // Arrange
+        TtaFixture.Write(TrackPath("Miles Davis/Kind of Blue", "track.tta"),
+            "So What", "Kind of Blue", "Miles Davis", 1, 1959, bitsPerSample,
+            duration: TimeSpan.FromSeconds(9));
+
+        // Act
+        await ScanAsync();
+
+        // Assert
+        var album = Assert.Single(await AlbumsInDbAsync());
+        Assert.Equal("Kind of Blue", album.Name);
+        Assert.Equal("Miles Davis", album.Artist);
+        var track = Assert.Single(album.Tracks);
+        Assert.Equal("So What", track.Name);
+        Assert.Equal(TimeSpan.FromSeconds(9), track.Duration);
+        Assert.Empty(_errors);
+    }
+
     [Fact]
     public async Task Scan_MixedFormatAlbum_KeepsEveryFormatInOneAlbum()
     {
@@ -267,13 +294,15 @@ public sealed class TrackScanServiceTests : IDisposable
             "So What", "Kind of Blue", "Miles Davis", 1, year: 1959);
         AiffFixture.Write(TrackPath("Miles Davis/Kind of Blue", "02.aiff"),
             "Freddie Freeloader", "Kind of Blue", "Miles Davis", 2, 1959);
+        TtaFixture.Write(TrackPath("Miles Davis/Kind of Blue", "03.tta"),
+            "Blue in Green", "Kind of Blue", "Miles Davis", 3, 1959);
 
         // Act
         await ScanAsync();
 
         // Assert
         var album = Assert.Single(await AlbumsInDbAsync());
-        Assert.Equal(["So What", "Freddie Freeloader"],
+        Assert.Equal(["So What", "Freddie Freeloader", "Blue in Green"],
             album.Tracks.OrderBy(t => t.Index).Select(t => t.Name).ToList());
         Assert.Empty(_errors);
     }

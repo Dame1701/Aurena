@@ -40,7 +40,12 @@ public static class FileTypes
         "wv",
         "ape",
         "mpc",
-        "mpp"
+        "mpp",
+        // TTA (True Audio), a lossless codec from ~2002 that FLAC outlived. It needed no bundling change —
+        // avdemux_tta and avdec_tta come from gst-libav, which APE and Musepack already require — but it did
+        // need a TagLib reader: TagLibSharp registers no handler for `tta`, so before Albums.Plugin's
+        // TrueAudioFile every .tta was an UnsupportedFormatException and could never be imported at all.
+        "tta"
     };
 
     private static readonly IReadOnlySet<string> OsJunkFileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

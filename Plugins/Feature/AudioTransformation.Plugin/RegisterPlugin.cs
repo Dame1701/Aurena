@@ -6,9 +6,12 @@ using AudioTransformation.Plugin.CdRipper;
 using AudioTransformation.Plugin.Data;
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats.Aac;
+using AudioTransformation.Plugin.Encoding.Formats.Aiff;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using AudioTransformation.Plugin.Encoding.Formats.Mp3;
 using AudioTransformation.Plugin.Encoding.Formats.Ogg;
+using AudioTransformation.Plugin.Encoding.Formats.Opus;
+using AudioTransformation.Plugin.Encoding.Formats.WavPack;
 using AudioTransformation.Plugin.Export;
 using AudioTransformation.Plugin.TrackSplitter;
 using Aurena.Plugins.Abstractions;
@@ -44,8 +47,11 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
         // ContentControl in the editor resolves the right view automatically.
         globalDataTemplates
             .RegisterTemplate(typeof(AacSettingsViewModel), typeof(AacSettingsView))
+            .RegisterTemplate(typeof(AiffSettingsViewModel), typeof(AiffSettingsView))
             .RegisterTemplate(typeof(FlacSettingsViewModel), typeof(FlacSettingsView))
             .RegisterTemplate(typeof(Mp3SettingsViewModel), typeof(Mp3SettingsView))
-            .RegisterTemplate(typeof(OggSettingsViewModel), typeof(OggSettingsView));
+            .RegisterTemplate(typeof(OggSettingsViewModel), typeof(OggSettingsView))
+            .RegisterTemplate(typeof(OpusSettingsViewModel), typeof(OpusSettingsView))
+            .RegisterTemplate(typeof(WavPackSettingsViewModel), typeof(WavPackSettingsView));
     }
 }

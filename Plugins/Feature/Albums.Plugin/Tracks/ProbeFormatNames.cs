@@ -31,6 +31,9 @@ internal static class ProbeFormatNames
             // Not audio/x-ape: the APE typefinder emits an application/* name, which is what
             // avdemux_ape accepts on its sink pad.
             "application/x-ape" => "APE",
+            // The container is audio/x-ttafile and the audio inside it is audio/x-tta — one letter apart in
+            // meaning and eight in spelling. Measured; the obvious guess names the wrong one.
+            "audio/x-ttafile" => "TTA",
             _ => capsName
         };
     }
@@ -56,6 +59,9 @@ internal static class ProbeFormatNames
             // AIFF has no entry: it decodes to audio/x-raw and reads as PCM, which is what it is.
             "audio/x-ffmpeg-parsed-ape" => "APE",
             "audio/x-ffmpeg-parsed-musepack" => "Musepack",
+            // TTA is the exception to the line above: libav's demuxer leaves the audio caps as audio/x-tta
+            // rather than renaming them, so this is the container name minus the "file".
+            "audio/x-tta" => "TTA",
             _ => capsName
         };
     }
@@ -65,7 +71,7 @@ internal static class ProbeFormatNames
     // are reconstructed from a transform, not stored at a depth. Musepack is the near miss: lossless-looking
     // company, but lossy, so its decoder's width is exactly the number this must not print.
     internal static bool CarriesBitDepth(string codec)
-        => codec is "FLAC" or "ALAC" or "PCM" or "APE" or "WavPack";
+        => codec is "FLAC" or "ALAC" or "PCM" or "APE" or "WavPack" or "TTA";
 
     // audio/mpeg is the whole MPEG family, and the name a listener knows the file by is the specific one.
     // A layer field means one of the classic layers (3 being MP3); without one it is AAC, which shares the

@@ -69,6 +69,9 @@ internal static class PipelineSourceFormat
             _ when Mentions(named, "Monkey") => "APE",
             _ when Mentions(named, "WavPack") => "WavPack",
             _ when Mentions(named, "Musepack") => "Musepack",
+            // GStreamer posts "TTA (True Audio)". Both spellings are matched because the parenthesised name
+            // is the distinctive half and the acronym is what a listener reads on the strip.
+            _ when Mentions(named, "True Audio") || Mentions(named, "TTA") => "TTA",
             _ => named
         };
     }
@@ -91,7 +94,7 @@ internal static class PipelineSourceFormat
     // Musepack is the near miss: lossless-looking company, but lossy, so its decoder's width is exactly the
     // number this must not print. AIFF needs no entry — it decodes to raw PCM and is named "PCM" here.
     private static bool CarriesBitDepth(string codec)
-        => codec is "FLAC" or "ALAC" or "PCM" or "APE" or "WavPack";
+        => codec is "FLAC" or "ALAC" or "PCM" or "APE" or "WavPack" or "TTA";
 
     // The width in a GStreamer raw audio format name: S16LE → 16, F32LE → 32, S24_32LE → 24 (24 real bits
     // carried in 32). The first run of digits is the one that says what the samples are.

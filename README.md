@@ -30,7 +30,7 @@ Aurena is a cross-platform desktop music application for collectors. It manages 
 - 📚 **Library management** — Media Pools (multiple local/NAS roots), background incremental scanning, album grid/list with artwork, multi-disc support, and fast fuzzy full-text search.
 - 🔎 **Metadata & fingerprinting** — Chromaprint → AcoustID → MusicBrainz lookup with confidence scoring, plus a per-track metadata system that survives tag rewrites.
 - 💿 **Retro & chiptune** — full Commodore 64 SID emulation (HVSC/STIL aware) and 100+ tracker/module formats (MOD, XM, IT, S3M, AHX, TFMX…).
-- 💽 **CD ripping & encoding** — MusicBrainz disc-ID lookup, a CD-Paranoia ripping pipeline, and FLAC/MP3/AAC/OGG encoding profiles.
+- 💽 **CD ripping & encoding** — MusicBrainz disc-ID lookup, a CD-Paranoia ripping pipeline, and FLAC/MP3/AAC/OGG/Opus/AIFF/WavPack encoding profiles.
 - ✂️ **Track splitting** — silence detection plus a visual timeline editor for splitting album rips, DJ sets, and tape transfers.
 - 🎙️ **Podcasts** — discovery via iTunes & PodcastIndex, RSS subscriptions, and offline episode downloads.
 - 🤖 **AI playlists** — natural-language playlist generation from the actual sound of your tracks, backed by local Ollama or Google Gemini.
