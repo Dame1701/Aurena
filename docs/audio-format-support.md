@@ -3,8 +3,9 @@
 > How a file format becomes playable in Aurena, what is supported today, and what each of the
 > requested additions (AIFF, WavPack, APE, Musepack, DSD/DSF, CUE sheets) actually costs.
 > **Step 1 — AIFF, WavPack, APE, Musepack — is BUILT** (2026-09-27; see the "As built" block in §4 for
-> the three things this plan got wrong). DSD and CUE are scoped but deliberately deferred, each for a
-> stated reason.
+> the three things this plan got wrong). **TTA is BUILT too** (§8) — and §8 is the section to read first,
+> because the thing that made it cost a day rather than a line is the gate this document keeps
+> under-weighting. DSD and CUE are scoped but deliberately deferred, each for a stated reason.
 >
 > Every claim about decoder availability in this document was **measured against the framework this
 > repo ships** (`Aurena/macOS/GStreamer.framework`), not read off a feature matrix. The commands
@@ -112,8 +113,9 @@ Availability of the two missing plugins in the packages we already download:
   APE/Musepack/DSD decoders come from the ffmpeg build already bundled. Nothing here pulls in
   `gst-plugins-ugly` or anything GPL, so the §E licensing position is unchanged.
 
-**Adjacent freebie:** TTA (`.tta`) also resolves end to end today (`avdemux_tta` + `avdec_tta`) with
-no bundling change — one extension entry away, if it is ever wanted.
+**~~Adjacent freebie~~:** TTA (`.tta`) was described here as "resolving end to end today, one extension
+entry away". **That was wrong, and it is worth understanding why** — it checked the decoder half of §1
+and none of the others. See §8: TTA is now supported, and it cost a TagLib reader.
 
 ## 4. Step 1 — AIFF, WavPack, APE, Musepack
 
@@ -332,3 +334,77 @@ libraries turn out to matter.
    `mp4`-without-an-engine bug on the way past.
 2. **Step 2** (§5) — only once the decimation decision is taken and there is time to listen.
 3. **Step 3** (§6) — splitter import first; virtual cue playback only on real demand.
+
+## 8. TTA (True Audio) — DONE, and the one that was mis-scoped
+
+**Supported as of this branch.** The point worth keeping: this was scoped in §4 as "one extension entry"
+because `avdemux_tta` and `avdec_tta` really are in the bundled framework, from the `libav` plugin that
+APE and Musepack already need. Both halves of that were true. The conclusion was still wrong, because
+§1 has *five* gates and only gate 4 had been checked.
+
+**Gate 3 was the blocker: TagLibSharp 2.3 ships no TTA reader.** It registers 74 extensions and `tta` is
+not among them, so `TagLib.File.Create` throws `UnsupportedFormatException … (taglib/tta)`. The scan
+reads every file through that call and nothing else — `AudioFileProbe`'s GStreamer Discoverer is used
+only by the track-info dialog, on demand — so every `.tta` would have been a per-file scan error,
+exactly as an AIFF-C is. Never imported, so never played, however well GStreamer decodes it. Adding the
+extension *without* the reader would have been strictly worse than leaving TTA alone: unscanned and
+invisible became a visible error.
+
+C++ taglib has a TrueAudio reader; the .NET port never gained one. So `Albums.Plugin` provides one:
+
+- `TrueAudioFile : TagLib.NonContainer.File` — that base already models "a stream with an optional tag
+  at each end" (ID3v2 at the front, APEv2/ID3v1 at the back), which is exactly TTA's layout, so the
+  format-specific part is only the header. Built to the same shape as the sibling `TagLib.WavPack.File`.
+- `TrueAudioStreamHeader` — the 22-byte TTA1 header, little-endian: magic, format, channels, bits, rate,
+  sample count, CRC32. TTA stores the sample count, so **the duration is exact**, not estimated from a
+  bitrate. The CRC is deliberately *not* verified: a bad header CRC still decodes, and refusing the file
+  would refuse one GStreamer goes on to play.
+- `TrueAudioTagSupport.Ensure()` — one guarded registration, called from `AddMetadataServices`.
+  `FileTypes.Register` adds to a plain dictionary and **throws on a duplicate key**, so a second call
+  would take the app down; `Lazy` gives idempotence and thread safety together, which xUnit's parallel
+  collections need.
+
+Three things measured here that are not guessable:
+
+| Fact | Value |
+|---|---|
+| Container caps name | `audio/x-ttafile` — *not* `audio/x-tta` |
+| Audio caps name | `audio/x-tta` (libav's demuxer does **not** rename it `…ffmpeg-parsed…`, unlike APE and Musepack) |
+| `audio-codec` tag | `TTA (True Audio)` |
+
+The type stays `internal`: TagLib builds it through `Activator.CreateInstance`, which needs public
+*constructors*, not a public type — checked, not assumed. A `[DynamicDependency]` keeps those
+constructors under trimming, this project being `IsAotCompatible`.
+
+**The generalisable lesson.** §1's five gates are a checklist, not a narrative: "the decoder exists"
+answers one of them. Gate 3 (TagLib knows the extension) is the one that silently decides whether a
+format can exist in the library at all, and it is the gate that has now caught **two** formats — `aifc`
+in Step 1 and `tta` here. Check it *first* for any future format, against the `taglib/<ext>` list in
+`TagLibSharp.dll`, before costing anything else.
+
+## 9. Encoding profiles for the new formats
+
+Decode and encode are separate questions, and the answer differs per format. Measured against the
+bundled framework:
+
+| Format | Encoder | Verdict |
+|---|---|---|
+| Opus | `opusenc` → `oggmux` | **Added.** Bitrate, rate control, complexity |
+| AIFF | `capsfilter` → `aiffmux` | **Added.** No encoder at all — uncompressed, so 16 vs 24-bit is the only setting |
+| WavPack | `wavpackenc` | **Added.** Lossless only; compression mode + extra processing |
+| TTA | `avenc_tta` → `avmux_tta` | Possible, not added — no quality settings exist, and nothing asked for it |
+| APE | — | **Impossible.** `avenc_ape` does not exist, and no APE encoder exists anywhere outside Monkey's Audio's own binary |
+| Musepack | — | **Impossible.** `mpcenc` is a standalone tool that never had a GStreamer element |
+
+Two traps worth recording:
+
+- **`wavpackenc` does not exist in Homebrew's GStreamer** (no `wavpack` plugin, no `libwavpack`), so a
+  WavPack *encode* test skips on a dev Mac exactly as a WavPack *decode* test does. It can only be
+  verified against the bundled framework — which is how it was verified.
+- **AIFF is big-endian.** `aiffmux` accepts only `S8/S16BE/S24BE/S32BE`; the LE spelling produces a
+  pipeline that will not link at all.
+
+Adding these also exposed a pre-existing bug in the **Track Splitter**, which named its own encoder
+elements (`flacenc`, `lamemp3enc ! xingmux`, `_ => flacenc`) and so had always written FLAC for an Ogg
+or AAC profile. It now asks `IEncodingProfileService` for the extension and the shared `IAudioEncoder`
+for the encode, which is also the only reason the new formats work there.

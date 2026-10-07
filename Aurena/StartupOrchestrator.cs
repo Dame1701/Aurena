@@ -36,12 +36,12 @@ internal interface IStartupView
 // (config, logger handoff, theme, splash) has completed: scan plugins, build the provider, start the
 // hosted services, construct the media engine, then hand off to the view to reveal the main window.
 // Runs entirely off the UI thread; everything UI goes through IStartupView.
-internal sealed class StartupOrchestrator(ServiceCollection services,
+internal sealed class StartupOrchestrator(
+    ServiceCollection services,
     DataTemplates dataTemplates,
     string pluginsPath,
     IStartupView view)
 {
-
     public async Task<IServiceProvider> RunAsync()
     {
         using var pluginLoggerFactory = new SerilogLoggerFactory(Log.Logger);

@@ -1,0 +1,88 @@
+<UserControl
+    d:DesignHeight="200"
+    d:DesignWidth="300"
+    mc:Ignorable="d"
+    x:Class="AudioTransformation.Plugin.Encoding.Formats.Opus.OpusSettingsView"
+    x:DataType="opus:OpusSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="using:AudioTransformation.Plugin.Encoding"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:opus="using:AudioTransformation.Plugin.Encoding.Formats.Opus"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="20">
+
+        <!--  Rate control + target bitrate side-by-side  -->
+        <Grid ColumnDefinitions="*,20,*">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Rate control" />
+                <ItemsControl ItemsSource="{CompiledBinding BitrateModeItems}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="0" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="editor:SegmentedButtonItem">
+                            <common:ToggleRadioButton
+                                BorderThickness="{CompiledBinding BorderThickness}"
+                                Content="{CompiledBinding Label}"
+                                CornerRadius="{CompiledBinding CornerRadius}"
+                                GroupName="OpusBitrateModeGroup"
+                                IsChecked="{CompiledBinding IsSelected,
+                                                            Mode=TwoWay}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Spacing="4">
+                <TextBlock FontSize="{DynamicResource DescriptionTextRegular}" Text="Bitrate (kbps)" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{CompiledBinding AvailableBitrates}"
+                    SelectedItem="{CompiledBinding Bitrate,
+                                                   Mode=TwoWay}" />
+            </StackPanel>
+        </Grid>
+
+        <!--  Encoder effort: costs time at encode only, never at playback  -->
+        <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    FontSize="{DynamicResource DescriptionTextRegular}"
+                    Grid.Column="0"
+                    Text="Complexity"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    FontSize="{DynamicResource DescriptionTextRegular}"
+                    Foreground="{DynamicResource AurenaInfoForegroundBrush}"
+                    Grid.Column="1"
+                    Text="{CompiledBinding Complexity}"
+                    VerticalAlignment="Center" />
+            </Grid>
+            <Slider
+                IsSnapToTickEnabled="True"
+                Maximum="10"
+                Minimum="0"
+                SmallChange="1"
+                TickFrequency="1"
+                Value="{CompiledBinding Complexity,
+                                        Mode=TwoWay}" />
+            <Grid ColumnDefinitions="*,*">
+                <TextBlock
+                    FontSize="{DynamicResource MicroTextRegular}"
+                    Grid.Column="0"
+                    Text="Faster encode" />
+                <TextBlock
+                    FontSize="{DynamicResource MicroTextRegular}"
+                    Grid.Column="1"
+                    HorizontalAlignment="Right"
+                    Text="Better quality" />
+            </Grid>
+        </StackPanel>
+
+    </StackPanel>
+</UserControl>

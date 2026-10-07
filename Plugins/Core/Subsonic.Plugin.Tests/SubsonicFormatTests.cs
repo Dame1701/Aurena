@@ -20,6 +20,7 @@ public sealed class SubsonicFormatTests
     [InlineData(".ape", "audio/x-ape")]
     [InlineData(".mpc", "audio/x-musepack")]
     [InlineData(".mpp", "audio/x-musepack")]
+    [InlineData(".tta", "audio/x-tta")]
     public void An_audio_extension_is_served_as_its_own_type(string extension, string expected)
     {
         // Arrange & Act

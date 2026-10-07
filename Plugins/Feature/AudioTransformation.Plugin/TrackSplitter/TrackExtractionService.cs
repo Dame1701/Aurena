@@ -15,8 +15,15 @@ namespace AudioTransformation.Plugin.TrackSplitter;
 ///     Extracts individual track segments from a source audio file using GStreamer.
 ///     Uses Parse.Launch so all element lifetimes are managed by the native pipeline.
 ///     Uses bus.TimedPopFiltered() polling — no GLib main loop required.
+///     <para>
+///         Every segment is cut to a temporary WAV and then handed to the shared <see cref="IAudioEncoder" />
+///         to reach the profile's real format, so a split honours the profile's settings and supports every
+///         format the profile editor offers. It used to name two encoder elements itself and silently write
+///         FLAC for anything else, which quietly discarded an Ogg or AAC profile — and would have done the
+///         same to Opus, AIFF and WavPack.
+///     </para>
 /// </summary>
-internal class TrackExtractionService
+internal class TrackExtractionService(IAudioEncoder encoder, IEncodingProfileService profiles)
 {
     public async Task<List<string>> ExtractTracksAsync(
         string sourceFile,
@@ -26,7 +33,7 @@ internal class TrackExtractionService
         IProgress<double>? progress,
         CancellationToken cancellationToken)
     {
-        var ext = GetExtension(profile);
+        var ext = profiles.FileExtensionFor(profile);
         var outputPaths = new List<string>();
 
         for (var i = 0; i < segments.Count; i++)
@@ -73,7 +80,12 @@ internal class TrackExtractionService
 
     // ─── Single segment extraction ────────────────────────────────────────────
 
-    private static async Task ExtractSegmentAsync(
+    // Two stages, always. A segment-seek pipeline flushes and re-seeks, which conflicts with any encoder that
+    // rewrites its header on EOS — flacenc deadlocked outright on exactly this, and aiffmux and wavpackenc both
+    // finish by writing totals they only know at the end. wavenc is the one muxer with no seekback, so the cut
+    // lands in a WAV first and the real encode is then a plain full-file pass with no segment state active.
+    // That was already the FLAC workaround; making it the only path is what lets every profile format work.
+    private async Task ExtractSegmentAsync(
         string sourceFile,
         string outputPath,
         TimeSpan start,
@@ -82,62 +94,46 @@ internal class TrackExtractionService
         IProgress<double>? progress,
         CancellationToken cancellationToken)
     {
-        GStreamerInit.EnsureInitialized();
-
-        if (profile.Format == EncodingFormat.Flac)
+        var tempWav = Path.Combine(Path.GetTempPath(), $"aurena_{Guid.NewGuid():N}.wav");
+        try
         {
-            // flacenc does a seekback on EOS to rewrite the STREAMINFO header.  In a
-            // segment-seek pipeline the pipeline's flush/async state conflicts with that
-            // seekback, causing a deadlock.  Fix: extract the segment to a temporary WAV
-            // first (wavenc has no seekback), then encode WAV→FLAC in a plain full-file
-            // pipeline where flacenc gets a clean EOS with no segment-seek state active.
-            var tempWav = Path.Combine(Path.GetTempPath(), $"aurena_{Guid.NewGuid():N}.wav");
-            try
-            {
-                await RunSegmentPipelineAsync(sourceFile, tempWav, start, end, "wavenc",
-                    new Progress<double>(p => progress?.Report(p * 0.9)), cancellationToken);
+            await RunSegmentPipelineAsync(sourceFile, tempWav, start, end,
+                new Progress<double>(p => progress?.Report(p * 0.5)), cancellationToken);
 
-                await RunFullFilePipelineAsync(tempWav, outputPath, "flacenc",
-                    new Progress<double>(p => progress?.Report(0.9 + p * 0.1)), cancellationToken);
-            }
-            finally
+            await encoder.EncodeAsync(tempWav, outputPath, profile,
+                new Progress<double>(p => progress?.Report(0.5 + p * 0.5)), cancellationToken);
+        }
+        finally
+        {
+            if (File.Exists(tempWav))
             {
-                if (File.Exists(tempWav))
+                try
                 {
-                    try
-                    {
-                        File.Delete(tempWav);
-                    }
-                    catch
-                    {
-                        /* best effort */
-                    }
+                    File.Delete(tempWav);
+                }
+                catch
+                {
+                    /* best effort */
                 }
             }
-
-            return;
         }
-
-        await RunSegmentPipelineAsync(sourceFile, outputPath, start, end,
-            BuildEncoderDescription(profile), progress, cancellationToken);
     }
 
     /// <summary>
     ///     Extracts a segment [<paramref name="start" />, <paramref name="end" />] from
-    ///     <paramref name="sourceFile" /> via a flush-seek pipeline.  Works for any encoder
-    ///     that does NOT require a seekback on EOS (e.g. wavenc, lamemp3enc+xingmux).
+    ///     <paramref name="sourceFile" /> to a WAV via a flush-seek pipeline. wavenc is the encoder because it
+    ///     is the one that needs no seekback on EOS, which a segment seek cannot give it.
     /// </summary>
     private static async Task RunSegmentPipelineAsync(
         string sourceFile,
         string outputPath,
         TimeSpan start,
         TimeSpan end,
-        string encoderDesc,
         IProgress<double>? progress,
         CancellationToken cancellationToken)
     {
         var pipeline = Parse.Launch(
-                $"filesrc location={QuotePath(sourceFile)} ! decodebin ! audioconvert ! audioresample ! {encoderDesc} ! filesink location={QuotePath(outputPath)}")
+                $"filesrc location={QuotePath(sourceFile)} ! decodebin ! audioconvert ! audioresample ! wavenc ! filesink location={QuotePath(outputPath)}")
             as Pipeline ?? throw new InvalidOperationException("Failed to build extraction pipeline.");
 
         var startNs = (long)(start.TotalSeconds * Constants.SECOND);
@@ -231,70 +227,6 @@ internal class TrackExtractionService
     ///     <paramref name="encoderDesc" />.  No seeking — suited for flacenc which
     ///     does a seekback on EOS that is safe only outside a segment-seek context.
     /// </summary>
-    private static async Task RunFullFilePipelineAsync(
-        string sourceFile,
-        string outputPath,
-        string encoderDesc,
-        IProgress<double>? progress,
-        CancellationToken cancellationToken)
-    {
-        var pipeline = Parse.Launch(
-                $"filesrc location={QuotePath(sourceFile)} ! decodebin ! audioconvert ! audioresample ! {encoderDesc} ! filesink location={QuotePath(outputPath)}")
-            as Pipeline ?? throw new InvalidOperationException("Failed to build encode pipeline.");
-
-        await Task.Run(() =>
-        {
-            var bus = pipeline.Bus;
-            pipeline.SetState(State.Playing);
-
-            long durationNs = -1;
-
-            try
-            {
-                while (!cancellationToken.IsCancellationRequested)
-                {
-                    using var msg = bus.TimedPop(Constants.SECOND / 2);
-                    if (msg is null)
-                    {
-                        if (progress is not null)
-                        {
-                            if (durationNs <= 0)
-                            {
-                                pipeline.QueryDuration(Format.Time, out durationNs);
-                            }
-
-                            if (durationNs > 0 && pipeline.QueryPosition(Format.Time, out var pos) && pos >= 0)
-                            {
-                                progress.Report(Math.Clamp((double)pos / durationNs, 0, 1));
-                            }
-                        }
-
-                        continue;
-                    }
-
-                    if (msg.Type == MessageType.Eos)
-                    {
-                        break;
-                    }
-
-                    if (msg.Type == MessageType.Error)
-                    {
-                        msg.ParseError(out var err, out var debug);
-                        throw new InvalidOperationException(
-                            $"GStreamer encode error: {err.Message} [{debug}]");
-                    }
-                }
-            }
-            finally
-            {
-                pipeline.SetState(State.Null);
-                pipeline.GetState(out _, out _, Constants.SECOND * 10); // flacenc seekback happens here
-                bus.Release();
-                pipeline.Destroy();
-            }
-        }, cancellationToken);
-    }
-
     // ─── Tag writing ─────────────────────────────────────────────────────────
 
     private static void WriteTags(string filePath, string trackName, int trackNumber, int trackCount)
@@ -317,26 +249,6 @@ internal class TrackExtractionService
 
     private static string QuotePath(string path)
         => $"\"{path.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
-
-    private static string BuildEncoderDescription(EncodingProfileItem profile)
-    {
-        return profile.Format switch
-        {
-            EncodingFormat.Flac => "flacenc",
-            EncodingFormat.Mp3 => "lamemp3enc ! xingmux",
-            _ => "flacenc"
-        };
-    }
-
-    private static string GetExtension(EncodingProfileItem profile)
-    {
-        return profile.Format switch
-        {
-            EncodingFormat.Flac => "flac",
-            EncodingFormat.Mp3 => "mp3",
-            _ => "flac"
-        };
-    }
 
     /// <summary>A segment to extract, with its user-supplied display name.</summary>
     public record SegmentInfo(TimeSpan Start, TimeSpan End, string Name);

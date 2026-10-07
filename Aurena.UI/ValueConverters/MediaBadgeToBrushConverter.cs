@@ -62,6 +62,10 @@ public sealed class MediaBadgeToBrushConverter : IValueConverter
             ["wv"] = "AurenaBadgeEmeraldBrush",
             ["mpc"] = "AurenaBadgeSkyBrush",
             ["mpp"] = "AurenaBadgeSkyBrush",
+            // TTA shares FLAC's green: both are lossless *compressed*, where WAV's teal and AIFF's cyan are
+            // the uncompressed pair. Not Lime, which the "Album" collection badge already owns — the two can
+            // appear on one tile, and that is the collision this palette is arranged to avoid.
+            ["tta"] = "AurenaBadgeGreenBrush",
             // Retro chiptune formats.
             ["sid"] = "AurenaBadgeRedBrush",
             ["ay"] = "AurenaBadgeYellowBrush",

@@ -26,7 +26,6 @@ namespace Albums.Plugin.Albums;
 internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder, IMediaScanConsumer
 {
     private readonly AlbumCache _cache;
-    private readonly AlbumCommandHandler _commands;
     private readonly AlbumSearchIndexBuilder _indexBuilder;
     private readonly ILogger<AlbumMediaLibrary> _logger;
     private readonly IMediaPoolService _mediaPoolService;
@@ -60,21 +59,20 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         _pendingDeletes = pendingDeletes;
         _mediaPoolService = mediaPoolService;
         _cache = cache;
-        _commands = commands;
         _indexBuilder = indexBuilder;
         _queryService = queryService;
 
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
 
-        _messageBus.SubscribeAsync<RescanAlbumRequestEvent>(_commands.RescanAlbumAsync);
-        _messageBus.SubscribeAsync<DeleteAlbumRequestEvent>(_commands.DeleteAlbumAsync);
-        _messageBus.SubscribeAsync<MediaPoolRemovedEvent>(_commands.RemovePoolAsync);
-        _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(_commands.OnAlbumRipCompletedAsync);
-        _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(_commands.OnAlbumMergeCompletedAsync);
-        _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(_commands.SaveTagsAsync);
-        _messageBus.Subscribe<AlbumAddedEvent>(_commands.OnAlbumAdded);
-        _messageBus.Subscribe<AlbumUpdatedEvent>(_commands.OnAlbumUpdated);
+        _messageBus.SubscribeAsync<RescanAlbumRequestEvent>(commands.RescanAlbumAsync);
+        _messageBus.SubscribeAsync<DeleteAlbumRequestEvent>(commands.DeleteAlbumAsync);
+        _messageBus.SubscribeAsync<MediaPoolRemovedEvent>(commands.RemovePoolAsync);
+        _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(commands.OnAlbumRipCompletedAsync);
+        _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(commands.OnAlbumMergeCompletedAsync);
+        _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(commands.SaveTagsAsync);
+        _messageBus.Subscribe<AlbumAddedEvent>(commands.OnAlbumAdded);
+        _messageBus.Subscribe<AlbumUpdatedEvent>(commands.OnAlbumUpdated);
         _messageBus.Subscribe<AlbumSortChangedEvent>(OnSortChanged);
     }
 

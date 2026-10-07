@@ -12,7 +12,8 @@ namespace AudioTransformation.Plugin.TrackSplitter;
 internal class TrackSplitterViewModelDesign : TrackSplitterViewModel
 {
     public TrackSplitterViewModelDesign()
-        : base(new SilenceDetectionService(), new TrackExtractionService(),
+        : base(new SilenceDetectionService(),
+            new TrackExtractionService(new NullAudioEncoder(), new NullEncodingProfileService()),
             new TrackPreviewService(NullLogger<TrackPreviewService>.Instance),
             new NullEncodingProfileService(), Dispatcher.UIThread)
     {
@@ -38,6 +39,26 @@ internal class TrackSplitterViewModelDesign : TrackSplitterViewModel
             Start = TimeSpan.Parse(start),
             End = TimeSpan.Parse(end)
         };
+
+    // Design-time only: the previewer never runs an extraction, so nothing here is reachable with a real
+    // profile. Mirrors NullEncodingProfileService below.
+    private sealed class NullAudioEncoder : IAudioEncoder
+    {
+        public Task EncodeAsync(
+            string inputPath, string outputPath, EncodingProfileItem profile, IProgress<double>? progress,
+            CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task EncodeToStreamAsync(
+            string inputPath, Stream output, EncodingProfileItem profile, int maxBitRateKbps,
+            CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task EncodePcmToStreamAsync(
+            Stream pcm, int sampleRate, int channels, Stream output, EncodingProfileItem profile,
+            int maxBitRateKbps, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
 
     private sealed class NullEncodingProfileService : IEncodingProfileService
     {

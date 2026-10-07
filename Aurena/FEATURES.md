@@ -312,6 +312,9 @@ Supported via XMP library:
 | MP3        | CBR and VBR modes; multiple quality presets                                             |
 | AAC        | VBR via `fdkaacenc` when available, otherwise CBR via `avenc_aac` (see INSTALL.md)      |
 | OGG Vorbis | Quality-based encoding                                                                  |
+| Opus       | Bitrate with constrained-VBR / VBR / CBR rate control; encoder complexity 0–10           |
+| AIFF       | Uncompressed; 16- or 24-bit                                                              |
+| WavPack    | Lossless; compression mode fast→very high; extra processing 0–6                          |
 | WAV        | Uncompressed; default rip output                                                        |
 
 ---
@@ -530,7 +533,7 @@ For technically minded evaluators.
 | Crossfade                | Yes, configurable                                        |
 | Play order / repeat      | Independent shuffle + tri-state repeat (off/all/one)     |
 | Play queue               | Yes; dynamic "Up Next", editable, persisted              |
-| Formats                  | MP3, FLAC, OGG, AAC, WAV + 100+ tracker/chiptune formats |
+| Formats                  | MP3, FLAC, OGG, AAC, WAV, AIFF, WavPack, APE, Musepack, TTA + 100+ tracker/chiptune formats |
 | Fingerprinting           | Chromaprint + AcoustID/MusicBrainz                       |
 | CD ripping               | Yes (Linux)                                              |
 | Track splitting          | Yes; silence detection + manual editing                  |

@@ -49,6 +49,7 @@ internal static class SubsonicFormat
             ".wv" => "audio/x-wavpack",
             ".ape" => "audio/x-ape",
             ".mpc" or ".mpp" => "audio/x-musepack",
+            ".tta" => "audio/x-tta",
             ".jpg" or ".jpeg" => "image/jpeg",
             ".png" => "image/png",
             ".webp" => "image/webp",

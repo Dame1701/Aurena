@@ -47,6 +47,7 @@ public sealed class MediaBadgeToBrushConverterTests
                      "ape",
                      "mpc",
                      "mpp",
+                     "tta",
                      "mp4",
                      "unknownxyz"
                  })

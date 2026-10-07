@@ -3,9 +3,12 @@
 // ---------------------------------------------------------
 // -
 using AudioTransformation.Plugin.Encoding.Formats.Aac;
+using AudioTransformation.Plugin.Encoding.Formats.Aiff;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using AudioTransformation.Plugin.Encoding.Formats.Mp3;
 using AudioTransformation.Plugin.Encoding.Formats.Ogg;
+using AudioTransformation.Plugin.Encoding.Formats.Opus;
+using AudioTransformation.Plugin.Encoding.Formats.WavPack;
 using Aurena.Core.Streaming;
 using Aurena.UI.Editors;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,8 +38,11 @@ internal static class ServiceCollectionExtensions
     private static void AddEncodingFormats(IServiceCollection services)
     {
         services.AddSingleton<IEncodingFormatDescriptor, AacFormatDescriptor>();
+        services.AddSingleton<IEncodingFormatDescriptor, AiffFormatDescriptor>();
         services.AddSingleton<IEncodingFormatDescriptor, FlacFormatDescriptor>();
         services.AddSingleton<IEncodingFormatDescriptor, Mp3FormatDescriptor>();
         services.AddSingleton<IEncodingFormatDescriptor, OggFormatDescriptor>();
+        services.AddSingleton<IEncodingFormatDescriptor, OpusFormatDescriptor>();
+        services.AddSingleton<IEncodingFormatDescriptor, WavPackFormatDescriptor>();
     }
 }

@@ -22,7 +22,7 @@ This document is the full, current feature list. For the short version, see the 
 
 The part that matters most: how it actually sounds.
 
-- **High-quality playback engine** — built on GStreamer, with the native runtime bundled on Windows and driven from your system install on Linux/macOS. Plays the lossless family — **FLAC, ALAC, WavPack, APE (Monkey's Audio), AIFF and WAV**, at their own bit depth and sample rate — alongside everyday **MP3, AAC, OGG, Opus, Musepack and WMA**, without fuss.
+- **High-quality playback engine** — built on GStreamer, with the native runtime bundled on Windows and driven from your system install on Linux/macOS. Plays the lossless family — **FLAC, ALAC, WavPack, APE (Monkey's Audio), TTA (True Audio), AIFF and WAV**, at their own bit depth and sample rate — alongside everyday **MP3, AAC, OGG, Opus, Musepack and WMA**, without fuss.
 - **Gapless advancement** — live albums, DJ mixes, and concept records run track-to-track with no silence punched into the seams.
 - **Configurable crossfade** — overlap one track into the next over a window you choose (default 3 s), with the outgoing track fading down as the incoming one fades up. Tuned to behave identically across regular albums and retro/chiptune formats.
 - **Independent shuffle & tri-state repeat** — Shuffle (random order) and Repeat are two separate toggles, exactly as every mainstream player treats them, rather than one fused mode. Repeat cycles **off → all → one**: *off* plays through the collection and stops, *all* loops the collection, *one* loops the current track. Both settings persist across restarts.
@@ -86,7 +86,7 @@ Proper emulation, not lossy recordings of it.
 Get discs and long recordings into your library, cleanly.
 
 - **CD ripping pipeline** — MusicBrainz **disc-ID lookup** to identify the disc and pull its tracklist, fed through a CD-Paranoia-style ripping pipeline for accurate reads. _(Ripping is Linux-only — it uses low-level `ioctl` drive access. Not available on macOS or Windows.)_
-- **Encoding profiles** — define reusable encode settings for **FLAC, MP3, AAC, and OGG**, and apply them to rips and conversions. Profile settings appear only when a format is selected, so the UI stays clean.
+- **Encoding profiles** — define reusable encode settings for **FLAC, MP3, AAC, OGG, Opus, AIFF and WavPack**, and apply them to rips and conversions. Profile settings appear only when a format is selected, so the UI stays clean.
 - **Track splitter** — break a single long file (album rip, DJ set, tape or vinyl transfer) into individual tracks via:
   - **Automatic silence detection**, and
   - a **visual timeline editor** for placing and nudging split points by hand.
