@@ -28,8 +28,6 @@ namespace Polycode.NostalgicPlayer.Agent.Player.Ay;
 /// </remarks>
 internal sealed class AyReplayDriver : IDisposable
 {
-    private const int SpectrumAyClockHz = 1_773_400;
-    private const int CpcAyClockHz = 1_000_000;
     private const int SpectrumTStatesPerFrame = 70_000; // 3.5 MHz / 50 Hz
     private const int CpcTStatesPerFrame = 80_000; // 4.0 MHz / 50 Hz
 
@@ -310,14 +308,9 @@ internal sealed class AyReplayDriver : IDisposable
             ? RenderSampleAccurate(chip)
             : chip.Render(new AyRegisterFrame(_registers, _envelopeShapeWritten), _timing, _renderBuffer);
 
-        ApplyAyVolumeAndStereo(written);
+        AyOutputMix.ApplyVolumeAndStereo(_renderBuffer, written, _ayVolume, _stereoSeparation);
         OverlayBeeper(written);
-
-        for (var i = 0; i < written; i++)
-        {
-            left[i] = ToPcm16(_renderBuffer[i * 2]);
-            right[i] = ToPcm16(_renderBuffer[i * 2 + 1]);
-        }
+        AyOutputMix.WritePcm16(_renderBuffer, written, left, right);
 
         return written;
     }
@@ -402,21 +395,6 @@ internal sealed class AyReplayDriver : IDisposable
         return _framesPerTick;
     }
 
-    // Scales the AY output and adjusts its stereo width via mid/side (0 = mono, 1 = full ABC panning). The
-    // beeper is mono and mixed in afterwards.
-    private void ApplyAyVolumeAndStereo(int sampleFrames)
-    {
-        for (var i = 0; i < sampleFrames; i++)
-        {
-            var l = _renderBuffer[i * 2] * _ayVolume;
-            var r = _renderBuffer[i * 2 + 1] * _ayVolume;
-            var mid = (l + r) * 0.5f;
-            var side = (l - r) * 0.5f * _stereoSeparation;
-            _renderBuffer[i * 2] = mid + side;
-            _renderBuffer[i * 2 + 1] = mid - side;
-        }
-    }
-
     // Mixes the 1-bit beeper into the AY float buffer through a DC-blocking high-pass, so a speaker held
     // steady adds nothing and only the toggling sounds.
     private void OverlayBeeper(int sampleFrames)
@@ -470,7 +448,7 @@ internal sealed class AyReplayDriver : IDisposable
 
         _chip?.Dispose();
         _chipMachine = TargetMachine;
-        var clock = TargetMachine == Machine.Cpc ? CpcAyClockHz : SpectrumAyClockHz;
+        var clock = TargetMachine == Machine.Cpc ? AyChipClocks.Cpc : AyChipClocks.Spectrum;
         _chip = new AyYmChipEmulator(
             new AyumiPcmRenderer(),
             new AyYmChipConfiguration(clock, AyYmChipType.Ay38910));
@@ -673,9 +651,6 @@ internal sealed class AyReplayDriver : IDisposable
         SawAyWrite = true; // a real AY sound-register write — this tune drives the chip, not just the beeper
         _ayWrites.Add((_cpu.TStates, register, value));
     }
-
-    private static short ToPcm16(float sample) =>
-        (short)Math.Clamp(sample * 32767f, short.MinValue, short.MaxValue);
 
     internal enum Machine
     {

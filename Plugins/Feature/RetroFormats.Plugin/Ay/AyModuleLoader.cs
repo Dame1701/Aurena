@@ -7,7 +7,8 @@ using System.Text;
 namespace Polycode.NostalgicPlayer.Agent.Player.Ay;
 
 /// <summary>
-///     Thrown when a file claims to be an <c>.ay</c> (EMUL) module but its structure is malformed.
+///     Thrown when a file claims to be one of the AY formats — <c>.ay</c> (EMUL) or a <c>.psg</c> register dump
+///     — but its structure is malformed. Shared by both loaders so either worker's Load reports the same way.
 /// </summary>
 internal sealed class AyFormatException(string message) : Exception(message);
 

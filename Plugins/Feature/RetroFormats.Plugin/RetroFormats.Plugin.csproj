@@ -139,8 +139,9 @@
         <ProjectReference Include="..\..\..\..\nostalgic-player-aurena\Source\Ports\LibReSidFp\LibReSidFp.csproj"/>
     </ItemGroup>
 
-    <!-- AY .ay support (Spectrum/Amstrad): a self-contained NostalgicPlayer-agent project, nested here but    -->
-    <!-- built as its own assembly so it can be offered upstream and dropped into the NostalgicPlayer source.  -->
+    <!-- AY support (.ay Spectrum/Amstrad chiptunes, .psg register dumps): a self-contained                   -->
+    <!-- NostalgicPlayer-agent project, nested here but built as its own assembly so it can be offered         -->
+    <!-- upstream and dropped into the NostalgicPlayer source.                                                 -->
     <!-- It carries its own Z80dotNet + RetroSound (ayumi) deps, so the plugin only references the agent.      -->
     <!-- Its sources are excluded from this project's globbing (it compiles them itself).                      -->
     <ItemGroup>

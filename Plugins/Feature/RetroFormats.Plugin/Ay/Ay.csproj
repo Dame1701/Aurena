@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-    <!-- Standalone NostalgicPlayer player agent for .ay (Spectrum/CPC) chiptunes. Kept self-contained so it
-         can be offered upstream and dropped into the NostalgicPlayer source as an additional agent. The Z80
-         core (ZiggyZ80.cs) is a vendored MIT source file; the only external dependency is RetroSound (the
-         ayumi AY chip core). -->
+    <!-- Standalone NostalgicPlayer player agents for the two AY-chip formats: .ay (Spectrum/CPC) chiptunes,
+         run on an emulated Z80, and .psg register dumps, replayed straight into the chip. Kept self-contained
+         so it can be offered upstream and dropped into the NostalgicPlayer source. The Z80 core (ZiggyZ80.cs)
+         is a vendored MIT source file; the only external dependency is RetroSound (the ayumi AY chip core). -->
     <PropertyGroup>
         <AssemblyName>Ay</AssemblyName>
         <RootNamespace>Polycode.NostalgicPlayer.Agent.Player.Ay</RootNamespace>
