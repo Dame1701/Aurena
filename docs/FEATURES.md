@@ -78,6 +78,7 @@ Proper emulation, not lossy recordings of it.
 - **Commodore 64 SID emulation** — cycle-accurate SID playback that's **HVSC and STIL aware**, so the High Voltage SID Collection plays with its song-length and info metadata intact. Handles `.sid`, `.c64`, `.mus`, `.str`, `.prg`.
 - **100+ tracker / module formats** — powered by a NostalgicPlayer agent stack: MOD, XM, IT, S3M and the wider libxmp family, plus **AHX/THX/HVL** and **TFMX**. If it came off an Amiga, Atari, or a demoscene release, it probably plays.
 - **AY-3-8910 chip playback** — `.ay` files from the **ZX Spectrum** and **Amstrad CPC** play through a bundled **Z80 CPU emulator** driving the AY sound chip, with automatic host-machine detection. A third independent emulation stack alongside SID and the trackers.
+- **AY register dumps** — `.psg` files, which are recordings of what a tune wrote to its sound chip rather than code, replay straight into the same chip emulation. Their length is exact to the frame, and seeking is instant. A dumper can stamp the source machine and chip clock into the header's reserved bytes (see `docs/psg-machine-marker.md`) and Aurena will badge and tune the file from that.
 - **First-class library citizens** — retro tracks scan, browse, queue, and now support **playlists** just like the rest of your collection.
 - **Configurable SID engine** — dedicated settings for the SID emulation behaviour.
 

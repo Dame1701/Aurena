@@ -19,7 +19,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <None Include="TestData\**\*.ay;TestData\**\*.AY">
+        <None Include="TestData\**\*.ay;TestData\**\*.AY;TestData\**\*.psg">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
     </ItemGroup>

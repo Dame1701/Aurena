@@ -18,6 +18,12 @@ internal static class Fixtures
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(p => p, StringComparer.Ordinal);
 
+    // The .psg register dumps, kept apart from All() because they are a different format entirely — the AY
+    // loader/driver tests sweep .ay files and would reject these.
+    public static IEnumerable<string> AllPsg()
+        => Directory.EnumerateFiles(Root, "*.psg", SearchOption.AllDirectories)
+            .OrderBy(p => p, StringComparer.Ordinal);
+
     public static IEnumerable<string> InCategory(string category)
         => All().Where(p => Path.GetRelativePath(Root, p)
             .Replace('\\', '/')

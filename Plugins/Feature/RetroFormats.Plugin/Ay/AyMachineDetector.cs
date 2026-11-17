@@ -4,7 +4,10 @@
 // -
 namespace Polycode.NostalgicPlayer.Agent.Player.Ay;
 
-/// <summary>The machine a <c>.ay</c> tune targets, as detected from its replay code.</summary>
+/// <summary>
+///     The machine an AY file targets: detected from a <c>.ay</c> tune's replay code, or declared by a
+///     <c>.psg</c> dump's machine marker (<see cref="PsgMachineDetector" />).
+/// </summary>
 public enum AyTargetMachine
 {
     Unknown,

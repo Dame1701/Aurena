@@ -26,6 +26,10 @@ public class RetroAgentRegistryTests
     // .ay is ambiguous by format (Spectrum vs CPC lives only in the replay code), so the format map defers
     // it to the scan-time AyMachineDetector by returning Unknown here.
     [InlineData("theme.ay", ComputerPlatform.Unknown)]
+    // .psg is a dump of AY register writes, with no replay code to detect a machine from. The extension
+    // carries the fallback for dumps that don't declare one — the Spectrum, whose clock they play at; the
+    // scanner overrides it per file for one that does declare a machine (PsgMachineDetector).
+    [InlineData("theme.psg", ComputerPlatform.ZxSpectrum)]
     // ASAP formats are the Atari 8-bit (POKEY); the registry stamps them with the Atari 800.
     [InlineData("theme.sap", ComputerPlatform.Atari800)]
     [InlineData("theme.rmt", ComputerPlatform.Atari800)]
@@ -49,6 +53,7 @@ public class RetroAgentRegistryTests
     [InlineData("hip")]
     [InlineData("fc14")]
     [InlineData("sd1")]
+    [InlineData("psg")]
     // A format that must be in the scannable extension set, or the library scan never offers those files
     // to the agent in the first place.
     public void Advertises_the_extensions_for_scanning(string extension)

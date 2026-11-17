@@ -135,6 +135,13 @@ internal sealed class RetroAgentRegistry
             ComputerPlatform.Atari800);
         RegisterLazy(f => new Ay(f), ["ay"], ComputerPlatform.Unknown);
 
+        // ".psg" is a dump of the AY register writes themselves, so there is no replay code to detect a
+        // machine from — a dump says which machine it came off only if its writer stamped the marker the
+        // scanner reads (PsgMachineDetector), and today that means the Amstrad. This is the fallback for
+        // the unmarked ones: the Spectrum, whose clock is also what an unmarked dump plays at, so badge and
+        // pitch agree.
+        RegisterLazy(f => new Psg(f), ["psg"], ComputerPlatform.ZxSpectrum);
+
         Extensions = new HashSet<string>(byExtension.Keys, StringComparer.OrdinalIgnoreCase);
     }
 

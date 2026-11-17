@@ -397,8 +397,8 @@ internal sealed class RetroScanService(
         // runs the full cap — seconds on some tunes, which is what makes reading files in parallel worth it.
         var platform = registry.PlatformForExtension(absolutePath);
         var beeperBySubsong = ImmutableArray<bool>.Empty;
-        if (platform == ComputerPlatform.Unknown &&
-            Path.GetExtension(absolutePath).Equals(".ay", StringComparison.OrdinalIgnoreCase))
+        var extension = Path.GetExtension(absolutePath);
+        if (platform == ComputerPlatform.Unknown && extension.Equals(".ay", StringComparison.OrdinalIgnoreCase))
         {
             var ayDetection = AyMachineDetector.Detect(File.ReadAllBytes(absolutePath));
             beeperBySubsong = [..ayDetection.BeeperBySubsong];
@@ -407,6 +407,18 @@ internal sealed class RetroScanService(
                 AyTargetMachine.Cpc => ComputerPlatform.AmstradCpc,
                 // Spectrum, or a valid .ay we couldn't classify — default to the far more common Spectrum.
                 _ => ComputerPlatform.ZxSpectrum
+            };
+        }
+        else if (extension.Equals(".psg", StringComparison.OrdinalIgnoreCase))
+        {
+            // A .psg holds no replay code, so there is nothing to detect — but its writer may have stamped
+            // the machine in the header's reserved bytes, and a file that says so outranks the extension's
+            // fallback stamp. Header only: no replay, no parse.
+            platform = PsgMachineDetector.Detect(ReadHeader(absolutePath)) switch
+            {
+                AyTargetMachine.Cpc => ComputerPlatform.AmstradCpc,
+                AyTargetMachine.Spectrum => ComputerPlatform.ZxSpectrum,
+                _ => platform // unmarked: keep the extension's fallback
             };
         }
 
@@ -421,6 +433,16 @@ internal sealed class RetroScanService(
             DateAdded = File.GetCreationTime(absolutePath),
             ParseMs = (long)Stopwatch.GetElapsedTime(parseStart).TotalMilliseconds
         };
+    }
+
+    // The first bytes of a file, for a header-only check. A .psg is read for its machine marker alone, so
+    // there is no reason to pull a whole dump into memory the way the .ay detector (which replays it) must.
+    private static byte[] ReadHeader(string path, int bytes = 16)
+    {
+        using var stream = File.OpenRead(path);
+        var header = new byte[bytes];
+        var read = stream.ReadAtLeast(header, bytes, false);
+        return read == bytes ? header : header[..read];
     }
 
     // Stages one already-read module into the database — the scan's serial stage. Everything here touches the
