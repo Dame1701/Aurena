@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Aurena.UI.Editors;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
@@ -14,7 +13,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 
-namespace Aurena.Themes;
+namespace Aurena.UI.Editors;
 
 /// <summary>
 ///     Cross-fades a discrete appearance change: freeze a bitmap of each open window's current content into an
@@ -24,13 +23,21 @@ namespace Aurena.Themes;
 ///     here the always-opaque window background sits behind both layers). The apply is a synchronous in-place
 ///     brush mutation, so the old look is frozen before it runs and the new look is painted before it fades in.
 /// </summary>
-internal sealed class ThemeTransitionService : IThemeTransitionService
+internal sealed class ThemeTransitionService(Func<IEnumerable<Window>> openWindows) : IThemeTransitionService
 {
     private static readonly TimeSpan CrossFadeDuration = TimeSpan.FromMilliseconds(650);
+
+    private readonly Func<IEnumerable<Window>> _openWindows = openWindows;
 
     // A transition already in flight means we apply inline rather than snapshotting again (a skin apply cascades
     // into an accent apply); the outer snapshot already covers the whole change, so this stays a single fade.
     private bool _running;
+
+    // Cross-fades every window the app has open when the change is made.
+    public static ThemeTransitionService ForDesktop() =>
+        new(() => Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
+            ? desktop.Windows
+            : []);
 
     public void Run(Action apply)
     {
@@ -41,7 +48,9 @@ internal sealed class ThemeTransitionService : IThemeTransitionService
         }
 
         // Capture the current look before anything changes; if nothing could be snapshotted, skip the fade.
+        _probe = System.Diagnostics.Stopwatch.StartNew(); // PROBE
         var snapshots = CaptureSnapshots();
+        Probe("captured"); // PROBE
         if (snapshots.Count == 0)
         {
             apply();
@@ -58,26 +67,46 @@ internal sealed class ThemeTransitionService : IThemeTransitionService
         {
             // Hide the live content behind the frozen snapshots, swap the appearance underneath (instant,
             // in-place), let it paint one frame, then fade the new content up as the old snapshot fades down.
+            //
+            // The app-wide style gives every control its own opacity transition. Left on the content, it turns
+            // each opacity set here into a second fade that fights the cross-fade, so the content is taken off
+            // it for the duration (the snapshot never has it — see TryCapture).
             foreach (var snapshot in snapshots)
             {
+                snapshot.Content.Transitions = null;
                 snapshot.Content.Opacity = 0.0;
             }
 
             apply();
+            Probe("applied"); // PROBE
+            TopLevel.GetTopLevel(snapshots[0].Content)?.RequestAnimationFrame(_ => Probe("first frame after apply")); // PROBE
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            Probe("background wait done, fade starting"); // PROBE
+            var first = true; // PROBE
+            snapshots[0].Image.PropertyChanged += (_, e) => // PROBE
+            { // PROBE
+                if (e.Property == Visual.OpacityProperty && first && snapshots[0].Image.Opacity < 0.99) { first = false; Probe($"snapshot visibly fading ({snapshots[0].Image.Opacity:F3})"); } // PROBE
+            }; // PROBE
             await CrossFadeAsync(snapshots);
+            Probe("fade done"); // PROBE
         }
         finally
         {
             foreach (var snapshot in snapshots)
             {
                 snapshot.Content.Opacity = 1.0;
+                snapshot.Content.ClearValue(Animatable.TransitionsProperty);
                 snapshot.Dispose();
             }
 
             _running = false;
         }
     }
+
+    private static System.Diagnostics.Stopwatch _probe = new(); // PROBE
+
+    private static void Probe(string step) => // PROBE
+        File.AppendAllText("/private/tmp/claude-501/-Users-damien-AzureProjects-aurena-build-scripts-macos/25509215-8a3f-41d9-bee2-0b571e6173d5/scratchpad/theme-timing.log", $"{DateTime.Now:HH:mm:ss.fff} {_probe.ElapsedMilliseconds,5} ms  {step}\n"); // PROBE
 
     private static async Task CrossFadeAsync(IReadOnlyList<Snapshot> snapshots)
     {
@@ -122,15 +151,10 @@ internal sealed class ThemeTransitionService : IThemeTransitionService
         return animation.RunAsync(target, CancellationToken.None);
     }
 
-    private static List<Snapshot> CaptureSnapshots()
+    private List<Snapshot> CaptureSnapshots()
     {
         var snapshots = new List<Snapshot>();
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
-        {
-            return snapshots;
-        }
-
-        foreach (var window in desktop.Windows)
+        foreach (var window in _openWindows())
         {
             if (window is { IsVisible: true, Content: Control content }
                 && Snapshot.TryCapture(window, content) is { } snapshot)
@@ -198,6 +222,9 @@ internal sealed class ThemeTransitionService : IThemeTransitionService
                     Width = size.Width,
                     Height = size.Height,
                     IsHitTestVisible = false,
+                    // Off the app-wide opacity transition, so the cross-fade's animation is the only thing
+                    // moving it.
+                    Transitions = null,
                     Background = new ImageBrush
                     {
                         Source = bitmap,
