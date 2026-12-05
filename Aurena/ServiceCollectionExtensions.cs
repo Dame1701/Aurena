@@ -40,7 +40,6 @@ public static class ServiceCollectionExtensions
             AurenaPaths.SkinsDirectory,
             Path.Combine(AurenaPaths.DataDirectory, "skins-import-tmp"),
             sp.GetRequiredService<ILogger<SkinImporter>>()));
-        services.AddSingleton<IThemeTransitionService, ThemeTransitionService>();
         // The one badge store: aggregates every plugin's IBadgeCatalogContributor so a file type reads
         // identically wherever it appears, and a badge filter can enumerate the whole vocabulary.
         services.AddSingleton<IBadgeRegistry, BadgeRegistry>();

@@ -107,6 +107,7 @@ public static class ServiceCollectionExtensions
             new GeneralEditorViewModel(sp.GetServices<ISettingsSection>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<GeneralEditorViewModel>());
 
+        services.AddSingleton<IThemeTransitionService>(_ => ThemeTransitionService.ForDesktop());
         services.AddSingleton<ThemesEditorViewModel>();
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<ThemesEditorViewModel>());
     }
