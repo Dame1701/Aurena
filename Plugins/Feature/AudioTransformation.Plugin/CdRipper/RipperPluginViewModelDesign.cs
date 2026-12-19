@@ -5,6 +5,7 @@
 using System.Collections.Immutable;
 using System.Reactive.Disposables;
 using AudioTransformation.Plugin.Data.Models;
+using AudioTransformation.Plugin.Design;
 using AudioTransformation.Plugin.Encoding;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
@@ -75,6 +76,12 @@ internal class RipperPluginViewModelDesign : RipperPluginViewModel
         public string StreamingFileExtensionFor(EncodingProfileItem profile)
             => throw new NotSupportedException();
 
+        public string StreamingContentTypeFor(EncodingProfileItem profile)
+            => throw new NotSupportedException();
+
+        public Task<EncodingProfileItem?> FindAsync(Guid id)
+            => Task.FromResult<EncodingProfileItem?>(null);
+
         public Task<EncodingProfileItem> AddAsync(string name, EncodingFormat format, string data)
             => throw new NotSupportedException();
 
@@ -122,23 +129,6 @@ internal class RipperPluginViewModelDesign : RipperPluginViewModel
 
         public Task SetDefaultAsync(MediaPoolId id)
             => Task.CompletedTask;
-    }
-
-    private sealed class NullMessageBus : IMemoryMessageBus
-    {
-        public IDisposable Subscribe<T>(Action<T> handler)
-            => Disposable.Empty;
-
-        public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
-            => Disposable.Empty;
-
-        public void Publish<T>(T domainEvent) where T : class
-        {
-        }
-
-        public void PublishSync<T>(T domainEvent) where T : class
-        {
-        }
     }
 
     // Design-time stub: the previewer never submits a rip.

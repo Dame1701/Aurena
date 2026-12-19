@@ -52,7 +52,8 @@ public sealed class RealDiscRipTests : IDisposable
             new HttpClient(),
             NullLogger<LinuxDiscService>.Instance,
             settings,
-            Substitute.For<IRateLimiterRegistry>());
+            Substitute.For<IRateLimiterRegistry>(),
+            TestGStreamer.Runtime);
 
         var track = new DiscTrack
         {
@@ -76,7 +77,7 @@ public sealed class RealDiscRipTests : IDisposable
         Assert.True(File.Exists(wav), "the raw rip produced no WAV");
         Assert.Equal("RIFF"u8.ToArray(), (await File.ReadAllBytesAsync(wav))[..4]);
 
-        await new GStreamerAudioEncoder([descriptor], NullLogger<GStreamerAudioEncoder>.Instance).EncodeAsync(
+        await new GStreamerAudioEncoder(TestGStreamer.Runtime, [descriptor], NullLogger<GStreamerAudioEncoder>.Instance).EncodeAsync(
             wav, output,
             new EncodingProfileItem
             {

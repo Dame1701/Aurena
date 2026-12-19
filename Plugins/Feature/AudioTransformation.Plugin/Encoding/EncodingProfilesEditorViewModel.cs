@@ -24,6 +24,7 @@ internal class EncodingProfilesEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IEncodingProfileService _service;
+    private readonly EncodingFormats _formats;
     private IFormatSettingsViewModel? _currentSettings;
     private IEncodingFormatDescriptor _selectedDescriptor;
 
@@ -34,7 +35,8 @@ internal class EncodingProfilesEditorViewModel : EditorViewModel
     {
         _service = service;
         _messageBus = messageBus;
-        AvailableFormats = descriptors.ToList();
+        _formats = new EncodingFormats(descriptors);
+        AvailableFormats = _formats.All;
 
         Profiles = [];
         _selectedDescriptor = AvailableFormats[0];
@@ -286,8 +288,7 @@ internal class EncodingProfilesEditorViewModel : EditorViewModel
 
     private void LoadSettingsFromProfile(EncodingProfileItem profile)
     {
-        var descriptor = AvailableFormats.FirstOrDefault(d => d.Format == profile.Format)
-                         ?? AvailableFormats[0];
+        var descriptor = _formats.For(profile.Format);
         _selectedDescriptor = descriptor;
         this.RaisePropertyChanged(nameof(SelectedDescriptor));
         SyncFormatItems(descriptor);

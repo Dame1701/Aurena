@@ -41,26 +41,13 @@ internal sealed class AudioStreamTranscoder(
     }
 
     private async Task<EncodingProfileItem> ResolveProfileAsync(Guid profileId)
-        => (await profiles.GetAllAsync()).FirstOrDefault(p => p.Id == profileId)
+        => await profiles.FindAsync(profileId)
            ?? throw new InvalidOperationException($"No encoding profile with id {profileId}.");
 
     private StreamProfileInfo Describe(EncodingProfileItem item)
     {
         // The streaming suffix, not the file suffix: AAC streams as ADTS (aac), not M4A.
-        var suffix = profiles.StreamingFileExtensionFor(item);
-        return new StreamProfileInfo(item.Id, item.Name, suffix, ContentTypeFor(suffix));
+        return new StreamProfileInfo(
+            item.Id, item.Name, profiles.StreamingFileExtensionFor(item), profiles.StreamingContentTypeFor(item));
     }
-
-    // The encode formats' produced containers. Kept here rather than reaching for the consumer's own map so
-    // the seam is self-describing: the consumer serves whatever content-type the transcoder reports.
-    private static string ContentTypeFor(string suffix) => suffix.ToLowerInvariant() switch
-    {
-        "mp3" => "audio/mpeg",
-        "flac" => "audio/flac",
-        "ogg" => "audio/ogg",
-        "m4a" => "audio/mp4",
-        "aac" => "audio/aac",
-        "opus" => "audio/opus",
-        _ => "application/octet-stream"
-    };
 }

@@ -5,7 +5,6 @@
 using Aurena.Audio.GStreamer;
 using Gst;
 using Microsoft.Extensions.Logging;
-using Application = Gst.Application;
 using Constants = Gst.Constants;
 using Task = System.Threading.Tasks.Task;
 
@@ -16,8 +15,11 @@ namespace AudioTransformation.Plugin.TrackSplitter;
 ///     autoaudiosink.  Only one segment plays at a time; starting a new one cancels the
 ///     previous automatically.
 /// </summary>
-internal class TrackPreviewService(ILogger<TrackPreviewService> logger) : IDisposable
+internal class TrackPreviewService(GStreamerRuntime runtime, ILogger<TrackPreviewService> logger)
+    : ISegmentPreview, IDisposable
 {
+    // Taking the runtime is what guarantees GStreamer is initialised before a preview pipeline is built.
+    private readonly GStreamerRuntime _runtime = runtime;
     private readonly Lock _lock = new();
     private Element? _activePipeline; // set while a segment is playing, null otherwise
     private CancellationTokenSource? _cts;
@@ -107,8 +109,6 @@ internal class TrackPreviewService(ILogger<TrackPreviewService> logger) : IDispo
         Action<TimeSpan> onPosition,
         CancellationToken ct)
     {
-        Application.Init();
-
         var src = ElementFactory.Make("filesrc", "src") ?? throw new InvalidOperationException("filesrc not found");
         var decode = ElementFactory.Make("decodebin", "decode") ??
                      throw new InvalidOperationException("decodebin not found");

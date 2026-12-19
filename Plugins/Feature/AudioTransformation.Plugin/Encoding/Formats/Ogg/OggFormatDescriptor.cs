@@ -12,6 +12,7 @@ internal class OggFormatDescriptor : IEncodingFormatDescriptor
     public EncodingFormat Format => EncodingFormat.Ogg;
     public string DisplayName => "OGG";
     public string FileExtension => "ogg";
+    public string StreamingContentType => "audio/ogg";
 
     public IFormatSettingsViewModel CreateDefaultViewModel()
         => new OggSettingsViewModel();

@@ -42,10 +42,7 @@ public sealed class CollectionExportServiceTests : IDisposable
         _library = Path.Combine(Path.GetTempPath(), $"aurena-export-test-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_library);
 
-        _profiles.GetAllAsync().Returns(Task.FromResult(new List<EncodingProfileItem>
-        {
-            FlacProfile
-        }));
+        _profiles.FindAsync(FlacProfile.Id).Returns(FlacProfile);
         _profiles.FileExtensionFor(FlacProfile).Returns("flac");
         _pools.ResolvePath(Arg.Any<ITrack>()).Returns(call =>
         {
@@ -125,6 +122,33 @@ public sealed class CollectionExportServiceTests : IDisposable
             ((FileCopyNodeParameters)WorkNode().Parameters).PayloadJson);
 
         Assert.Equal(".mp3", Path.GetExtension(payload!.Files[0].DestinationPath));
+    }
+
+    // The dialog promises its file list is exactly what will be written; these hold it to that.
+    [Fact]
+    public async Task TheDialogsPreviewNames_AreTheFilesTheEncodeWrites()
+    {
+        var collection = CollectionOf("Rumours", "Go Your Own Way", "Don't Stop", "Songbird");
+        var preview = PreviewFor(collection, keepOriginalFormat: false);
+
+        await _service.ExportAsync(collection, Options(FlacProfile.Id));
+
+        var written = Assert.IsType<EncodeNodeParameters>(WorkNode().Parameters).Files
+            .Select(f => Path.GetFileName(f.DestinationPath));
+        Assert.Equal(preview, written);
+    }
+
+    [Fact]
+    public async Task TheDialogsPreviewNames_AreTheFilesTheCopyWrites()
+    {
+        var collection = CollectionOf("Rumours", "Go Your Own Way", "Don't Stop", "Songbird");
+        var preview = PreviewFor(collection, keepOriginalFormat: true);
+
+        await _service.ExportAsync(collection, Options(profileId: null));
+
+        var payload = JsonSerializer.Deserialize<ExplicitFileMappingPayload>(
+            ((FileCopyNodeParameters)WorkNode().Parameters).PayloadJson);
+        Assert.Equal(preview, payload!.Files.Select(f => Path.GetFileName(f.DestinationPath)));
     }
 
     [Fact]
@@ -693,6 +717,17 @@ public sealed class CollectionExportServiceTests : IDisposable
         (WorkflowDefinition)_engine.ReceivedCalls()
             .Single(c => c.GetMethodInfo().Name == nameof(IWorkflowEngine.SubmitAsync))
             .GetArguments()[0]!;
+
+    private IReadOnlyList<string> PreviewFor(TrackCollection collection, bool keepOriginalFormat)
+    {
+        using var dialog = new ExportCollectionDialogViewModel(
+            collection.Name, _service.ExportableTracks(collection), collection.OrderedTracks.Count, [FlacProfile],
+            _profiles.FileExtensionFor)
+        {
+            KeepOriginalFormat = keepOriginalFormat
+        };
+        return dialog.PreviewFileNames;
+    }
 
     private static ExportCollectionOptions Options(Guid? profileId) =>
         new("/dest", profileId, true);

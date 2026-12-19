@@ -59,8 +59,9 @@ public sealed class TrackExtractionProfileTests : IDisposable
         profiles.FileExtensionFor(profile).Returns(descriptor.FileExtension);
 
         var service = new TrackExtractionService(
-            new GStreamerAudioEncoder([descriptor], NullLogger<GStreamerAudioEncoder>.Instance),
-            profiles);
+            TestGStreamer.Runtime,
+            new GStreamerAudioEncoder(TestGStreamer.Runtime, [descriptor], NullLogger<GStreamerAudioEncoder>.Instance),
+            profiles, NullLogger<TrackExtractionService>.Instance);
 
         var source = Path.Combine(_root, "album.wav");
         WriteSineWav(source, TestData.SourceSeconds);
@@ -104,8 +105,9 @@ public sealed class TrackExtractionProfileTests : IDisposable
         profiles.FileExtensionFor(profile).Returns(descriptor.FileExtension);
 
         var service = new TrackExtractionService(
-            new GStreamerAudioEncoder([descriptor], NullLogger<GStreamerAudioEncoder>.Instance),
-            profiles);
+            TestGStreamer.Runtime,
+            new GStreamerAudioEncoder(TestGStreamer.Runtime, [descriptor], NullLogger<GStreamerAudioEncoder>.Instance),
+            profiles, NullLogger<TrackExtractionService>.Instance);
 
         var source = Path.Combine(_root, "album.wav");
         WriteSineWav(source, TestData.SourceSeconds);
@@ -122,7 +124,7 @@ public sealed class TrackExtractionProfileTests : IDisposable
     }
 
     /// <summary>Writes a 44.1 kHz 16-bit stereo sine-tone WAV — real decodable audio, no test asset needed.</summary>
-    private static void WriteSineWav(string path, int seconds)
+    internal static void WriteSineWav(string path, int seconds)
     {
         const int sampleRate = 44100;
         const short channels = 2;

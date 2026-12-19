@@ -25,7 +25,16 @@ namespace AudioTransformation.Plugin.Encoding;
 /// </remarks>
 internal sealed class PipelineStallGuard(TimeSpan patience, TimeProvider clock)
 {
+    // How long a pipeline may make no progress at all before we stop waiting on it. Generous on purpose: a
+    // big file on a cold cache can take a while to pre-roll, and this must never cut short honest work — it
+    // only has to be finite. The tests shorten it to keep themselves quick.
+    internal static readonly TimeSpan DefaultPatience = TimeSpan.FromSeconds(60);
+
     private DateTimeOffset _lastProgress = clock.GetUtcNow();
+
+    /// <summary>A guard whose clock starts now, with the production patience unless a test supplies its own.</summary>
+    public static PipelineStallGuard Start(TimeSpan? patience = null, TimeProvider? clock = null) =>
+        new(patience ?? DefaultPatience, clock ?? TimeProvider.System);
 
     public TimeSpan Patience => patience;
 

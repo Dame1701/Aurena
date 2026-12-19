@@ -39,6 +39,9 @@ internal enum RipperState
 
 internal class RipperPluginViewModel : MediaPluginViewModel
 {
+    internal const string MetadataLookupFailedMessage =
+        "The album details could not be found online. Type them in before ripping.";
+
     private readonly IDiscService _discService;
     private readonly IEncodingProfileService _encodingProfileService;
     private readonly ObservableAsPropertyHelper<bool> _isDiscReady;
@@ -367,7 +370,7 @@ internal class RipperPluginViewModel : MediaPluginViewModel
             _trackSubscriptions.Disposable = trackDisposables;
 
             UpdateAllTracksSelected();
-            StatusMessage = disc.MetadataError ?? string.Empty;
+            StatusMessage = disc.MetadataLookupFailed ? MetadataLookupFailedMessage : string.Empty;
             State = RipperState.DiscLoaded;
         }
         catch (Exception ex)

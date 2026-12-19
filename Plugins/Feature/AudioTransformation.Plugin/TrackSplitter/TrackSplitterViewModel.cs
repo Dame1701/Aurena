@@ -4,12 +4,15 @@
 // -
 using System.Collections.ObjectModel;
 using System.Reactive;
-using System.Reactive.Disposables.Fluent;
+using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using AudioTransformation.Plugin.Encoding;
+using AudioTransformation.Plugin.Events;
 using Aurena.Core;
+using Aurena.Core.MessageBus;
 using Aurena.UI;
+using Aurena.UI.Extensions;
 using Aurena.UI.Common;
 using Avalonia.Threading;
 using ReactiveUI;
@@ -27,11 +30,32 @@ internal enum SplitterState
     Done
 }
 
+/// <summary>The silence-detection step, as a delegate so tests can drive its timing.</summary>
+internal delegate Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration, float[] WaveformPeaks)> SplitPointDetector(
+    string filePath,
+    double thresholdDb,
+    TimeSpan minimumSilenceDuration,
+    TimeSpan minimumTrackDuration,
+    bool preConvertToWav,
+    IProgress<double>? progress,
+    CancellationToken cancellationToken);
+
+/// <summary>Cuts the reviewed segments out of the file and encodes each one to the chosen profile.</summary>
+internal delegate Task<List<string>> TrackExtractor(
+    string sourceFile,
+    string outputDir,
+    List<TrackExtractionService.SegmentInfo> segments,
+    EncodingProfileItem profile,
+    IProgress<double>? progress,
+    CancellationToken cancellationToken);
+
 internal class TrackSplitterViewModel : ViewModelBase
 {
     private readonly IEncodingProfileService _encodingProfileService;
-    private readonly SilenceDetectionService _silenceDetection;
-    private readonly TrackExtractionService _trackExtraction;
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly SplitPointDetector _detectSplitPoints;
+    private bool _profilesInitialised;
+    private readonly TrackExtractor _extractTracks;
 
     private CancellationTokenSource? _cts;
     private SplitterState _state = SplitterState.Idle;
@@ -41,11 +65,25 @@ internal class TrackSplitterViewModel : ViewModelBase
         TrackExtractionService trackExtraction,
         TrackPreviewService previewService,
         IEncodingProfileService encodingProfileService,
-        IDispatcher dispatcher)
+        IDispatcher dispatcher,
+        IMemoryMessageBus messageBus)
+        : this(silenceDetection.DetectSplitPointsAsync, trackExtraction.ExtractTracksAsync, previewService,
+            encodingProfileService, dispatcher, messageBus)
+    {
+    }
+
+    internal TrackSplitterViewModel(
+        SplitPointDetector detectSplitPoints,
+        TrackExtractor extractTracks,
+        ISegmentPreview previewService,
+        IEncodingProfileService encodingProfileService,
+        IDispatcher dispatcher,
+        IMemoryMessageBus messageBus)
         : base(dispatcher)
     {
-        _silenceDetection = silenceDetection;
-        _trackExtraction = trackExtraction;
+        _detectSplitPoints = detectSplitPoints;
+        _messageBus = messageBus;
+        _extractTracks = extractTracks;
         _encodingProfileService = encodingProfileService;
 
         Playback = new SegmentPlaybackController(previewService, dispatcher);
@@ -72,13 +110,15 @@ internal class TrackSplitterViewModel : ViewModelBase
         OpenFileInteraction = new Interaction<Unit, string?>();
         SelectOutputFolderInteraction = new Interaction<string, string?>();
 
+        // A picker's answer arrives on whatever thread finished the interaction (not the UI thread on macOS),
+        // and what it changes is bound to the timeline, so it is applied through the dispatcher.
         OpenFileCommand = ReactiveCommand.CreateFromObservable(() =>
             OpenFileInteraction.Handle(Unit.Default)
                 .Do(path =>
                 {
                     if (!string.IsNullOrEmpty(path))
                     {
-                        LoadFile(path);
+                        OnUi(() => LoadFile(path));
                     }
                 }));
 
@@ -88,16 +128,27 @@ internal class TrackSplitterViewModel : ViewModelBase
                 {
                     if (!string.IsNullOrEmpty(path))
                     {
-                        OutputFolder = path;
+                        OnUi(() => OutputFolder = path);
                     }
                 }));
 
-        this.WhenActivated(disposables =>
+        this.WhenActivated((CompositeDisposable _) =>
         {
+            // Once only: the bus subscription lives for the VM's lifetime, so repeating it per activation would
+            // stack duplicate reloads.
+            if (_profilesInitialised)
+            {
+                return;
+            }
+
+            _profilesInitialised = true;
+
+            Disposables.Add(_messageBus.SubscribeAsync<EncodingProfilesChangedEvent>(async _ =>
+                await ReloadProfilesAsync()));
+
             Observable
-                .StartAsync(LoadProfilesAsync)
-                .Subscribe(_ => { }, ex => Log.Logger.Error(ex, "Track splitter profile load failed"))
-                .DisposeWith(disposables);
+                .StartAsync(ReloadProfilesAsync)
+                .Subscribe(_ => { }, ex => Log.Logger.Error(ex, "Track splitter profile load failed"));
         });
     }
 
@@ -288,7 +339,7 @@ internal class TrackSplitterViewModel : ViewModelBase
         }
 
         Playback.Stop();
-        _cts = new CancellationTokenSource();
+        var cts = BeginRun();
         State = SplitterState.Analysing;
         StatusMessage = "Detecting silence breaks…";
         Progress = 0;
@@ -303,14 +354,19 @@ internal class TrackSplitterViewModel : ViewModelBase
 
         try
         {
-            var (splitPoints, actualDuration, peaks) = await _silenceDetection.DetectSplitPointsAsync(
+            var (splitPoints, actualDuration, peaks) = await _detectSplitPoints(
                 FilePath,
                 SilenceThresholdDb,
                 TimeSpan.FromMilliseconds(MinimumSilenceMs),
                 TimeSpan.FromMilliseconds(MinTrackDurationMs),
                 PreConvertToWav,
                 reporter,
-                _cts.Token);
+                cts.Token);
+
+            if (!ReferenceEquals(_cts, cts))
+            {
+                return; // superseded by a newer analysis; its result is stale
+            }
 
             await RunOnUi(() =>
             {
@@ -337,6 +393,10 @@ internal class TrackSplitterViewModel : ViewModelBase
                 State = SplitterState.Review;
             });
         }
+        catch (OperationCanceledException) when (!ReferenceEquals(_cts, cts))
+        {
+            // Superseded by a newer analysis, which owns the state now.
+        }
         catch (OperationCanceledException)
         {
             await RunOnUi(() =>
@@ -345,7 +405,7 @@ internal class TrackSplitterViewModel : ViewModelBase
                 State = SplitterState.Idle;
             });
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ReferenceEquals(_cts, cts))
         {
             await RunOnUi(() =>
             {
@@ -355,9 +415,25 @@ internal class TrackSplitterViewModel : ViewModelBase
         }
         finally
         {
-            _cts?.Dispose();
+            EndRun(cts);
+        }
+    }
+
+    // A new run cancels the one it replaces; each run then disposes only its own source.
+    private CancellationTokenSource BeginRun()
+    {
+        _cts?.Cancel();
+        return _cts = new CancellationTokenSource();
+    }
+
+    private void EndRun(CancellationTokenSource cts)
+    {
+        if (ReferenceEquals(_cts, cts))
+        {
             _cts = null;
         }
+
+        cts.Dispose();
     }
 
     private async Task ExtractAsync()
@@ -372,7 +448,7 @@ internal class TrackSplitterViewModel : ViewModelBase
             ? Path.GetDirectoryName(FilePath) ?? Path.GetTempPath()
             : OutputFolder;
 
-        _cts = new CancellationTokenSource();
+        var cts = BeginRun();
         State = SplitterState.Extracting;
         StatusMessage = "Extracting tracks…";
         Progress = 0;
@@ -391,13 +467,13 @@ internal class TrackSplitterViewModel : ViewModelBase
                 .Select(s => new TrackExtractionService.SegmentInfo(s.Start, s.End, s.TrackName))
                 .ToList();
 
-            var outputPaths = await _trackExtraction.ExtractTracksAsync(
+            var outputPaths = await _extractTracks(
                 FilePath,
                 outputDir,
                 segments,
                 SelectedProfile,
                 reporter,
-                _cts.Token);
+                cts.Token);
 
             var sourceDir = Path.GetFullPath(Path.GetDirectoryName(FilePath) ?? string.Empty);
             var isCustomDir = !string.Equals(
@@ -435,8 +511,7 @@ internal class TrackSplitterViewModel : ViewModelBase
         }
         finally
         {
-            _cts?.Dispose();
-            _cts = null;
+            EndRun(cts);
         }
     }
 
@@ -456,14 +531,18 @@ internal class TrackSplitterViewModel : ViewModelBase
         Playback.Seek(clickedTime);
     }
 
-    private async Task LoadProfilesAsync()
+    private async Task ReloadProfilesAsync()
     {
         var profiles = await _encodingProfileService.GetAllAsync();
-        foreach (var p in profiles)
-        {
-            AvailableProfiles.Add(p);
-        }
+        var currentId = SelectedProfile?.Id;
 
-        SelectedProfile = AvailableProfiles.FirstOrDefault();
+        await RunOnUi(() =>
+        {
+            AvailableProfiles.ReplaceWith(profiles);
+
+            SelectedProfile = (currentId.HasValue
+                ? AvailableProfiles.FirstOrDefault(p => p.Id == currentId.Value)
+                : null) ?? AvailableProfiles.FirstOrDefault();
+        });
     }
 }

@@ -5,7 +5,9 @@
 using System.Runtime.InteropServices;
 using Aurena.Audio.GStreamer;
 using Gst;
+using AudioTransformation.Plugin.Encoding;
 using Gst.App;
+using Microsoft.Extensions.Logging;
 using Constants = Gst.Constants;
 using Task = System.Threading.Tasks.Task;
 
@@ -18,8 +20,11 @@ namespace AudioTransformation.Plugin.TrackSplitter;
 ///     Pass 1 (optional): converts the source to WAV for accurate seeking.
 ///     Pass 2: computes RMS per window and locates silence regions.
 /// </summary>
-internal class SilenceDetectionService
+internal class SilenceDetectionService(GStreamerRuntime runtime, ILogger<SilenceDetectionService> logger)
 {
+    // Taking the runtime is what guarantees GStreamer is initialised before any pipeline is built here.
+    private readonly GStreamerRuntime _runtime = runtime;
+
     // The capsfilter forces decoded audio to mono F32LE at this rate; SilenceAnalyzer derives its
     // 100 ms (silence) and 10 ms (waveform) window sizes from it.
     private const int SampleRate = 44100;
@@ -62,25 +67,23 @@ internal class SilenceDetectionService
 
     // ─── Pass 1 — optional pre-convert to WAV ────────────────────────────────
 
-    private static async Task<string> ConvertToWavAsync(
+    private async Task<string> ConvertToWavAsync(
         string filePath,
         CancellationToken cancellationToken)
     {
-        GStreamerInit.EnsureInitialized();
-
         var outputPath = Path.Combine(Path.GetTempPath(), $"aurena_presplit_{Guid.NewGuid():N}.wav");
 
         var pipeline = BuildParsedPipeline(
             $"filesrc location={QuotePath(filePath)} ! decodebin ! audioconvert ! audioresample ! wavenc ! filesink location={QuotePath(outputPath)}");
 
-        await RunToEosAsync(pipeline, null, 0, 0, cancellationToken);
+        await RunToEosAsync(pipeline, cancellationToken);
 
         return outputPath;
     }
 
     // ─── Pass 2 — silence detection via AppSink + managed RMS ────────────────
 
-    private static async Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration, float[] WaveformPeaks)>
+    private async Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration, float[] WaveformPeaks)>
         DetectSilenceAsync(
             string filePath,
             double thresholdDb,
@@ -88,8 +91,6 @@ internal class SilenceDetectionService
             IProgress<double>? progress,
             CancellationToken cancellationToken)
     {
-        GStreamerInit.EnsureInitialized();
-
         // Build the pipeline manually so we hold a typed AppSink reference —
         // Parse.Launch + GetByName returns Gst.Element which can't be cast to AppSink.
         var src = ElementFactory.Make("filesrc", "src")
@@ -137,7 +138,7 @@ internal class SilenceDetectionService
         resample.Link(capsFilter);
         capsFilter.Link(appsink);
 
-        return await Task.Run(() =>
+        return await Task.Run(async () =>
         {
             var analyzer = new SilenceAnalyzer(SampleRate, thresholdDb, minimumSilenceDuration);
             var totalDuration = TimeSpan.Zero;
@@ -157,62 +158,14 @@ internal class SilenceDetectionService
 
             try
             {
-                while (!cancellationToken.IsCancellationRequested)
+                var reachedEnd = await PipelinePump.RunAsync(
+                    bus, PipelineStallGuard.Start(), logger, "silence detection", cancellationToken,
+                    drain: () => ValueTask.FromResult(AnalyseNextSample(appsink, analyzer, totalDuration, progress)));
+
+                cancellationToken.ThrowIfCancellationRequested();
+                if (reachedEnd)
                 {
-                    // Check bus for EOS/error (non-blocking)
-                    using var msg = bus.TimedPopFiltered(0, MessageType.Eos | MessageType.Error);
-                    if (msg is not null)
-                    {
-                        if (msg.Type == MessageType.Eos)
-                        {
-                            analyzer.OnEndOfStream(totalDuration);
-                            break;
-                        }
-
-                        if (msg.Type == MessageType.Error)
-                        {
-                            msg.ParseError(out var err, out _);
-                            throw new InvalidOperationException($"GStreamer error: {err.Message}");
-                        }
-                    }
-
-                    // Pull a sample from appsink (100 ms timeout)
-                    var sample = appsink.TryPullSample(Constants.SECOND / 10);
-                    if (sample is null)
-                    {
-                        continue;
-                    }
-
-                    using (sample)
-                    {
-                        var buffer = sample.Buffer;
-                        if (buffer is null)
-                        {
-                            continue;
-                        }
-
-                        if (!buffer.Map(out var mapInfo, MapFlags.Read))
-                        {
-                            continue;
-                        }
-
-                        try
-                        {
-                            var bytes = mapInfo.Data;
-                            var floatCount = bytes.Length / 4;
-                            analyzer.Process(MemoryMarshal.Cast<byte, float>(bytes.AsSpan(0, floatCount * 4)));
-
-                            if (totalDuration > TimeSpan.Zero)
-                            {
-                                progress?.Report(Math.Min(
-                                    analyzer.Position.TotalSeconds / totalDuration.TotalSeconds, 1.0));
-                            }
-                        }
-                        finally
-                        {
-                            buffer.Unmap(mapInfo);
-                        }
-                    }
+                    analyzer.OnEndOfStream(totalDuration);
                 }
             }
             finally
@@ -244,44 +197,57 @@ internal class SilenceDetectionService
     private static string QuotePath(string path)
         => $"\"{path.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
 
-    private static async Task RunToEosAsync(
-        Pipeline pipeline,
-        IProgress<double>? progress,
-        long startNs,
-        long totalNs,
-        CancellationToken cancellationToken)
+    // Pulls one decoded block from the sink into the analyser. False means the sink had nothing ready, which is
+    // what tells the pump to look at the bus.
+    private static bool AnalyseNextSample(
+        AppSink appsink, SilenceAnalyzer analyzer, TimeSpan totalDuration, IProgress<double>? progress)
     {
-        await Task.Run(() =>
+        var sample = appsink.TryPullSample(Constants.SECOND / 10);
+        if (sample is null)
+        {
+            return false;
+        }
+
+        using (sample)
+        {
+            var buffer = sample.Buffer;
+            if (buffer is null || !buffer.Map(out var mapInfo, MapFlags.Read))
+            {
+                return true;
+            }
+
+            try
+            {
+                var bytes = mapInfo.Data;
+                var floatCount = bytes.Length / 4;
+                analyzer.Process(MemoryMarshal.Cast<byte, float>(bytes.AsSpan(0, floatCount * 4)));
+
+                if (totalDuration > TimeSpan.Zero)
+                {
+                    progress?.Report(Math.Min(analyzer.Position.TotalSeconds / totalDuration.TotalSeconds, 1.0));
+                }
+            }
+            finally
+            {
+                buffer.Unmap(mapInfo);
+            }
+        }
+
+        return true;
+    }
+
+    private async Task RunToEosAsync(Pipeline pipeline, CancellationToken cancellationToken)
+    {
+        await Task.Run(async () =>
         {
             var bus = pipeline.Bus;
             pipeline.SetState(State.Playing);
 
             try
             {
-                while (!cancellationToken.IsCancellationRequested)
-                {
-                    using var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
-                    if (msg is null)
-                    {
-                        if (totalNs > 0 && pipeline.QueryPosition(Format.Time, out var pos))
-                        {
-                            progress?.Report(Math.Clamp((double)(pos - startNs) / totalNs, 0, 1));
-                        }
-
-                        continue;
-                    }
-
-                    if (msg.Type == MessageType.Eos)
-                    {
-                        break;
-                    }
-
-                    if (msg.Type == MessageType.Error)
-                    {
-                        msg.ParseError(out var err, out var debug);
-                        throw new InvalidOperationException($"GStreamer error: {err.Message} [{debug}]");
-                    }
-                }
+                await PipelinePump.RunAsync(
+                    bus, PipelineStallGuard.Start(), logger, "wav conversion", cancellationToken,
+                    onQuiet: PipelinePump.WatchPosition(pipeline));
             }
             finally
             {

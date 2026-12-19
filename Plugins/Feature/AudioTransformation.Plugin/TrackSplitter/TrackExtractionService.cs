@@ -7,6 +7,7 @@ using AudioTransformation.Plugin.Encoding;
 using Aurena.Audio.GStreamer;
 using Aurena.Core;
 using Gst;
+using Microsoft.Extensions.Logging;
 using Task = System.Threading.Tasks.Task;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
@@ -23,8 +24,17 @@ namespace AudioTransformation.Plugin.TrackSplitter;
 ///         same to Opus, AIFF and WavPack.
 ///     </para>
 /// </summary>
-internal class TrackExtractionService(IAudioEncoder encoder, IEncodingProfileService profiles)
+internal class TrackExtractionService(
+    GStreamerRuntime runtime,
+    IAudioEncoder encoder,
+    IEncodingProfileService profiles,
+    ILogger<TrackExtractionService> logger,
+    TimeProvider? clock = null,
+    TimeSpan? stallPatience = null)
 {
+    // Taking the runtime is what guarantees GStreamer is initialised before the cutting pipeline is built.
+    private readonly GStreamerRuntime _runtime = runtime;
+
     public async Task<List<string>> ExtractTracksAsync(
         string sourceFile,
         string outputDir,
@@ -97,7 +107,7 @@ internal class TrackExtractionService(IAudioEncoder encoder, IEncodingProfileSer
         var tempWav = Path.Combine(Path.GetTempPath(), $"aurena_{Guid.NewGuid():N}.wav");
         try
         {
-            await RunSegmentPipelineAsync(sourceFile, tempWav, start, end,
+            await CutSegmentToWavAsync(sourceFile, tempWav, start, end,
                 new Progress<double>(p => progress?.Report(p * 0.5)), cancellationToken);
 
             await encoder.EncodeAsync(tempWav, outputPath, profile,
@@ -124,7 +134,7 @@ internal class TrackExtractionService(IAudioEncoder encoder, IEncodingProfileSer
     ///     <paramref name="sourceFile" /> to a WAV via a flush-seek pipeline. wavenc is the encoder because it
     ///     is the one that needs no seekback on EOS, which a segment seek cannot give it.
     /// </summary>
-    private static async Task RunSegmentPipelineAsync(
+    internal async Task CutSegmentToWavAsync(
         string sourceFile,
         string outputPath,
         TimeSpan start,
@@ -140,7 +150,7 @@ internal class TrackExtractionService(IAudioEncoder encoder, IEncodingProfileSer
         var endNs = (long)(end.TotalSeconds * Constants.SECOND);
         var segmentNs = endNs - startNs;
 
-        await Task.Run(() =>
+        await Task.Run(async () =>
         {
             var bus = pipeline.Bus;
 
@@ -185,32 +195,16 @@ internal class TrackExtractionService(IAudioEncoder encoder, IEncodingProfileSer
 
             try
             {
-                while (!cancellationToken.IsCancellationRequested)
-                {
-                    using var msg = bus.TimedPop(Constants.SECOND / 2);
-                    if (msg is null)
+                await PipelinePump.RunAsync(
+                    bus, PipelineStallGuard.Start(stallPatience, clock), logger, "extraction", cancellationToken,
+                    onQuiet: PipelinePump.WatchPosition(pipeline, pos =>
                     {
-                        if (segmentNs > 0 && pipeline.QueryPosition(Format.Time, out var pos) && pos >= 0)
+                        if (segmentNs > 0 && pos >= 0)
                         {
                             var relPos = pos >= startNs ? pos - startNs : pos;
                             progress?.Report(Math.Clamp((double)relPos / segmentNs, 0, 1));
                         }
-
-                        continue;
-                    }
-
-                    if (msg.Type == MessageType.Eos)
-                    {
-                        break;
-                    }
-
-                    if (msg.Type == MessageType.Error)
-                    {
-                        msg.ParseError(out var err, out var debug);
-                        throw new InvalidOperationException(
-                            $"GStreamer extraction error: {err.Message} [{debug}]");
-                    }
-                }
+                    }));
             }
             finally
             {
@@ -222,14 +216,9 @@ internal class TrackExtractionService(IAudioEncoder encoder, IEncodingProfileSer
         }, cancellationToken);
     }
 
-    /// <summary>
-    ///     Encodes <paramref name="sourceFile" /> in its entirety using
-    ///     <paramref name="encoderDesc" />.  No seeking — suited for flacenc which
-    ///     does a seekback on EOS that is safe only outside a segment-seek context.
-    /// </summary>
     // ─── Tag writing ─────────────────────────────────────────────────────────
 
-    private static void WriteTags(string filePath, string trackName, int trackNumber, int trackCount)
+    private void WriteTags(string filePath, string trackName, int trackNumber, int trackCount)
     {
         try
         {
@@ -239,9 +228,11 @@ internal class TrackExtractionService(IAudioEncoder encoder, IEncodingProfileSer
             tagFile.Tag.TrackCount = (uint)trackCount;
             tagFile.Save();
         }
-        catch
+        catch (Exception ex)
         {
-            // Tag writing is best-effort — don't fail the extraction
+            // Best-effort — a track that could not be tagged is still a usable track, so the extraction goes
+            // on, but the failure is logged so an untagged file can be traced.
+            logger.LogWarning(ex, "Could not write tags to extracted track {File}", filePath);
         }
     }
 
@@ -251,5 +242,5 @@ internal class TrackExtractionService(IAudioEncoder encoder, IEncodingProfileSer
         => $"\"{path.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
 
     /// <summary>A segment to extract, with its user-supplied display name.</summary>
-    public record SegmentInfo(TimeSpan Start, TimeSpan End, string Name);
+    internal record SegmentInfo(TimeSpan Start, TimeSpan End, string Name);
 }

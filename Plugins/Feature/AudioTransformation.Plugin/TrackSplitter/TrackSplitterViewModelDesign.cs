@@ -2,9 +2,9 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using AudioTransformation.Plugin.Design;
 using AudioTransformation.Plugin.Encoding;
 using Avalonia.Threading;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
@@ -12,10 +12,12 @@ namespace AudioTransformation.Plugin.TrackSplitter;
 internal class TrackSplitterViewModelDesign : TrackSplitterViewModel
 {
     public TrackSplitterViewModelDesign()
-        : base(new SilenceDetectionService(),
-            new TrackExtractionService(new NullAudioEncoder(), new NullEncodingProfileService()),
-            new TrackPreviewService(NullLogger<TrackPreviewService>.Instance),
-            new NullEncodingProfileService(), Dispatcher.UIThread)
+        : base(
+            // The previewer never analyses or extracts, so neither step is reachable here.
+            (_, _, _, _, _, _, _) => throw new NotSupportedException(),
+            (_, _, _, _, _, _) => throw new NotSupportedException(),
+            new SilentSegmentPreview(),
+            new NullEncodingProfileService(), Dispatcher.UIThread, new NullMessageBus())
     {
         Segments.VisibleTrackSegments =
         [
@@ -40,24 +42,19 @@ internal class TrackSplitterViewModelDesign : TrackSplitterViewModel
             End = TimeSpan.Parse(end)
         };
 
-    // Design-time only: the previewer never runs an extraction, so nothing here is reachable with a real
-    // profile. Mirrors NullEncodingProfileService below.
-    private sealed class NullAudioEncoder : IAudioEncoder
+    private sealed class SilentSegmentPreview : ISegmentPreview
     {
-        public Task EncodeAsync(
-            string inputPath, string outputPath, EncodingProfileItem profile, IProgress<double>? progress,
-            CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        public void PlaySegment(
+            string filePath, TimeSpan start, TimeSpan end, Action<TimeSpan> onPosition, Action onStopped)
+            => onStopped();
 
-        public Task EncodeToStreamAsync(
-            string inputPath, Stream output, EncodingProfileItem profile, int maxBitRateKbps,
-            CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        public void SeekTo(TimeSpan position, TimeSpan segmentEnd)
+        {
+        }
 
-        public Task EncodePcmToStreamAsync(
-            Stream pcm, int sampleRate, int channels, Stream output, EncodingProfileItem profile,
-            int maxBitRateKbps, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        public void Stop()
+        {
+        }
     }
 
     private sealed class NullEncodingProfileService : IEncodingProfileService
@@ -71,6 +68,12 @@ internal class TrackSplitterViewModelDesign : TrackSplitterViewModel
 
         public string StreamingFileExtensionFor(EncodingProfileItem profile)
             => throw new NotSupportedException();
+
+        public string StreamingContentTypeFor(EncodingProfileItem profile)
+            => throw new NotSupportedException();
+
+        public Task<EncodingProfileItem?> FindAsync(Guid id)
+            => Task.FromResult<EncodingProfileItem?>(null);
 
         public Task<EncodingProfileItem> AddAsync(string name, EncodingFormat format, string data)
             => throw new NotSupportedException();

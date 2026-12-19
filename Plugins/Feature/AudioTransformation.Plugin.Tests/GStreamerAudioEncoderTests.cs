@@ -42,7 +42,7 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
         var destination = Path.Combine(_root, "tone.flac");
 
         var descriptor = new FlacFormatDescriptor();
-        var encoder = new GStreamerAudioEncoder([descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
+        var encoder = new GStreamerAudioEncoder(TestGStreamer.Runtime, [descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
         var profile = new EncodingProfileItem
         {
             Id = Guid.NewGuid(),
@@ -77,7 +77,7 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
         var destination = Path.Combine(_root, "long.flac");
 
         var descriptor = new FlacFormatDescriptor();
-        var encoder = new GStreamerAudioEncoder([descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
+        var encoder = new GStreamerAudioEncoder(TestGStreamer.Runtime, [descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
         var profile = new EncodingProfileItem
         {
             Id = Guid.NewGuid(),
@@ -104,7 +104,7 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
         var output = new MemoryStream();
 
         var descriptor = new FlacFormatDescriptor();
-        var encoder = new GStreamerAudioEncoder([descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
+        var encoder = new GStreamerAudioEncoder(TestGStreamer.Runtime, [descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
         var profile = new EncodingProfileItem
         {
             Id = Guid.NewGuid(),

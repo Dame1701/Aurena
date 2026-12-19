@@ -52,7 +52,7 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
         WriteShortSineWav(source);
 
         var descriptor = new FlacFormatDescriptor();
-        var encoder = new GStreamerAudioEncoder([descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
+        var encoder = new GStreamerAudioEncoder(TestGStreamer.Runtime, [descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
         var profile = new EncodingProfileItem
         {
             Id = Guid.NewGuid(),

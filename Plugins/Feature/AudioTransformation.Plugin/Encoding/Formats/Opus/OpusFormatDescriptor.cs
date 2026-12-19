@@ -12,6 +12,7 @@ internal class OpusFormatDescriptor : IEncodingFormatDescriptor
     public EncodingFormat Format => EncodingFormat.Opus;
     public string DisplayName => "Opus";
     public string FileExtension => "opus";
+    public string StreamingContentType => "audio/opus";
 
     public IFormatSettingsViewModel CreateDefaultViewModel()
         => new OpusSettingsViewModel();

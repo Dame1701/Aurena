@@ -27,7 +27,7 @@ namespace AudioTransformation.Plugin.Tests;
 public sealed class GStreamerAudioEncoderStallTests
 {
     // Short enough to keep the suite quick, long enough to be well clear of pre-roll. Production uses a minute
-    // (GStreamerAudioEncoder.DefaultStallPatience); what is under test is the bound existing, not its size.
+    // (PipelineStallGuard.DefaultPatience); what is under test is the bound existing, not its size.
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(1);
 
     // The test's own patience, an order of magnitude past the encoder's: if the encoder is going to give up it
@@ -115,6 +115,7 @@ public sealed class GStreamerAudioEncoderStallTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton(TestGStreamer.Runtime);
         services.AddSingleton<IEncodingFormatDescriptor, FlacFormatDescriptor>();
         services.AddSingleton<IAudioEncoder, GStreamerAudioEncoder>();
 
@@ -124,8 +125,8 @@ public sealed class GStreamerAudioEncoderStallTests
     }
 
     private static GStreamerAudioEncoder NewEncoder() =>
-        new([new FlacFormatDescriptor()], NullLogger<GStreamerAudioEncoder>.Instance, TimeProvider.System,
-            Patience);
+        new(TestGStreamer.Runtime, [new FlacFormatDescriptor()], NullLogger<GStreamerAudioEncoder>.Instance,
+            TimeProvider.System, Patience);
 
     private static EncodingProfileItem FlacProfile()
     {

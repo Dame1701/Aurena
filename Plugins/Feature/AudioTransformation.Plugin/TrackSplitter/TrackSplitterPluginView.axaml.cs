@@ -13,7 +13,6 @@ namespace AudioTransformation.Plugin.TrackSplitter;
 
 internal partial class TrackSplitterPluginView : ReactiveUserControl<TrackSplitterPluginViewModel>
 {
-    private bool _interactionsRegistered;
     private TrackSplitterPluginViewModel? _pluginViewModel;
 
     public TrackSplitterPluginView()
@@ -22,13 +21,11 @@ internal partial class TrackSplitterPluginView : ReactiveUserControl<TrackSplitt
 
         this.WhenActivated(disposables =>
         {
-            // Interactions only need registering once — they live on the VM, not the view activation cycle.
-            if (_interactionsRegistered || _pluginViewModel == null)
+            // Handlers are disposed with the activation, so they must be registered afresh on each one.
+            if (_pluginViewModel == null)
             {
                 return;
             }
-
-            _interactionsRegistered = true;
 
             _pluginViewModel.SplitterViewModel.OpenFileInteraction
                 .RegisterHandler(async ctx =>

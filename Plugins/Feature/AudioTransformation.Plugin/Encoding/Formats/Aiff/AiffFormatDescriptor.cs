@@ -12,6 +12,7 @@ internal class AiffFormatDescriptor : IEncodingFormatDescriptor
     public EncodingFormat Format => EncodingFormat.Aiff;
     public string DisplayName => "AIFF";
     public string FileExtension => "aiff";
+    public string StreamingContentType => "audio/aiff";
 
     public IFormatSettingsViewModel CreateDefaultViewModel()
         => new AiffSettingsViewModel();

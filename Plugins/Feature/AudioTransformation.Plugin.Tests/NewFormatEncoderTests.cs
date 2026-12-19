@@ -165,7 +165,7 @@ public sealed class NewFormatEncoderTests : IDisposable
         WriteSineWav(source, TestData.Seconds);
         var destination = Path.Combine(_root, outputName);
 
-        var encoder = new GStreamerAudioEncoder([descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
+        var encoder = new GStreamerAudioEncoder(TestGStreamer.Runtime, [descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
         var profile = new EncodingProfileItem
         {
             Id = Guid.NewGuid(),

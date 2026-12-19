@@ -31,6 +31,12 @@ internal interface IEncodingFormatDescriptor
     /// </summary>
     string StreamingFileExtension => FileExtension;
 
+    /// <summary>
+    ///     The MIME type of the <i>streamable</i> variant (<see cref="StreamingFileExtension" />), which a
+    ///     streaming server reports to its client.
+    /// </summary>
+    string StreamingContentType { get; }
+
     // ── Settings ViewModel lifecycle ─────────────────────────────────────────
 
     /// <summary>Creates a new settings ViewModel populated with default values.</summary>

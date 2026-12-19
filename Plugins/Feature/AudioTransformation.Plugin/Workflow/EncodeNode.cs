@@ -28,8 +28,7 @@ internal sealed class EncodeNode(
     public override async Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)
     {
-        var profile = (await encodingProfileService.GetAllAsync())
-            .FirstOrDefault(p => p.Id == Parameters.ProfileId);
+        var profile = await encodingProfileService.FindAsync(Parameters.ProfileId);
         if (profile is null)
         {
             logger.LogError("Encode workflow: profile {ProfileId} not found; faulting", Parameters.ProfileId);

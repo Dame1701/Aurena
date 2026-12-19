@@ -18,7 +18,7 @@ namespace AudioTransformation.Plugin.TrackSplitter;
 internal sealed class SegmentPlaybackController : ViewModelBase
 {
     private const int NoTrackPlaying = -1;
-    private readonly TrackPreviewService _previewService;
+    private readonly ISegmentPreview _previewService;
 
     private string _filePath = string.Empty;
     private TimeSpan? _pendingSeekOffset; // position to start from on next play (nothing-playing case)
@@ -26,7 +26,7 @@ internal sealed class SegmentPlaybackController : ViewModelBase
     private int _playingTrackNumber = NoTrackPlaying;
     private IReadOnlyList<TrackSegmentViewModel> _segments = [];
 
-    public SegmentPlaybackController(TrackPreviewService previewService, IDispatcher dispatcher)
+    public SegmentPlaybackController(ISegmentPreview previewService, IDispatcher dispatcher)
         : base(dispatcher)
     {
         _previewService = previewService;

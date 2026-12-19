@@ -13,6 +13,9 @@ internal class EncodingProfileRepository(EncodingProfileContext context)
     public async Task<List<EncodingProfile>> GetAllAsync()
         => await context.EncodingProfiles.ToListAsync();
 
+    public async Task<EncodingProfile?> FindAsync(Guid id)
+        => await context.EncodingProfiles.FindAsync(id);
+
     public EncodingProfile Add(EncodingProfile profile)
     {
         profile.Id = Guid.NewGuid();

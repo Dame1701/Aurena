@@ -35,10 +35,7 @@ public sealed class EncodeNodeTests : IDisposable
     public EncodeNodeTests()
     {
         Directory.CreateDirectory(_root);
-        _profiles.GetAllAsync().Returns(new List<EncodingProfileItem>
-        {
-            _profile
-        });
+        _profiles.FindAsync(_profile.Id).Returns(_profile);
         // The substituted encoder "produces" its output so the node's atomic rename succeeds.
         _encoder.When(e => e.EncodeAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<EncodingProfileItem>(),
                 Arg.Any<IProgress<double>?>(), Arg.Any<CancellationToken>()))
@@ -119,7 +116,7 @@ public sealed class EncodeNodeTests : IDisposable
     [Fact]
     public async Task StartAsync_ProfileNotFound_Faults()
     {
-        _profiles.GetAllAsync().Returns(new List<EncodingProfileItem>()); // the profile id resolves to nothing
+        _profiles.FindAsync(Arg.Any<Guid>()).Returns((EncodingProfileItem?)null); // the profile id resolves to nothing
 
         var outcome = await CreateBoundNode(Mapping("01.wav", "01.flac"))
             .StartAsync(new NoopContext(), CancellationToken.None);
