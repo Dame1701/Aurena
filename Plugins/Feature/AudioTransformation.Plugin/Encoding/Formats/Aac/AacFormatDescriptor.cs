@@ -12,6 +12,7 @@ internal class AacFormatDescriptor : IEncodingFormatDescriptor
     public EncodingFormat Format => EncodingFormat.Aac;
     public string DisplayName => "AAC";
     public string FileExtension => "m4a";
+    public string StreamingContentType => "audio/aac";
 
     // Streaming uses raw ADTS, not M4A: the MP4 container writes its index (moov atom) at the end, so it can't
     // emit a byte until the whole track is encoded — fatal for progressive streaming. ADTS is frame-by-frame.

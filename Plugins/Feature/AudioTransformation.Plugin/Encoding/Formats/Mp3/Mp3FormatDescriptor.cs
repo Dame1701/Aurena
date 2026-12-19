@@ -16,6 +16,7 @@ internal class Mp3FormatDescriptor : IEncodingFormatDescriptor
     public EncodingFormat Format => EncodingFormat.Mp3;
     public string DisplayName => "MP3";
     public string FileExtension => "mp3";
+    public string StreamingContentType => "audio/mpeg";
 
     public IFormatSettingsViewModel CreateDefaultViewModel()
         => new Mp3SettingsViewModel();

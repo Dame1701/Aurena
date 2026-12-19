@@ -8,11 +8,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using AudioTransformation.Plugin.Data.Models;
+using AudioTransformation.Plugin.Encoding;
 using Aurena.Audio.GStreamer;
 using Aurena.Core.Services.RateLimiting;
 using Gst;
 using Microsoft.Extensions.Logging;
-using Application = Gst.Application;
 using DateTime = System.DateTime;
 using Task = System.Threading.Tasks.Task;
 
@@ -50,13 +50,14 @@ internal class LinuxDiscService : IDiscService
         HttpClient httpClient,
         ILogger<LinuxDiscService> logger,
         CdRipperSettings settings,
-        IRateLimiterRegistry rateLimiters)
+        IRateLimiterRegistry rateLimiters,
+        GStreamerRuntime runtime)
     {
         _httpClient = httpClient;
         _logger = logger;
         _settings = settings;
         _rateLimiters = rateLimiters;
-        Application.Init(); // idempotent — safe if GStreamer already initialised
+        _ = runtime; // taking the runtime guarantees GStreamer is initialised before a pipeline is built
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -112,9 +113,7 @@ internal class LinuxDiscService : IDiscService
             catch (Exception ex)
             {
                 // MusicBrainz lookup is best-effort — disc will still load with default metadata
-                disc.MetadataError = ex is HttpRequestException httpEx
-                    ? $"MusicBrainz lookup failed (HTTP {(int?)httpEx.StatusCode}): {httpEx.Message}"
-                    : $"MusicBrainz lookup failed: {ex.Message}";
+                disc.MetadataLookupFailed = true;
                 _logger.LogWarning(ex, "MusicBrainz metadata lookup failed for disc ID '{DiscId}'", discId);
             }
         }
@@ -278,26 +277,13 @@ internal class LinuxDiscService : IDiscService
 
             try
             {
-                while (!linked.Token.IsCancellationRequested)
+                var finished = await PipelinePump.RunAsync(
+                    bus, PipelineStallGuard.Start(), _logger, $"preview of track {track.Number}", linked.Token,
+                    onQuiet: PipelinePump.WatchPosition(pipeline));
+
+                if (finished)
                 {
-                    using var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
-
-                    if (msg is not null)
-                    {
-                        if (msg.Type == MessageType.Eos)
-                        {
-                            _logger.LogInformation("Preview of track {Number} completed", track.Number);
-                            break;
-                        }
-
-                        if (msg.Type == MessageType.Error)
-                        {
-                            msg.ParseError(out var err, out var debug);
-                            _logger.LogError("GStreamer preview error on track {Number}: {Error} [{Debug}]",
-                                track.Number, err.Message, debug);
-                            throw new InvalidOperationException($"Playback error: {err.Message}");
-                        }
-                    }
+                    _logger.LogInformation("Preview of track {Number} completed", track.Number);
                 }
             }
             finally

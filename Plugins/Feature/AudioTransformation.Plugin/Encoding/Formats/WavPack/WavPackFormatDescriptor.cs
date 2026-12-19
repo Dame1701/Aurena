@@ -12,6 +12,7 @@ internal class WavPackFormatDescriptor : IEncodingFormatDescriptor
     public EncodingFormat Format => EncodingFormat.WavPack;
     public string DisplayName => "WavPack";
     public string FileExtension => "wv";
+    public string StreamingContentType => "audio/x-wavpack";
 
     public IFormatSettingsViewModel CreateDefaultViewModel()
         => new WavPackSettingsViewModel();

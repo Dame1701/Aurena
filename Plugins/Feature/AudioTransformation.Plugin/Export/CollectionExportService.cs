@@ -130,13 +130,11 @@ internal sealed class CollectionExportService(
                 $"'{collection.Name}' has no files to export. Callers gate on ExportableTracks first.");
         }
 
-        var destination = options.CreateCollectionSubfolder
-            ? Path.Combine(options.DestinationRoot, FileUtilities.SanitizeFileName(collection.Name))
-            : options.DestinationRoot;
+        var destination = options.DestinationFor(collection.Name);
 
         // Null profile is the "keep original format" choice, and it is what selects the copy path below.
         var profile = options.ProfileId is { } profileId
-            ? (await encodingProfileService.GetAllAsync()).FirstOrDefault(p => p.Id == profileId)
+            ? await encodingProfileService.FindAsync(profileId)
             : null;
 
         if (options.ProfileId is not null && profile is null)
@@ -332,15 +330,7 @@ internal sealed class CollectionExportService(
         return new CollectionExportContribution([..producerNodes], [..sourcePaths]);
     }
 
-    /// <summary>
-    ///     Names each output from the database entry rather than the source file, because the DB holds the
-    ///     authoritative metadata — a library still full of <c>track01.mp3</c> should not export that way.
-    ///     <para>
-    ///         The number is the track's <b>position in this collection</b>, not its own track number: a
-    ///         playlist draws from many albums, so track numbers collide there while positions cannot. That
-    ///         also makes the names unique by construction, so no conflict resolution is needed.
-    ///     </para>
-    /// </summary>
+    // Each destination is named by TrackExportNaming, the same rule the export dialog previews.
     private ImmutableArray<WorkflowFileMapping> BuildFileMappings(
         IReadOnlyList<ITrack> tracks,
         ImmutableArray<string> sourcePaths,
@@ -355,10 +345,7 @@ internal sealed class CollectionExportService(
             // Positional, as the contract states: a producing collection can back several tracks with one
             // file, so the source cannot be looked up by track or by path.
             var source = sourcePaths[i];
-
-            // Keeping the original format means keeping the source's own extension.
-            var fileExtension = extension ?? Path.GetExtension(source).TrimStart('.');
-            var fileName = FileUtilities.FormatTrackFileName(i + 1, tracks[i].Name, fileExtension);
+            var fileName = tracks[i].ExportFileName(i + 1, extension, source);
 
             files.Add(new WorkflowFileMapping(source, Path.Combine(destination, fileName)));
         }

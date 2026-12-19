@@ -12,6 +12,7 @@ internal class FlacFormatDescriptor : IEncodingFormatDescriptor
     public EncodingFormat Format => EncodingFormat.Flac;
     public string DisplayName => "FLAC";
     public string FileExtension => "flac";
+    public string StreamingContentType => "audio/flac";
 
     public IFormatSettingsViewModel CreateDefaultViewModel()
         => new FlacSettingsViewModel();

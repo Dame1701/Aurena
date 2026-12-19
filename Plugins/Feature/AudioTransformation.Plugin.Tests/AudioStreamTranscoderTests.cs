@@ -37,6 +37,8 @@ public sealed class AudioStreamTranscoderTests
         // The streaming suffix, not the file suffix: AAC streams as ADTS (aac), not M4A.
         _profiles.StreamingFileExtensionFor(mp3).Returns("mp3");
         _profiles.StreamingFileExtensionFor(aac).Returns("aac");
+        _profiles.StreamingContentTypeFor(mp3).Returns("audio/mpeg");
+        _profiles.StreamingContentTypeFor(aac).Returns("audio/aac");
 
         var result = await CreateSut().GetProfilesAsync();
 
@@ -55,13 +57,7 @@ public sealed class AudioStreamTranscoderTests
             Name = "Portable",
             Format = EncodingFormat.Mp3
         };
-        var other = new EncodingProfileItem
-        {
-            Id = Guid.NewGuid(),
-            Name = "Lossless",
-            Format = EncodingFormat.Flac
-        };
-        _profiles.GetAllAsync().Returns([other, target]);
+        _profiles.FindAsync(target.Id).Returns(target);
         using var output = new MemoryStream();
 
         await CreateSut().TranscodeToStreamAsync("/in.flac", target.Id, output, 0, CancellationToken.None);
@@ -79,7 +75,7 @@ public sealed class AudioStreamTranscoderTests
             Name = "Portable",
             Format = EncodingFormat.Mp3
         };
-        _profiles.GetAllAsync().Returns([target]);
+        _profiles.FindAsync(target.Id).Returns(target);
         using var output = new MemoryStream();
 
         await CreateSut().TranscodeToStreamAsync("/in.flac", target.Id, output, 128, CancellationToken.None);
@@ -91,7 +87,7 @@ public sealed class AudioStreamTranscoderTests
     [Fact]
     public async Task TranscodeToStreamAsync_ThrowsWhenTheProfileIdIsUnknown()
     {
-        _profiles.GetAllAsync().Returns([]);
+        _profiles.FindAsync(Arg.Any<Guid>()).Returns((EncodingProfileItem?)null);
         using var output = new MemoryStream();
 
         await Assert.ThrowsAsync<InvalidOperationException>(

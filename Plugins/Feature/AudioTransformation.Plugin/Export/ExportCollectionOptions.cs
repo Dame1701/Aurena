@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Aurena.Core;
+
 namespace AudioTransformation.Plugin.Export;
 
 /// <summary>
@@ -32,4 +34,14 @@ internal sealed record ExportCollectionOptions(
     Guid? ProfileId,
     bool CreateCollectionSubfolder,
     bool WritePlaylistFile = false,
-    bool BundleAsZip = false);
+    bool BundleAsZip = false)
+{
+    /// <summary>
+    ///     The folder the files land in: the chosen root, or a subfolder of it named after the collection. Asked by
+    ///     the dialog's preview and by the export alike, so the two cannot disagree.
+    /// </summary>
+    public string DestinationFor(string collectionName) =>
+        CreateCollectionSubfolder
+            ? Path.Combine(DestinationRoot, FileUtilities.SanitizeFileName(collectionName))
+            : DestinationRoot;
+}

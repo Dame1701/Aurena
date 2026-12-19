@@ -261,22 +261,10 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
 
     /// <summary>
     ///     Where the files will actually end up, so the subfolder checkbox explains itself instead of the user
-    ///     having to picture it. Sanitised exactly as the export will name the folder.
+    ///     having to picture it. Asked of the same options the export receives, so it is the folder the export uses.
     /// </summary>
-    public string DestinationPreview
-    {
-        get
-        {
-            if (string.IsNullOrWhiteSpace(DestinationPath))
-            {
-                return string.Empty;
-            }
-
-            return CreateCollectionSubfolder
-                ? Path.Combine(DestinationPath, FileUtilities.SanitizeFileName(CollectionName))
-                : DestinationPath;
-        }
-    }
+    public string DestinationPreview =>
+        string.IsNullOrWhiteSpace(DestinationPath) ? string.Empty : ToOptions().DestinationFor(CollectionName);
 
     /// <summary>
     ///     What will be exported, terse enough to sit in the Files section's title. When some items have no
@@ -353,8 +341,7 @@ internal sealed class ExportCollectionDialogViewModel : ViewModelBase
         for (var index = 0; index < Files.Count; index++)
         {
             var track = Files[index].Track;
-            Files[index].FileName = FileUtilities.FormatTrackFileName(
-                index + 1, track.Name, extension ?? Path.GetExtension(track.FilePath).TrimStart('.'));
+            Files[index].FileName = track.ExportFileName(index + 1, extension, track.FilePath);
         }
 
         this.RaisePropertyChanged(nameof(PreviewFileNames));

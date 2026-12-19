@@ -23,6 +23,13 @@ internal interface IEncodingProfileService
     ///     last and so can't stream).
     /// </summary>
     string StreamingFileExtensionFor(EncodingProfileItem profile);
+
+    /// <summary>The MIME type of the profile's streamable variant (see <see cref="StreamingFileExtensionFor" />).</summary>
+    string StreamingContentTypeFor(EncodingProfileItem profile);
+
+    /// <summary>The profile with this id, or null when it does not exist.</summary>
+    Task<EncodingProfileItem?> FindAsync(Guid id);
+
     Task<EncodingProfileItem> AddAsync(string name, EncodingFormat format, string data);
     Task UpdateAsync(EncodingProfileItem item);
     Task DeleteAsync(Guid id);

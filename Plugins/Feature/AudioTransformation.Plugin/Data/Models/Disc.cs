@@ -16,6 +16,7 @@ internal class Disc
     public int Year { get; set; }
     public int DiscNumber { get; set; } = 1;
     public string MusicBrainzReleaseId { get; set; } = string.Empty;
-    public string? MetadataError { get; set; }
+    // The reason is logged where the lookup failed; the screen only needs to know that it did.
+    public bool MetadataLookupFailed { get; set; }
     public List<DiscTrack> Tracks { get; init; } = [];
 }

@@ -5,7 +5,9 @@
 using AudioTransformation.Plugin.Data.Repository;
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats.Aac;
+using AudioTransformation.Plugin.Encoding.Formats.Aiff;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
+using AudioTransformation.Plugin.Encoding.Formats.WavPack;
 using Aurena.Infrastructure.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -156,4 +158,33 @@ public sealed class EncodingProfileServiceTests : IDisposable
             Format = EncodingFormat.Aac
         }));
     }
+
+    [Theory]
+    [InlineData("Aiff", "audio/aiff")]
+    [InlineData("WavPack", "audio/x-wavpack")]
+    [InlineData("Flac", "audio/flac")]
+    public void StreamingContentTypeFor_ReturnsTheFormatsOwnContentType(string format, string expected)
+    {
+        var service = new EncodingProfileService(
+            _provider.GetRequiredService<IServiceScopeFactory>(),
+            [new FlacFormatDescriptor(), new AiffFormatDescriptor(), new WavPackFormatDescriptor()]);
+
+        Assert.Equal(expected, service.StreamingContentTypeFor(new EncodingProfileItem { Format = Enum.Parse<EncodingFormat>(format) }));
+    }
+
+    [Fact]
+    public async Task Find_ReturnsTheProfileWithThatId()
+    {
+        var service = CreateService();
+        await service.AddAsync("A", EncodingFormat.Flac, "a");
+        var b = await service.AddAsync("B", EncodingFormat.Flac, "b");
+
+        var found = await service.FindAsync(b.Id);
+
+        Assert.Equal("B", found?.Name);
+    }
+
+    [Fact]
+    public async Task Find_UnknownId_ReturnsNull()
+        => Assert.Null(await CreateService().FindAsync(Guid.NewGuid()));
 }

@@ -13,21 +13,24 @@ internal class EncodingProfileService(
     IServiceScopeFactory scopeFactory,
     IEnumerable<IEncodingFormatDescriptor> formatDescriptors) : IEncodingProfileService
 {
-    // The single definition; it was previously written out at three call sites, which had drifted.
-    //
-    // No fallback, deliberately. Every fallback here is a lie of some kind: the enum name is wrong for AAC
-    // (whose descriptor says "m4a"), and pairing a "wav" name with the encoder's old wavenc substitution was
-    // honest about the bytes only by silently giving someone a WAV when they asked for MP3. A missing
-    // descriptor means we cannot honour the requested format at all, so nothing downstream should be handed
-    // a name to proceed with.
-    //
-    // Unreachable today — every EncodingFormat value has a registered descriptor — so this is the guard that
-    // fires if a format is ever added without one.
+    private readonly EncodingFormats _formats = new(formatDescriptors);
+
     public string FileExtensionFor(EncodingProfileItem profile) =>
-        DescriptorFor(profile).FileExtension;
+        _formats.For(profile.Format).FileExtension;
 
     public string StreamingFileExtensionFor(EncodingProfileItem profile) =>
-        DescriptorFor(profile).StreamingFileExtension;
+        _formats.For(profile.Format).StreamingFileExtension;
+
+    public string StreamingContentTypeFor(EncodingProfileItem profile) =>
+        _formats.For(profile.Format).StreamingContentType;
+
+    public async Task<EncodingProfileItem?> FindAsync(Guid id)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<EncodingProfileRepository>();
+        var profile = await repo.FindAsync(id);
+        return profile is null ? null : ToItem(profile);
+    }
 
     public async Task<List<EncodingProfileItem>> GetAllAsync()
     {
@@ -74,11 +77,6 @@ internal class EncodingProfileService(
         await repo.DeleteAsync(id);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<EncodingProfileContext>>().SaveChangesAsync();
     }
-
-    private IEncodingFormatDescriptor DescriptorFor(EncodingProfileItem profile) =>
-        formatDescriptors.FirstOrDefault(d => d.Format == profile.Format)
-        ?? throw new InvalidOperationException(
-            $"No encoding format descriptor is registered for {profile.Format}.");
 
     private static EncodingProfileItem ToItem(EncodingProfile profile)
         => new()

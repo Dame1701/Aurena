@@ -75,6 +75,7 @@ public sealed class Mp3FormatDescriptorTests
 
             var descriptor = new Mp3FormatDescriptor();
             var encoder = new GStreamerAudioEncoder(
+                TestGStreamer.Runtime,
                 [descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
 
             await encoder.EncodeAsync(
@@ -127,7 +128,7 @@ public sealed class Mp3FormatDescriptorTests
     private static async Task<long> EncodedSize(string source, string destination, int bitrate)
     {
         var descriptor = new Mp3FormatDescriptor();
-        var encoder = new GStreamerAudioEncoder([descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
+        var encoder = new GStreamerAudioEncoder(TestGStreamer.Runtime, [descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
 
         await encoder.EncodeAsync(
             source, destination,

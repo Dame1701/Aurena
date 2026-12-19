@@ -70,15 +70,16 @@ internal interface IAudioEncoder
 }
 
 internal sealed class GStreamerAudioEncoder(
+    GStreamerRuntime runtime,
     IEnumerable<IEncodingFormatDescriptor> formatDescriptors,
     ILogger<GStreamerAudioEncoder> logger,
     TimeProvider? clock = null,
     TimeSpan? stallPatience = null) : IAudioEncoder
 {
-    // How long a pipeline may make no progress at all before we stop waiting on it. Generous on purpose: a
-    // big file on a cold cache can take a while to pre-roll, and this must never cut short honest work — it
-    // only has to be finite. The tests shorten it to keep themselves quick.
-    internal static readonly TimeSpan DefaultStallPatience = TimeSpan.FromSeconds(60);
+    // Taking the runtime is what guarantees GStreamer is initialised before any pipeline is built here.
+    private readonly GStreamerRuntime _runtime = runtime;
+
+    private readonly EncodingFormats _formats = new(formatDescriptors);
 
     public async Task EncodeAsync(
         string inputPath,
@@ -87,9 +88,7 @@ internal sealed class GStreamerAudioEncoder(
         IProgress<double>? progress,
         CancellationToken cancellationToken)
     {
-        GStreamerInit.EnsureInitialized();
-
-        await Task.Run(() =>
+        await Task.Run(async () =>
         {
             var (pipeline, encoder) = BuildFrontEnd(inputPath, profile, "encode", false, 0);
             var sink = Make("filesink");
@@ -104,57 +103,31 @@ internal sealed class GStreamerAudioEncoder(
             var bus = pipeline.Bus;
             pipeline.SetState(State.Playing);
             long totalNs = -1;
-            long lastNs = -1;
-            var stall = NewStallGuard();
 
             try
             {
-                while (!cancellationToken.IsCancellationRequested)
-                {
-                    using var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
-                    if (msg is not null)
+                // Position is the evidence the pipeline is still encoding, and is asked for whether or not
+                // the duration is known: the duration only turns a position into a fraction to report, and
+                // tying the one to the other would give up on a file whose length decodebin cannot state
+                // even while it encoded perfectly well.
+                var reachedEnd = await PipelinePump.RunAsync(
+                    bus, NewStallGuard(), logger, "encode", cancellationToken,
+                    onQuiet: PipelinePump.WatchPosition(pipeline, pos =>
                     {
-                        if (msg.Type == MessageType.Eos)
+                        if (totalNs <= 0)
                         {
-                            progress?.Report(1.0);
-                            break;
+                            pipeline.QueryDuration(Format.Time, out totalNs);
                         }
 
-                        msg.ParseError(out var err, out var debug);
-                        logger.LogError("GStreamer encode error: {Error} [{Debug}]", err.Message, debug);
-                        throw new InvalidOperationException($"GStreamer encode error: {err.Message}");
-                    }
+                        if (totalNs > 0)
+                        {
+                            progress?.Report(Math.Clamp((double)pos / totalNs, 0, 0.99));
+                        }
+                    }));
 
-                    if (totalNs <= 0)
-                    {
-                        pipeline.QueryDuration(Format.Time, out totalNs);
-                    }
-
-                    // Position is asked for whether or not the duration is known, because the two answer
-                    // different questions: the duration is only needed to turn a position into a fraction to
-                    // report, while the position moving is the evidence that the pipeline is still encoding.
-                    // Tying the one to the other would give up on a file whose length decodebin cannot state
-                    // even while it encoded perfectly well.
-                    var positioned = pipeline.QueryPosition(Format.Time, out var pos);
-                    if (positioned && pos > lastNs)
-                    {
-                        lastNs = pos;
-                        stall.Progressed();
-                    }
-
-                    if (positioned && totalNs > 0)
-                    {
-                        progress?.Report(Math.Clamp((double)pos / totalNs, 0, 0.99));
-                    }
-
-                    if (stall.HasStalled)
-                    {
-                        logger.LogError(
-                            "GStreamer encode of {Input} made no progress for {Patience} and posted neither "
-                            + "end-of-stream nor an error — giving up on it", inputPath, stall.Patience);
-                        throw new TimeoutException(
-                            $"The encode pipeline made no progress for {stall.Patience}.");
-                    }
+                if (reachedEnd)
+                {
+                    progress?.Report(1.0);
                 }
             }
             finally
@@ -174,8 +147,6 @@ internal sealed class GStreamerAudioEncoder(
         int maxBitRateKbps,
         CancellationToken cancellationToken)
     {
-        GStreamerInit.EnsureInitialized();
-
         var (pipeline, encoder) =
             BuildFrontEnd(inputPath, profile, "encode-stream", true, maxBitRateKbps);
         var (appsink, bus) = AttachStreamSink(pipeline, encoder);
@@ -203,8 +174,6 @@ internal sealed class GStreamerAudioEncoder(
         int maxBitRateKbps,
         CancellationToken cancellationToken)
     {
-        GStreamerInit.EnsureInitialized();
-
         // appsrc → audioconvert → resample → encoder: the same tail as the file path, but fed raw PCM we push
         // rather than a decoded file. Block gives backpressure (a full queue stalls the pusher, which stalls
         // the synthesis reading the PCM stream), so a slow client throttles the tune instead of racing ahead.
@@ -293,48 +262,23 @@ internal sealed class GStreamerAudioEncoder(
     private async Task DrainToStreamAsync(
         AppSink appsink, Bus bus, Stream output, CancellationToken cancellationToken)
     {
-        var stall = NewStallGuard();
-
-        while (!cancellationToken.IsCancellationRequested)
-        {
-            var sample = appsink.TryPullSample(Constants.SECOND / 10);
-            if (sample is not null)
+        await PipelinePump.RunAsync(
+            bus, NewStallGuard(), logger, "stream-encode", cancellationToken,
+            drain: async () =>
             {
+                var sample = appsink.TryPullSample(Constants.SECOND / 10);
+                if (sample is null)
+                {
+                    return false;
+                }
+
                 using (sample)
                 {
                     await WriteSampleAsync(sample, output, cancellationToken);
                 }
 
-                // Marked after the write, not before: a client slow to accept the bytes is the pipeline's
-                // problem to throttle, not evidence that the pipeline has stopped producing.
-                stall.Progressed();
-                continue;
-            }
-
-            using var msg = bus.TimedPopFiltered(0, MessageType.Eos | MessageType.Error);
-            if (msg is null)
-            {
-                if (stall.HasStalled)
-                {
-                    logger.LogError(
-                        "GStreamer stream-encode produced nothing for {Patience} and posted neither "
-                        + "end-of-stream nor an error — giving up on it", stall.Patience);
-                    throw new TimeoutException(
-                        $"The stream-encode pipeline produced nothing for {stall.Patience}.");
-                }
-
-                continue; // still encoding — the sink just had nothing ready this interval.
-            }
-
-            if (msg.Type == MessageType.Eos)
-            {
-                break;
-            }
-
-            msg.ParseError(out var err, out var debug);
-            logger.LogError("GStreamer stream-encode error: {Error} [{Debug}]", err.Message, debug);
-            throw new InvalidOperationException($"GStreamer encode error: {err.Message}");
-        }
+                return true;
+            });
 
         cancellationToken.ThrowIfCancellationRequested();
     }
@@ -437,8 +381,7 @@ internal sealed class GStreamerAudioEncoder(
     }
 
     // One per pump, not one per encoder: the patience is measured from the start of the run being pumped.
-    private PipelineStallGuard NewStallGuard() =>
-        new(stallPatience ?? DefaultStallPatience, clock ?? TimeProvider.System);
+    private PipelineStallGuard NewStallGuard() => PipelineStallGuard.Start(stallPatience, clock);
 
     private static Element Make(string factory) =>
         ElementFactory.Make(factory, factory)
@@ -450,9 +393,7 @@ internal sealed class GStreamerAudioEncoder(
     // visible: the workflow faults and says why, which is what the engine is for.
     private Element BuildEncoder(EncodingProfileItem profile, bool streaming, int maxBitRateKbps)
     {
-        var descriptor = formatDescriptors.FirstOrDefault(d => d.Format == profile.Format)
-                         ?? throw new InvalidOperationException(
-                             $"No encoding format descriptor is registered for {profile.Format}.");
+        var descriptor = _formats.For(profile.Format);
 
         if (!streaming)
         {
