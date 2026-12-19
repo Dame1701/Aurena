@@ -12,21 +12,16 @@ namespace Albums.Plugin.Tools.MergeAlbum;
 
 internal sealed class MergeAlbumViewModel : ViewModelBase
 {
-    private readonly HashSet<string> _sourceExistingFileNames;
+    private readonly MergePlan _plan;
 
-    public MergeAlbumViewModel(
-        string albumName,
-        string artist,
-        string year,
-        IEnumerable<object> tracks,
-        HashSet<string> sourceExistingFileNames)
+    public MergeAlbumViewModel(MergePlan plan)
     {
-        AlbumName = albumName;
-        Artist = artist;
-        Year = year;
-        _sourceExistingFileNames = sourceExistingFileNames;
+        _plan = plan;
+        AlbumName = plan.AlbumName;
+        Artist = plan.Artist;
+        Year = plan.Year;
 
-        foreach (var item in tracks)
+        foreach (var item in plan.Items)
         {
             Tracks.Add(item);
         }
@@ -107,6 +102,17 @@ internal sealed class MergeAlbumViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> ConfirmCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelCommand { get; }
 
+    // The merge as the user has edited it, read on the UI thread so the copy never touches this view-model.
+    // A track or disc number the user left blank or negative is written as 0 (disc: as 1 when blank).
+    public MergeRequest ToRequest()
+        => new(
+            _plan.SourceDirectory,
+            _plan.AdditionalDirectories,
+            AlbumName,
+            Artist,
+            Year,
+            Tracks.OfType<MergeTrackViewModel>().Select(t => t.ToPlan()).ToList());
+
     public void StartMerge()
     {
         IsMerging = true;
@@ -130,7 +136,7 @@ internal sealed class MergeAlbumViewModel : ViewModelBase
                 .Select(t => t.FileName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            if (_sourceExistingFileNames.Contains(track.FileName))
+            if (_plan.SourceExistingFileNames.Contains(track.FileName))
             {
                 track.HasConflict = true;
                 track.ConflictMessage = "Filename already exists in source album folder";

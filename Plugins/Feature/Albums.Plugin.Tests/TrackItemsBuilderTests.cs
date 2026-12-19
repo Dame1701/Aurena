@@ -80,7 +80,7 @@ public class TrackItemsBuilderTests
     }
 
     [Fact]
-    public void TrackIndexToItemIndex_SkipsHeaders()
+    public void ItemOf_SkipsHeaders()
     {
         // Arrange
         var tracks = new[]
@@ -91,12 +91,12 @@ public class TrackItemsBuilderTests
         var items = TrackItemsBuilder.Build(tracks, DiscOf); // header, a, header, b
 
         // Act & Assert
-        Assert.Equal(1, TrackItemsBuilder.TrackIndexToItemIndex(items, 0));
-        Assert.Equal(3, TrackItemsBuilder.TrackIndexToItemIndex(items, 1));
+        Assert.Equal(1, new ItemIndexMap(items).ItemOf(0));
+        Assert.Equal(3, new ItemIndexMap(items).ItemOf(1));
     }
 
     [Fact]
-    public void TrackIndexToItemIndex_ReturnsMinusOneWhenOutOfRange()
+    public void ItemOf_ReturnsMinusOneWhenOutOfRange()
     {
         // Arrange
         var items = TrackItemsBuilder.Build(new[]
@@ -105,11 +105,11 @@ public class TrackItemsBuilderTests
         }, DiscOf);
 
         // Act & Assert
-        Assert.Equal(-1, TrackItemsBuilder.TrackIndexToItemIndex(items, 5));
+        Assert.Equal(-1, new ItemIndexMap(items).ItemOf(5));
     }
 
     [Fact]
-    public void ItemIndexToTrackIndex_MapsBackSkippingHeaders()
+    public void TrackOf_MapsBackSkippingHeaders()
     {
         // Arrange
         var tracks = new[]
@@ -120,12 +120,12 @@ public class TrackItemsBuilderTests
         var items = TrackItemsBuilder.Build(tracks, DiscOf); // header, a, header, b
 
         // Act & Assert
-        Assert.Equal(0, TrackItemsBuilder.ItemIndexToTrackIndex(items, 1));
-        Assert.Equal(1, TrackItemsBuilder.ItemIndexToTrackIndex(items, 3));
+        Assert.Equal(0, new ItemIndexMap(items).TrackOf(1));
+        Assert.Equal(1, new ItemIndexMap(items).TrackOf(3));
     }
 
     [Fact]
-    public void ItemIndexToTrackIndex_ReturnsMinusOneForHeaderOrOutOfRange()
+    public void TrackOf_ReturnsMinusOneForHeaderOrOutOfRange()
     {
         // Arrange
         var tracks = new[]
@@ -136,9 +136,9 @@ public class TrackItemsBuilderTests
         var items = TrackItemsBuilder.Build(tracks, DiscOf); // header at 0 and 2
 
         // Act & Assert
-        Assert.Equal(-1, TrackItemsBuilder.ItemIndexToTrackIndex(items, 0));
-        Assert.Equal(-1, TrackItemsBuilder.ItemIndexToTrackIndex(items, -1));
-        Assert.Equal(-1, TrackItemsBuilder.ItemIndexToTrackIndex(items, 99));
+        Assert.Equal(-1, new ItemIndexMap(items).TrackOf(0));
+        Assert.Equal(-1, new ItemIndexMap(items).TrackOf(-1));
+        Assert.Equal(-1, new ItemIndexMap(items).TrackOf(99));
     }
 
     [Fact]
@@ -157,8 +157,8 @@ public class TrackItemsBuilderTests
         // Act & Assert
         for (var trackIndex = 0; trackIndex < tracks.Length; trackIndex++)
         {
-            var itemIndex = TrackItemsBuilder.TrackIndexToItemIndex(items, trackIndex);
-            Assert.Equal(trackIndex, TrackItemsBuilder.ItemIndexToTrackIndex(items, itemIndex));
+            var itemIndex = new ItemIndexMap(items).ItemOf(trackIndex);
+            Assert.Equal(trackIndex, new ItemIndexMap(items).TrackOf(itemIndex));
         }
     }
 

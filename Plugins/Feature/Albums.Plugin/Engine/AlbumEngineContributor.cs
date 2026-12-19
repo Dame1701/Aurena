@@ -9,6 +9,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Albums.Plugin.Engine;
 
+// Takes IAudioRuntime without using it: resolving the runtime is what initialises GStreamer, and an engine must not
+// be created before that has happened. Asking for it here, where DI builds the contributor, is how the ordering is
+// guaranteed.
 internal sealed class AlbumEngineContributor(
     IAudioRuntime runtime,
     IPcmBusFormat busFormat,
@@ -26,6 +29,5 @@ internal sealed class AlbumEngineContributor(
     public IReadOnlySet<string> Extensions => SupportedExtensions;
 
     public IMediaPlayerEngine CreateEngine()
-        => new AlbumMediaPlayerEngine(
-            runtime, busFormat, messageBus, loggerFactory.CreateLogger<AlbumMediaPlayerEngine>());
+        => new AlbumMediaPlayerEngine(busFormat, messageBus, loggerFactory.CreateLogger<AlbumMediaPlayerEngine>());
 }

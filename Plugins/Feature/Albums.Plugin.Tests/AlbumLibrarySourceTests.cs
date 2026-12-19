@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Data.Repository;
+using Albums.Plugin.Data;
 using Albums.Plugin.Integrations.Library;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
@@ -13,7 +15,6 @@ using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using AlbumContext = Albums.Plugin.Data.Repository.AlbumContext;
 using AlbumRepository = Albums.Plugin.Data.Repository.AlbumRepository;
-using IAlbumRepository = Albums.Plugin.Data.Repository.IAlbumRepository;
 using AlbumEntity = Albums.Plugin.Data.Models.Album;
 using TrackEntity = Albums.Plugin.Data.Models.AlbumTrack;
 
@@ -21,7 +22,7 @@ namespace Albums.Plugin.Tests;
 
 // AlbumLibrarySource is the album plugin's ILibrarySource — the read seam over the album library
 // (consumed today by the embedded Subsonic server for clients like AudioMuse-AI). It maps the library
-// into the neutral Library* DTOs over the real (in-memory) AlbumContext/IAlbumRepository, so these tests
+// into the neutral Library* DTOs over the real (in-memory) AlbumContext/AlbumRepository, so these tests
 // pin the paging, ordering and field mapping consumers depend on. The file path is supplied by
 // IMediaPoolService.ResolvePath (substituted).
 public sealed class AlbumLibrarySourceTests : IDisposable
@@ -37,7 +38,7 @@ public sealed class AlbumLibrarySourceTests : IDisposable
 
         var services = new ServiceCollection();
         services.AddDbContext<AlbumContext>(o => o.UseSqlite(_connection));
-        services.AddScoped<IAlbumRepository, AlbumRepository>();
+        services.AddAlbumRepository();
         services.AddUnitOfWork<AlbumContext>();
         _provider = services.BuildServiceProvider();
 
@@ -116,7 +117,7 @@ public sealed class AlbumLibrarySourceTests : IDisposable
     private async Task<AlbumEntity> PersistAsync(AlbumEntity album)
     {
         using var scope = _provider.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
+        await scope.ServiceProvider.GetRequiredService<IAlbumWriter>().AddOrUpdateAsync(album);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
         return album;
     }
@@ -213,9 +214,7 @@ public sealed class AlbumLibrarySourceTests : IDisposable
     }
 
     [Theory]
-    [InlineData("\"\"")] // Symfonium sends query="" (two literal quote chars) to mean "everything"
     [InlineData("")]
-    [InlineData("*")]
     [InlineData("   ")]
     public async Task SearchSongs_MatchAllQuery_ReturnsEveryTrack(string query)
     {
@@ -236,7 +235,7 @@ public sealed class AlbumLibrarySourceTests : IDisposable
         await SeedAlbumAsync("Album", "Artist", 2000, ("One", 100));
 
         // Act / Assert
-        Assert.Empty(await CreateService().SearchSongsAsync("\"\"", 0, 0));
+        Assert.Empty(await CreateService().SearchSongsAsync("", 0, 0));
     }
 
     [Fact]
@@ -247,7 +246,7 @@ public sealed class AlbumLibrarySourceTests : IDisposable
         await SeedAlbumAsync("B", "Artist", 2000, ("t", 60));
 
         // Act
-        var results = await CreateService().SearchAlbumsAsync("\"\"", 500, 0);
+        var results = await CreateService().SearchAlbumsAsync("", 500, 0);
 
         // Assert
         Assert.Equal(2, results.Count);
@@ -261,7 +260,7 @@ public sealed class AlbumLibrarySourceTests : IDisposable
         await SeedAlbumAsync("B", "Second", 2000, ("t", 60));
 
         // Act
-        var results = await CreateService().SearchArtistsAsync("\"\"", 500, 0);
+        var results = await CreateService().SearchArtistsAsync("", 500, 0);
 
         // Assert
         Assert.Equal(2, results.Count);
@@ -501,7 +500,7 @@ public sealed class AlbumLibrarySourceTests : IDisposable
         var svc = CreateService();
         for (var offset = 0;; offset += 2)
         {
-            var page = await svc.SearchSongsAsync("\"\"", 2, offset);
+            var page = await svc.SearchSongsAsync("", 2, offset);
             if (page.Count == 0)
             {
                 break;

@@ -12,13 +12,8 @@ using Aurena.Core.Models;
 using Aurena.Infrastructure.Data;
 using Aurena.UI.Common;
 using Microsoft.Extensions.Logging;
-using TagLib;
-using TagLib.Id3v2;
-using TagLib.Mpeg4;
 using Models = Albums.Plugin.Data.Models;
-using File = TagLib.File;
 using FileTypes = Aurena.Core.FileTypes;
-using Tag = TagLib.Id3v2.Tag;
 
 namespace Albums.Plugin.MediaScan;
 
@@ -27,7 +22,7 @@ internal interface ITrackScanService
     // Recursive: scans a directory and every sub-directory. Used by the rescan / rip / merge paths,
     // which scan a sub-tree standalone (not through the coordinator's shared walk).
     Task ScanDirectoryAsync(
-        IAlbumRepository albumRepository,
+        IAlbumWriter albumRepository,
         IUnitOfWork<AlbumContext> unitOfWork,
         MediaPool pool,
         string absolutePath,
@@ -39,7 +34,7 @@ internal interface ITrackScanService
     // Single directory, no recursion: scans the supplied audio files into one album. The scan
     // coordinator owns the directory walk and calls this once per directory.
     Task ScanDirectoryFilesAsync(
-        IAlbumRepository albumRepository,
+        IAlbumWriter albumRepository,
         IUnitOfWork<AlbumContext> unitOfWork,
         MediaPool pool,
         string directory,
@@ -50,14 +45,17 @@ internal interface ITrackScanService
         CancellationToken ct = default);
 }
 
+// Orchestrates the scan of one folder into one album: the decisions live in AlbumResolver, TrackMetadata and
+// AlbumSidecarBaseline, the tag reading in ITagReader; this class sequences them and owns the persistence.
 internal sealed class TrackScanService(
     ISidecarService sidecarService,
+    ITagReader tagReader,
     ILoudnessService loudnessService,
     IMemoryMessageBus messageBus,
     ILogger<TrackScanService> logger) : ITrackScanService
 {
     public async Task ScanDirectoryAsync(
-        IAlbumRepository albumRepository,
+        IAlbumWriter albumRepository,
         IUnitOfWork<AlbumContext> unitOfWork,
         MediaPool pool,
         string absolutePath,
@@ -99,7 +97,7 @@ internal sealed class TrackScanService(
     }
 
     public async Task ScanDirectoryFilesAsync(
-        IAlbumRepository albumRepository,
+        IAlbumWriter albumRepository,
         IUnitOfWork<AlbumContext> unitOfWork,
         MediaPool pool,
         string directory,
@@ -109,15 +107,7 @@ internal sealed class TrackScanService(
         ScanProgressReporter? reporter = null,
         CancellationToken ct = default)
     {
-        if (ct.IsCancellationRequested)
-        {
-            return;
-        }
-
-        var parentFolderName = Path.GetFileName(Path.GetDirectoryName(directory)) ?? string.Empty;
-        await EnsureAlbumSidecarAsync(directory, parentFolderName, errors, ct);
-
-        if (audioFiles.Count == 0)
+        if (ct.IsCancellationRequested || audioFiles.Count == 0)
         {
             return;
         }
@@ -127,6 +117,10 @@ internal sealed class TrackScanService(
             await ScanAlbumDirectoryAsync(
                 albumRepository, unitOfWork, pool, directory, audioFiles, newAlbums, errors, reporter, ct);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // The scan was stopped: the unsaved album is dropped, and a stop is not an error to report.
+        }
         catch (Exception ex)
         {
             errors.Add($"'{directory}' could not be scanned. {FriendlyError.Describe(ex)}");
@@ -135,10 +129,10 @@ internal sealed class TrackScanService(
     }
 
     // A directory maps to exactly one album: resolve it once, scan every track into it, then commit once.
-    // The per-album commit (followed by Detach) keeps the change tracker from accumulating the whole
+    // The per-album commit (followed by Release) keeps the change tracker from accumulating the whole
     // library and ensures one bad album never rolls back the albums already scanned.
     private async Task ScanAlbumDirectoryAsync(
-        IAlbumRepository albumRepository,
+        IAlbumWriter albumRepository,
         IUnitOfWork<AlbumContext> unitOfWork,
         MediaPool pool,
         string absoluteDirectory,
@@ -148,8 +142,10 @@ internal sealed class TrackScanService(
         ScanProgressReporter? reporter,
         CancellationToken ct)
     {
+        var tagsRead = await EnsureAlbumSidecarAsync(absoluteDirectory, audioFiles, errors, ct);
         var albumSidecar = await sidecarService.ReadAlbumAsync(absoluteDirectory);
-        var (album, added) = await ResolveAlbumAsync(albumRepository, pool, absoluteDirectory, albumSidecar);
+        var (album, added) = await AlbumResolver.FindOrCreateAsync(albumRepository, pool, absoluteDirectory, albumSidecar);
+        AlbumResolver.ApplySidecar(album, albumSidecar, absoluteDirectory);
 
         foreach (var filePath in audioFiles)
         {
@@ -160,7 +156,12 @@ internal sealed class TrackScanService(
 
             try
             {
-                await ScanTrackIntoAlbumAsync(album, pool, filePath, errors, reporter, ct);
+                await ScanTrackIntoAlbumAsync(
+                    album, pool, filePath, tagsRead.GetValueOrDefault(filePath), errors, reporter, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {
@@ -177,9 +178,9 @@ internal sealed class TrackScanService(
         await albumRepository.AddOrUpdateAsync(album);
         var changes = await unitOfWork.SaveChangesAsync(ct);
 
-        // Detach so the change tracker doesn't accumulate every album across a full-library scan.
+        // Release the album so the change tracker doesn't accumulate every album across a full-library scan.
         // FilePaths stay pool-relative on the model and are resolved to absolute only at the point of use.
-        albumRepository.Detach(album);
+        albumRepository.Release(album);
 
         album.MediaPool = pool;
 
@@ -198,89 +199,17 @@ internal sealed class TrackScanService(
         }
     }
 
-    // The album sidecar (written by EnsureAlbumSidecarAsync before any file is scanned) is the
-    // authoritative source for album-level metadata; the directory name/parent are the fallback.
-    private async Task<(Models.Album Album, bool Added)> ResolveAlbumAsync(
-        IAlbumRepository albumRepository,
-        MediaPool pool,
-        string absoluteDirectory,
-        Models.AlbumSidecar? albumSidecar)
-    {
-        var directoryInfo = new DirectoryInfo(absoluteDirectory);
-        var albumName = directoryInfo.Name;
-        var artistName = directoryInfo.Parent?.Name ?? "Unknown";
-        uint year = 0;
-
-        if (albumSidecar is not null)
-        {
-            if (!string.IsNullOrEmpty(albumSidecar.ReleaseName))
-            {
-                albumName = albumSidecar.ReleaseName;
-            }
-
-            if (!string.IsNullOrEmpty(albumSidecar.ArtistName))
-            {
-                artistName = albumSidecar.ArtistName;
-            }
-
-            var dateStr = !string.IsNullOrEmpty(albumSidecar.OriginalReleaseDate)
-                ? albumSidecar.OriginalReleaseDate
-                : albumSidecar.ReleaseDate;
-            if (dateStr.Length >= 4 && uint.TryParse(dateStr[..4], out var sy) && sy > 0)
-            {
-                year = sy;
-            }
-        }
-
-        var relativeDirectory = pool.ToRelative(absoluteDirectory);
-        var album = await albumRepository.FindAlbumByLocationAsync(pool.Id, relativeDirectory);
-
-        var added = false;
-        if (album is null)
-        {
-            // The artist FK is resolved and stamped by AddOrUpdateAsync from album.Artist; no need to
-            // resolve it here.
-            album = new Models.Album(albumName, artistName, year)
-            {
-                MediaPoolId = pool.Id,
-                DirectoryPath = relativeDirectory,
-                DateAdded = Directory.GetCreationTime(absoluteDirectory)
-            };
-            added = true;
-        }
-
-        album.Year = year;
-
-        if (albumSidecar is not null)
-        {
-            if (!string.IsNullOrEmpty(albumSidecar.MbReleaseGroupId))
-            {
-                album.MbReleaseGroupId = albumSidecar.MbReleaseGroupId;
-            }
-
-            if (albumSidecar.Genres.Count > 0)
-            {
-                album.Genres = albumSidecar.Genres;
-            }
-        }
-
-        if (album.DateAdded == default)
-        {
-            album.DateAdded = Directory.GetCreationTime(absoluteDirectory);
-        }
-
-        return (album, added);
-    }
-
     private async Task ScanTrackIntoAlbumAsync(
         Models.Album album,
         MediaPool pool,
         string filePath,
+        EmbeddedTags? alreadyRead,
         List<string> errors,
         ScanProgressReporter? reporter,
         CancellationToken ct)
     {
         reporter?.OnFileProcessed();
+        ct.ThrowIfCancellationRequested();
 
         var relativeFilePath = pool.ToRelative(filePath);
 
@@ -308,91 +237,42 @@ internal sealed class TrackScanService(
             return;
         }
 
-        var track = new Models.AlbumTrack(relativeFilePath)
+        var tags = alreadyRead;
+        if (tags is null)
         {
-            MediaPoolId = pool.Id
-        };
-
-        var tagTitle = string.Empty;
-        List<string> tagGenres = [];
-        var hasAnyTag = false;
-        Loudness? loudness = null;
-
-        try
-        {
-            await ReadTagsWithTimeoutAsync(filePath, ct, metadata =>
+            try
             {
-                tagTitle = metadata.Tag.Title ?? Path.GetFileNameWithoutExtension(filePath);
-                tagGenres = metadata.Tag.Genres?.ToList() ?? [];
-
-                track.Index = (int)metadata.Tag.Track;
-                track.DiscNumber = (int)metadata.Tag.Disc;
-                track.Duration = metadata.Properties.Duration;
-                track.MbRecordingId = metadata.Tag.MusicBrainzTrackId;
-
-                // The free loudness path: a file already carrying ReplayGain tags gets a measurement with
-                // zero decoding. Failing that, fall back to Apple's Sound Check (iTunNORM) — the only
-                // loudness data an iTunes-ripped library usually carries. Null when neither is present.
-                loudness = LoudnessTags.FromReplayGain(
-                               metadata.Tag.ReplayGainTrackGain, metadata.Tag.ReplayGainTrackPeak,
-                               metadata.Tag.ReplayGainAlbumGain, metadata.Tag.ReplayGainAlbumPeak)
-                           ?? SoundCheck.FromITunNorm(ReadITunNorm(metadata));
-
-                hasAnyTag = !string.IsNullOrEmpty(tagTitle)
-                            || !string.IsNullOrEmpty(metadata.Tag.Album)
-                            || !string.IsNullOrEmpty(metadata.Tag.GetLikelyArtist())
-                            || track.Index > 0
-                            || metadata.Tag.Year > 0;
-            });
-        }
-        catch (OperationCanceledException)
-        {
-            errors.Add($"Timed out reading tags from '{filePath}' — file skipped.");
+                tags = await tagReader.ReadAsync(filePath, ct);
+            }
+            catch (TimeoutException)
+            {
+                errors.Add($"Timed out reading tags from '{filePath}' — file skipped.");
+            }
         }
 
         // Track sidecar is the authoritative source for recording-level metadata.
         var sidecar = await sidecarService.ReadAsync(filePath);
 
         // Write track sidecar baseline if none exists. Track-level fields only.
-        if (sidecar is null && hasAnyTag)
+        if (sidecar is null && tags is not null && TrackMetadata.HasAnyTag(tags, filePath))
         {
-            sidecar = new Models.TrackSidecar
-            {
-                Title = tagTitle,
-                TrackNumber = (uint)track.Index,
-                DiscNumber = (uint)track.DiscNumber > 0 ? (uint)track.DiscNumber : 1,
-                MbRecordingId = track.MbRecordingId ?? string.Empty,
-                Genres = tagGenres
-            };
+            sidecar = TrackMetadata.BaselineSidecar(tags, filePath);
             await sidecarService.WriteAsync(filePath, sidecar);
         }
 
-        if (sidecar is not null)
+        var facts = TrackMetadata.Merge(tags, filePath, sidecar);
+
+        var track = new Models.AlbumTrack(relativeFilePath)
         {
-            track.Sidecar = sidecar;
-            if (!string.IsNullOrEmpty(sidecar.MbRecordingId))
-            {
-                track.MbRecordingId = sidecar.MbRecordingId;
-            }
-
-            if (!string.IsNullOrEmpty(sidecar.Title))
-            {
-                track.Name = sidecar.Title;
-            }
-
-            if (sidecar.TrackNumber > 0)
-            {
-                track.Index = (int)sidecar.TrackNumber;
-            }
-
-            if (sidecar.DiscNumber > 0)
-            {
-                track.DiscNumber = (int)sidecar.DiscNumber;
-            }
-        }
-        else if (!string.IsNullOrEmpty(tagTitle))
+            MediaPoolId = pool.Id,
+            Index = facts.Index,
+            DiscNumber = facts.DiscNumber,
+            Duration = facts.Duration,
+            MbRecordingId = facts.MbRecordingId
+        };
+        if (facts.Name is not null)
         {
-            track.Name = tagTitle;
+            track.Name = facts.Name;
         }
 
         if (existingTrack is null)
@@ -423,7 +303,7 @@ internal sealed class TrackScanService(
 
         // Loudness is keyed by the persisted track's id, so store it against the existing row on a re-scan
         // rather than the throwaway one we just built.
-        await ApplyLoudnessAsync(existingTrack ?? track, loudness);
+        await ApplyLoudnessAsync(existingTrack ?? track, tags?.Loudness);
     }
 
     private async Task ApplyLoudnessAsync(Models.AlbumTrack track, Loudness? loudness)
@@ -441,63 +321,36 @@ internal sealed class TrackScanService(
         }
     }
 
-    private async Task EnsureAlbumSidecarAsync(
+    // A folder with no album sidecar gets one from what its tracks' tags agree on. The tags read to work that
+    // out are handed back so the per-track scan does not parse each file a second time.
+    private async Task<IReadOnlyDictionary<string, EmbeddedTags>> EnsureAlbumSidecarAsync(
         string directoryPath,
-        string defaultArtist,
+        IReadOnlyList<string> audioFiles,
         List<string> errors,
         CancellationToken ct)
     {
+        Dictionary<string, EmbeddedTags> tagsRead = [];
         if (await sidecarService.ReadAlbumAsync(directoryPath) is not null)
         {
-            return;
+            return tagsRead;
         }
 
-        var albumNames = new List<string>();
-        var artistNames = new List<string>();
-        var years = new List<uint>();
-        var genres = new List<string>();
-        var hasAudioFiles = false;
-
-        foreach (var filePath in Directory.GetFiles(directoryPath))
+        foreach (var filePath in audioFiles)
         {
-            if (!FileTypes.IsSupportedFile(filePath) || FileTypes.IsArtworkFile(filePath))
-            {
-                continue;
-            }
-
-            hasAudioFiles = true;
-
             if (ct.IsCancellationRequested)
             {
-                return;
+                return tagsRead;
             }
 
             try
             {
-                await ReadTagsWithTimeoutAsync(filePath, ct, metadata =>
-                {
-                    var tagAlbum = metadata.Tag.Album;
-                    var tagArtist = metadata.Tag.GetLikelyArtist();
-
-                    if (!string.IsNullOrWhiteSpace(tagAlbum))
-                    {
-                        albumNames.Add(tagAlbum);
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(tagArtist))
-                    {
-                        artistNames.Add(tagArtist);
-                    }
-
-                    if (metadata.Tag.Year > 0)
-                    {
-                        years.Add(metadata.Tag.Year);
-                    }
-
-                    genres.AddRange(metadata.Tag.Genres?.ToList() ?? []);
-                });
+                tagsRead[filePath] = await tagReader.ReadAsync(filePath, ct);
             }
             catch (OperationCanceledException)
+            {
+                return tagsRead;
+            }
+            catch (TimeoutException)
             {
                 errors.Add($"Timed out reading tags from '{filePath}' — skipped for album metadata.");
             }
@@ -507,106 +360,11 @@ internal sealed class TrackScanService(
             }
         }
 
-        if (!hasAudioFiles)
-        {
-            return;
-        }
+        var parentFolderName = Path.GetFileName(Path.GetDirectoryName(directoryPath)) ?? string.Empty;
+        await sidecarService.WriteAlbumAsync(
+            directoryPath,
+            AlbumSidecarBaseline.From(tagsRead.Values, Path.GetFileName(directoryPath), parentFolderName));
 
-        var folderName = Path.GetFileName(directoryPath);
-        var majorityYear = MajorityValue(years);
-        var topGenres = genres
-            .GroupBy(g => g, StringComparer.OrdinalIgnoreCase)
-            .OrderByDescending(g => g.Count())
-            .Select(g => g.Key)
-            .ToList();
-
-        await sidecarService.WriteAlbumAsync(directoryPath, new Models.AlbumSidecar
-        {
-            ReleaseName = Majority(albumNames) ?? folderName,
-            ArtistName = Majority(artistNames) ?? defaultArtist,
-            ReleaseDate = majorityYear > 0 ? majorityYear.ToString() : string.Empty,
-            OriginalReleaseDate = majorityYear > 0 ? majorityYear.ToString() : string.Empty,
-            Genres = topGenres
-        });
-    }
-
-    private static string? Majority(List<string> values)
-    {
-        return values.Count == 0
-            ? null
-            : values.GroupBy(v => v, StringComparer.OrdinalIgnoreCase)
-                .OrderByDescending(g => g.Count())
-                .First().Key;
-    }
-
-    private static uint MajorityValue(List<uint> values)
-    {
-        return values.Count == 0
-            ? 0u
-            : values.GroupBy(v => v)
-                .OrderByDescending(g => g.Count())
-                .First().Key;
-    }
-
-    // Sound Check lives in a format-specific place TagLib doesn't surface on the unified Tag: an iTunes
-    // freeform atom on m4a, and an ID3v2 COMM (occasionally TXXX) frame on mp3. Both are what iTunes
-    // writes. Returns null when the file carries no iTunNORM.
-    private static string? ReadITunNorm(File file)
-    {
-        if (file.GetTag(TagTypes.Apple) is AppleTag apple)
-        {
-            var box = apple.GetDashBox("com.apple.iTunes", "iTunNORM");
-            if (!string.IsNullOrWhiteSpace(box))
-            {
-                return box;
-            }
-        }
-
-        if (file.GetTag(TagTypes.Id3v2) is Tag id3)
-        {
-            foreach (var comment in id3.GetFrames<CommentsFrame>())
-            {
-                if (string.Equals(comment.Description, "iTunNORM", StringComparison.OrdinalIgnoreCase))
-                {
-                    return comment.Text;
-                }
-            }
-
-            var userText = UserTextInformationFrame.Get(id3, "iTunNORM", false);
-            if (userText is not null && userText.Text.Length > 0)
-            {
-                return string.Join(" ", userText.Text);
-            }
-        }
-
-        return null;
-    }
-
-    private static async Task ReadTagsWithTimeoutAsync(string filePath, CancellationToken ct, Action<File> read)
-    {
-        using var taglibCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        taglibCts.CancelAfter(TimeSpan.FromSeconds(10));
-        await Task.Run(() =>
-        {
-            using var metadata = File.Create(new ReadOnlyFileAbstraction(filePath));
-            if (metadata is null)
-            {
-                return;
-            }
-
-            read(metadata);
-        }, taglibCts.Token);
-    }
-
-    private sealed class ReadOnlyFileAbstraction(string path) : File.IFileAbstraction
-    {
-        public string Name => path;
-        public Stream ReadStream => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        public Stream WriteStream => throw new NotSupportedException();
-
-        public void CloseStream(Stream stream)
-        {
-            stream.Close();
-        }
+        return tagsRead;
     }
 }

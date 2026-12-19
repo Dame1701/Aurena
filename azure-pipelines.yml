@@ -44,9 +44,22 @@ jobs:
     displayName: 'Build'
     workingDirectory: '$(sourcesPath)'
 
-  - script: dotnet test $(solution) --configuration $(buildConfiguration) --no-build
+  # A test project here takes seconds, so a test host silent for three minutes is hung. --blame-hang kills it
+  # there and writes a dump plus a Sequence file naming the test that was running, instead of the job going
+  # silent until the timeout above cancels it with nothing to show (as run 1211 did on 2026-12-19).
+  - script: >-
+      dotnet test $(solution) --configuration $(buildConfiguration) --no-build
+      --blame-hang --blame-hang-timeout 3m
+      --results-directory '$(Agent.TempDirectory)/TestResults'
     displayName: 'Run tests'
     workingDirectory: '$(sourcesPath)'
+
+  - task: PublishPipelineArtifact@1
+    displayName: 'Publish hang dumps'
+    condition: failed()
+    inputs:
+      targetPath: '$(Agent.TempDirectory)/TestResults'
+      artifact: 'TestResults-$(System.JobAttempt)'
 
   # Aurena.UI.Tests is deliberately a second step, not part of the solution run above. It is an xunit v3 /
   # Microsoft.Testing.Platform project (its own test host, no Microsoft.NET.Test.Sdk), and a solution-level

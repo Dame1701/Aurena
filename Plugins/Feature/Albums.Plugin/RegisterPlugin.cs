@@ -34,13 +34,13 @@ public class RegisterPlugin : IPluginRegistration, IPluginViewRegistration
     {
         services.AddSettingsPersistence(persistence =>
         {
-            persistence.Register<AlbumSortChangedEvent>("Album.Plugin", (e, s) =>
+            persistence.Register<AlbumSortChangedEvent>(AlbumSortPreferences.Section, (e, s) =>
             {
-                s["SortMode"] = e.SortMode;
-                s["SortDescending"] = e.SortDescending;
+                s[AlbumSortPreferences.ModeKey] = e.SortMode.ToString();
+                s[AlbumSortPreferences.DescendingKey] = e.SortDescending;
             });
 
-            persistence.Register<MediaScanSettingsChangedEvent>("Album.Plugin:AcoustId", (e, s) =>
+            persistence.Register<AcoustIdSettingsChangedEvent>(AcoustIdSettings.SectionName, (e, s) =>
             {
                 // The AcoustID key is a bundled application key (a shared, low-value quota key), not a
                 // per-user secret, so it lives in the JSON section like the confidence threshold rather

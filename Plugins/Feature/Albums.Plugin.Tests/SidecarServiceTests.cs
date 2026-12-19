@@ -83,74 +83,50 @@ public sealed class SidecarServiceTests : IDisposable
         Assert.Null(await _service.ReadAsync(TrackPath()));
     }
 
-    // ── Baseline mapping ─────────────────────────────────────────────────────────
-
     [Fact]
-    public async Task WriteBaseline_DefaultsDiscNumberToOne_WhenTagsHaveNone()
-    {
-        // Arrange
-        var tags = Tags(0);
-
-        // Act
-        await _service.WriteBaselineAsync(TrackPath(), tags);
-        var loaded = await _service.ReadAsync(TrackPath());
-
-        // Assert
-        Assert.Equal(1u, loaded!.DiscNumber);
-    }
-
-    [Fact]
-    public async Task WriteBaseline_KeepsDiscNumber_WhenPositive()
-    {
-        // Arrange
-        var tags = Tags(2);
-
-        // Act
-        await _service.WriteBaselineAsync(TrackPath(), tags);
-        var loaded = await _service.ReadAsync(TrackPath());
-
-        // Assert
-        Assert.Equal(2u, loaded!.DiscNumber);
-    }
-
-    // ── ReadAsRecording ──────────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task ReadAsRecording_NoMbRecordingId_ReturnsNull()
-    {
-        // Arrange — a sidecar without a recording id cannot be a MusicBrainz recording.
-        await _service.WriteAsync(TrackPath(), new TrackSidecar
-        {
-            Title = "X",
-            MbRecordingId = ""
-        });
-
-        // Act / Assert
-        Assert.Null(await _service.ReadAsRecordingAsync(TrackPath()));
-    }
-
-    [Fact]
-    public async Task ReadAsRecording_MapsSidecarFields()
+    public async Task Write_OverExistingSidecar_ReplacesItWithoutTruncatingTheOldContentInPlace()
     {
         // Arrange
         await _service.WriteAsync(TrackPath(), new TrackSidecar
         {
-            MbRecordingId = "rec-9",
-            Title = "Mapped",
-            TrackNumber = 5,
-            Confidence = 0.7,
-            Genres = ["Jazz"]
+            Title = "Before"
         });
+        await using var reader = new FileStream(
+            TrackSidecarPath(), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
         // Act
-        var recording = await _service.ReadAsRecordingAsync(TrackPath());
+        await _service.WriteAsync(TrackPath(), new TrackSidecar
+        {
+            Title = "After"
+        });
 
         // Assert
-        Assert.NotNull(recording);
-        Assert.Equal("rec-9", recording!.MbRecordingId);
-        Assert.Equal("Mapped", recording.Title);
-        Assert.Equal(5, recording.TrackNumber);
-        Assert.Equal(["Jazz"], recording.Genres);
+        var loaded = await _service.ReadAsync(TrackPath());
+        Assert.NotNull(loaded);
+        Assert.Equal("After", loaded.Title);
+        using var oldContent = new StreamReader(reader);
+        Assert.Contains("Before", await oldContent.ReadToEndAsync());
+    }
+
+    [Fact]
+    public async Task Write_LeavesNoTemporaryFileBehind()
+    {
+        // Act
+        await _service.WriteAsync(TrackPath(), new TrackSidecar
+        {
+            Title = "Song"
+        });
+        await _service.WriteAlbumAsync(_tempDir, new AlbumSidecar
+        {
+            ReleaseName = "Album"
+        });
+
+        // Assert
+        var stored = Directory.GetFiles(Path.Combine(_tempDir, FileTypes.MetadataStoreName))
+            .Select(Path.GetFileName)
+            .Order()
+            .ToList();
+        Assert.Equal(["01.flac.json", "album.json"], stored);
     }
 
     // ── Album sidecar ────────────────────────────────────────────────────────────
@@ -182,20 +158,6 @@ public sealed class SidecarServiceTests : IDisposable
     [Fact]
     public async Task ReadAlbum_MissingFile_ReturnsNull()
         => Assert.Null(await _service.ReadAlbumAsync(_tempDir));
-
-    [Fact]
-    public async Task WriteAlbumBaseline_StringifiesYear_AndIsEmptyWhenZero()
-    {
-        // Act — a real year is rendered as a string; a zero year leaves the date empty.
-        await _service.WriteAlbumBaselineAsync(_tempDir, Tags(year: 1994));
-        var withYear = await _service.ReadAlbumAsync(_tempDir);
-        await _service.WriteAlbumBaselineAsync(_tempDir, Tags(year: 0));
-        var withoutYear = await _service.ReadAlbumAsync(_tempDir);
-
-        // Assert
-        Assert.Equal("1994", withYear!.ReleaseDate);
-        Assert.Equal(string.Empty, withoutYear!.ReleaseDate);
-    }
 
     [Fact]
     public async Task WriteAlbumFromCandidate_MapsCandidateAndGenres()
@@ -265,11 +227,6 @@ public sealed class SidecarServiceTests : IDisposable
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────────
-
-    private static TrackTags Tags(uint disc = 1, uint year = 2000)
-        => new("Title", "Artist", "Album", year, 1, disc, "mb-rec", [
-            "Genre"
-        ]);
 
     private static TrackSidecar Sidecar(params string[] genres)
         => new()

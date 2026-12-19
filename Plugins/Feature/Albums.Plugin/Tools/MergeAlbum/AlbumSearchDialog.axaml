@@ -9,7 +9,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
-    xmlns:shared="using:Albums.Plugin.Shared"
+    xmlns:shared="using:Albums.Plugin.Tools.MergeAlbum"
     xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <common:WindowDialog.Resources>

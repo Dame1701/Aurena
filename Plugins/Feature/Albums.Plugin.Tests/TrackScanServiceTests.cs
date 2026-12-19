@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Metadata;
 using Albums.Plugin.Events;
 using Albums.Plugin.Tracks;
 using Aurena.Core;
@@ -17,10 +18,11 @@ using NSubstitute;
 using AlbumContext = Albums.Plugin.Data.Repository.AlbumContext;
 using AlbumRepository = Albums.Plugin.Data.Repository.AlbumRepository;
 using AlbumEntity = Albums.Plugin.Data.Models.Album;
-using AlbumSidecar = Albums.Plugin.Data.Models.AlbumSidecar;
+using AlbumSidecar = Albums.Plugin.Metadata.AlbumSidecar;
 using ISidecarService = Albums.Plugin.Metadata.ISidecarService;
+using TagLibTagReader = Albums.Plugin.Metadata.TagLibTagReader;
 using ScanProgressReporter = Albums.Plugin.MediaScan.ScanProgressReporter;
-using TrackSidecar = Albums.Plugin.Data.Models.TrackSidecar;
+using TrackSidecar = Albums.Plugin.Metadata.TrackSidecar;
 using TrackScanService = Albums.Plugin.MediaScan.TrackScanService;
 
 namespace Albums.Plugin.Tests;
@@ -84,8 +86,11 @@ public sealed class TrackScanServiceTests : IDisposable
         }
     }
 
-    private TrackScanService NewService()
-        => new(_sidecars, _loudness, _bus, NullLogger<TrackScanService>.Instance);
+    private TrackScanService NewService(TimeSpan? tagReadTimeout = null)
+        => new(
+            _sidecars,
+            new TagLibTagReader { ReadTimeout = tagReadTimeout ?? TimeSpan.FromSeconds(10) },
+            _loudness, _bus, NullLogger<TrackScanService>.Instance);
 
     private string TrackPath(string relativeDir, string fileName)
     {
@@ -94,17 +99,24 @@ public sealed class TrackScanServiceTests : IDisposable
         return Path.Combine(dir, fileName);
     }
 
-    private async Task ScanAsync()
+    private Task ScanAsync() => ScanAsync(CancellationToken.None);
+
+    private async Task ScanAsync(
+        CancellationToken ct, Action? onFileProcessed = null, TimeSpan? tagReadTimeout = null)
     {
         // One context shared by the repository (stages) and the unit of work (commits), mirroring how
         // a single DI scope wires them in production.
         await using var context = new AlbumContext(_options);
         var repo = new AlbumRepository(context);
         var reporter = new ScanProgressReporter(
-            () => _filesProcessed++,
+            () =>
+            {
+                _filesProcessed++;
+                onFileProcessed?.Invoke();
+            },
             (_, track, status) => _found.Add((track.Name, status)));
-        await NewService().ScanDirectoryAsync(
-            repo, new TestUnitOfWork(context), _pool, _root, _newAlbums, _errors, reporter);
+        await NewService(tagReadTimeout).ScanDirectoryAsync(
+            repo, new TestUnitOfWork(context), _pool, _root, _newAlbums, _errors, reporter, ct);
     }
 
     private async Task<List<AlbumEntity>> AlbumsInDbAsync()
@@ -351,6 +363,31 @@ public sealed class TrackScanServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Rescan_AlbumSidecarWithoutADate_KeepsTheAlbumYear()
+    {
+        // Arrange — the first scan stores the year from the album sidecar.
+        var albumDirectory = Path.Combine(_root, "Tagged", "Folder");
+        _albumSidecars[albumDirectory] = new AlbumSidecar
+        {
+            ReleaseName = "Sidecar Name",
+            ReleaseDate = "1990"
+        };
+        WavFixture.Write(TrackPath("Tagged/Folder", "01.wav"), "Track One", "Tag Album", "Tag Artist", 1);
+        await ScanAsync();
+
+        // Act — the sidecar loses its date (hand-edited, or rebuilt from untagged files), then a rescan.
+        _albumSidecars[albumDirectory] = new AlbumSidecar
+        {
+            ReleaseName = "Sidecar Name"
+        };
+        await ScanAsync();
+
+        // Assert
+        var album = Assert.Single(await AlbumsInDbAsync());
+        Assert.Equal(1990u, album.Year);
+    }
+
+    [Fact]
     public async Task Rescan_ChangedTag_RepublishesAlbumUpdated()
     {
         // Arrange — first scan establishes the album.
@@ -482,6 +519,51 @@ public sealed class TrackScanServiceTests : IDisposable
         // Assert — still just the one write from the first pass; the re-scan is silent.
         await _loudness.Received(1).SetLoudnessAsync(
             Arg.Any<SourceId>(), Arg.Any<TrackId>(), Arg.Any<Loudness>());
+    }
+
+    [Fact]
+    public async Task Scan_CancelledWhileReadingTags_StopsWithoutReportingATimeout()
+    {
+        // Arrange — the user cancels as the first file starts; that is not a slow file.
+        WavFixture.Write(TrackPath("Artist/Album", "01.wav"), "One", "An Album", "An Artist", 1);
+        WavFixture.Write(TrackPath("Artist/Album", "02.wav"), "Two", "An Album", "An Artist", 2);
+        using var cancellation = new CancellationTokenSource();
+
+        // Act
+        await ScanAsync(cancellation.Token, onFileProcessed: cancellation.Cancel);
+
+        // Assert
+        Assert.Empty(_errors);
+        Assert.Empty(_found);
+    }
+
+    [Fact]
+    public async Task Scan_TagReadThatNeverReturns_IsAbandonedAfterTheTimeoutAndReported()
+    {
+        // Arrange — a FIFO with no writer blocks TagLib in open(), standing in for a stalled network mount.
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var stalled = TrackPath("Artist/Album", "01.wav");
+        using (var mkfifo = System.Diagnostics.Process.Start("mkfifo", stalled))
+        {
+            await mkfifo.WaitForExitAsync();
+        }
+
+        // Act
+        var scan = ScanAsync(CancellationToken.None, tagReadTimeout: TimeSpan.FromMilliseconds(200));
+        var finished = await Task.WhenAny(scan, Task.Delay(TimeSpan.FromSeconds(10))) == scan;
+
+        // Assert
+        await using (new FileStream(stalled, FileMode.Open, FileAccess.Write))
+        {
+            Assert.True(finished, "the scan is still waiting on a read that never returns");
+        }
+
+        await scan;
+        Assert.Contains(_errors, error => error.Contains("Timed out reading tags") && error.Contains("01.wav"));
     }
 
     // Commits the same context the repository stages onto, standing in for the DI-provided

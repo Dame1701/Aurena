@@ -3,7 +3,6 @@
 // ---------------------------------------------------------
 // -
 using System.Windows.Input;
-using Albums.Plugin.Data.Models;
 using Albums.Plugin.Tracks;
 using Aurena.UI;
 using Aurena.UI.Icons;

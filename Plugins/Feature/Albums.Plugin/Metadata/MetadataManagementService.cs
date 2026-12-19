@@ -9,15 +9,18 @@ namespace Albums.Plugin.Metadata;
 
 internal interface IMetadataManagementService
 {
-    bool IsFpcalcAvailable { get; }
     void ClearSessionCache();
     IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId);
     Task<string> GetFirstReleaseDateAsync(string releaseGroupId, string releaseId, CancellationToken ct = default);
 
-    Task<IdentificationResult> IdentifyByFingerprintAsync(string filePath, TrackTags tags, string acoustIdApiKey,
-        CancellationToken ct = default);
+    // The recording whose AcoustID fingerprint matches the file, scored against what its tags say.
+    // minimumConfidence is the bar at which the search stops looking for a better candidate.
+    Task<IdentificationResult> IdentifyByFingerprintAsync(string filePath, EmbeddedTags tags, string acoustIdApiKey,
+        double minimumConfidence, CancellationToken ct = default);
 
-    Task<MusicBrainzRecording?> IdentifyByTagsAsync(TrackTags tags, CancellationToken ct = default);
+    // The releases MusicBrainz lists for a recording with this title and artist; empty when there are none.
+    // A guess from the tags alone: it names no recording and carries no confidence.
+    Task<IReadOnlyList<ReleaseCandidate>> SearchReleasesByTagsAsync(EmbeddedTags tags, CancellationToken ct = default);
 }
 
 internal class MetadataManagementService(
@@ -30,9 +33,7 @@ internal class MetadataManagementService(
     private const int MaxCandidates = 3;
 
     private readonly ConcurrentDictionary<string, MusicBrainzRecording?> _recordingCache = new();
-    private readonly ConcurrentDictionary<string, MbReleaseGroupInfoDto> _releaseGroupCache = new();
-
-    public bool IsFpcalcAvailable => fpcalcService.IsAvailable;
+    private readonly ConcurrentDictionary<string, ReleaseGroupInfo> _releaseGroupCache = new();
 
     public void ClearSessionCache()
     {
@@ -77,14 +78,22 @@ internal class MetadataManagementService(
     }
 
     public async Task<IdentificationResult> IdentifyByFingerprintAsync(
-        string filePath, TrackTags tags, string acoustIdApiKey, CancellationToken ct = default)
+        string filePath, EmbeddedTags tags, string acoustIdApiKey, double minimumConfidence,
+        CancellationToken ct = default)
     {
-        var fpResult = await fpcalcService.GetFingerprintAsync(filePath, ct);
+        FpcalcResult? fpResult;
+        try
+        {
+            fpResult = await fpcalcService.GetFingerprintAsync(filePath, ct);
+        }
+        catch (FpcalcNotInstalledException)
+        {
+            return new IdentificationResult(null, IdentificationStatus.FpcalcUnavailable);
+        }
+
         if (fpResult is null)
         {
-            return fpcalcService.IsAvailable
-                ? new IdentificationResult(null, IdentificationStatus.FingerprintFailed)
-                : new IdentificationResult(null, IdentificationStatus.FpcalcUnavailable);
+            return new IdentificationResult(null, IdentificationStatus.FingerprintFailed);
         }
 
         var candidates = await acoustIdClient.LookupAsync(acoustIdApiKey, fpResult.Fingerprint, fpResult.Duration, ct);
@@ -108,8 +117,8 @@ internal class MetadataManagementService(
             }
 
             recordings.Add(recording);
-            var best = recordings.OrderByDescending(r => CombinedScore(r, tags)).First();
-            if (AdjustedConfidence(best, tags) >= tags.MinimumConfidence)
+            var best = recordings.OrderByDescending(r => MatchScorer.CombinedScore(r, tags)).First();
+            if (MatchScorer.AdjustedConfidence(best, tags) >= minimumConfidence)
             {
                 break;
             }
@@ -120,9 +129,9 @@ internal class MetadataManagementService(
             return new IdentificationResult(null, IdentificationStatus.NoMatch);
         }
 
-        var primary = recordings.OrderByDescending(r => CombinedScore(r, tags)).First();
+        var primary = recordings.OrderByDescending(r => MatchScorer.CombinedScore(r, tags)).First();
         var mergedCandidates = recordings
-            .Where(r => TokenOverlap(r.Title, primary.Title) >= 0.5)
+            .Where(r => MatchScorer.TokenOverlap(r.Title, primary.Title) >= 0.5)
             .SelectMany(r => r.ReleaseCandidates)
             .GroupBy(rc => rc.MbReleaseId)
             .Select(g => g.First())
@@ -130,7 +139,7 @@ internal class MetadataManagementService(
 
         var result = primary with
         {
-            Confidence = AdjustedConfidence(primary, tags),
+            Confidence = MatchScorer.AdjustedConfidence(primary, tags),
             ReleaseCandidates = mergedCandidates.Count > primary.ReleaseCandidates.Count
                 ? mergedCandidates
                 : primary.ReleaseCandidates
@@ -140,27 +149,11 @@ internal class MetadataManagementService(
         return new IdentificationResult(result, IdentificationStatus.Matched);
     }
 
-    public async Task<MusicBrainzRecording?> IdentifyByTagsAsync(TrackTags tags, CancellationToken ct = default)
-    {
-        var releases = await musicBrainzClient.SearchRecordingsAsync(tags.Title, tags.Artist, ct);
-        if (releases.Count == 0)
-        {
-            return null;
-        }
+    public Task<IReadOnlyList<ReleaseCandidate>> SearchReleasesByTagsAsync(
+        EmbeddedTags tags, CancellationToken ct = default)
+        => musicBrainzClient.SearchRecordingsAsync(tags.Title, tags.Artist, ct);
 
-        return new MusicBrainzRecording(
-            string.Empty,
-            tags.Title,
-            tags.Artist,
-            string.Empty,
-            tags.Year,
-            (int)tags.TrackNumber,
-            1.0,
-            releases,
-            []);
-    }
-
-    private async Task<MbReleaseGroupInfoDto?> GetReleaseGroupInfoAsync(
+    private async Task<ReleaseGroupInfo?> GetReleaseGroupInfoAsync(
         string releaseGroupId, CancellationToken ct)
     {
         if (_releaseGroupCache.TryGetValue(releaseGroupId, out var cached))
@@ -190,9 +183,19 @@ internal class MetadataManagementService(
                 };
         }
 
-        var recording = await musicBrainzClient.GetRecordingAsync(mbRecordingId, score, ct);
-        _recordingCache[mbRecordingId] = recording;
-        return recording;
+        try
+        {
+            var recording = await musicBrainzClient.GetRecordingAsync(mbRecordingId, score, ct);
+            _recordingCache[mbRecordingId] = recording;
+            return recording;
+        }
+        catch (MusicBrainzUnavailableException ex)
+        {
+            // Only a definitive answer (found, or MusicBrainz has no such recording) is cached: a transient
+            // failure must stay retryable rather than becoming "no match" for the rest of the session.
+            logger.LogWarning(ex, "Skipping recording '{Id}': MusicBrainz is unavailable", mbRecordingId);
+            return null;
+        }
     }
 
     private async Task<MusicBrainzRecording> SupplementReleaseCandidatesAsync(
@@ -216,90 +219,4 @@ internal class MetadataManagementService(
             }
             : recording;
     }
-
-    private static double CombinedScore(MusicBrainzRecording recording, TrackTags tags)
-    {
-        var hasTitle = !string.IsNullOrWhiteSpace(tags.Title);
-        var hasArtist = !string.IsNullOrWhiteSpace(tags.Artist);
-
-        if (!hasTitle && !hasArtist)
-        {
-            return recording.Confidence;
-        }
-
-        var titleSim = hasTitle ? TokenOverlap(tags.Title, recording.Title) : 0.5;
-        var artistSim = hasArtist ? TokenOverlap(tags.Artist, recording.Artist) : 0.5;
-        return recording.Confidence * 0.6 + (titleSim + artistSim) / 2.0 * 0.4;
-    }
-
-    private static double AdjustedConfidence(MusicBrainzRecording recording, TrackTags tags)
-    {
-        var hasTitle = !string.IsNullOrWhiteSpace(tags.Title);
-        var hasArtist = !string.IsNullOrWhiteSpace(tags.Artist);
-
-        if (!hasTitle && !hasArtist)
-        {
-            return recording.Confidence;
-        }
-
-        var titleSim = hasTitle ? TokenOverlap(tags.Title, recording.Title) : 1.0;
-        var artistSim = hasArtist ? TokenOverlap(tags.Artist, recording.Artist) : 1.0;
-        return recording.Confidence * (0.5 + (titleSim + artistSim) / 2.0 * 0.5);
-    }
-
-    private static double TokenOverlap(string a, string b)
-    {
-        var sep = new[]
-        {
-            ' ',
-            '-',
-            '_',
-            '.',
-            ',',
-            '\'',
-            '(',
-            ')'
-        };
-        var aWords = a.ToLowerInvariant().Split(sep, StringSplitOptions.RemoveEmptyEntries).ToHashSet();
-        var bWords = b.ToLowerInvariant().Split(sep, StringSplitOptions.RemoveEmptyEntries);
-
-        if (aWords.Count == 0)
-        {
-            return 0;
-        }
-
-        return (double)bWords.Count(aWords.Contains) / Math.Max(aWords.Count, bWords.Length);
-    }
-}
-
-internal record TrackTags(
-    string Title,
-    string Artist,
-    string Album,
-    uint Year,
-    uint TrackNumber,
-    uint DiscNumber,
-    string MbRecordingId,
-    IReadOnlyList<string> Genres,
-    double MinimumConfidence = 0.8)
-{
-    public static readonly TrackTags Empty = new(
-        string.Empty,
-        string.Empty,
-        string.Empty,
-        0,
-        0,
-        0,
-        string.Empty,
-        []);
-}
-
-internal record IdentificationResult(MusicBrainzRecording? Recording, IdentificationStatus Status);
-
-internal enum IdentificationStatus
-{
-    Matched,
-    NoMatch,
-    FingerprintFailed,
-    FpcalcUnavailable
 }

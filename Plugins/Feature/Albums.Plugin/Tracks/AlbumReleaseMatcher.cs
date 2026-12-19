@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Albums.Plugin.Data.Models;
 using Albums.Plugin.Metadata;
 
 namespace Albums.Plugin.Tracks;
@@ -11,8 +10,6 @@ internal interface IAlbumReleaseMatcher
 {
     IReadOnlyList<ReleaseCandidate> FindCandidateReleases(
         IReadOnlyList<MusicBrainzRecording> recordings, int totalTracks);
-
-    ReleaseCandidate? FindAssignedRelease(MusicBrainzRecording recording, ReleaseCandidate winner);
 
     string ResolveYear(
         string fetchedFirstReleaseDate, ReleaseCandidate winner,
@@ -28,25 +25,14 @@ internal sealed class AlbumReleaseMatcher : IAlbumReleaseMatcher
     public IReadOnlyList<ReleaseCandidate> FindCandidateReleases(
         IReadOnlyList<MusicBrainzRecording> recordings, int totalTracks)
     {
-        var coverage = new Dictionary<string, (int TrackCount, ReleaseCandidate Candidate)>();
-        foreach (var recording in recordings)
-        {
-            var seen = new HashSet<string>();
-            foreach (var candidate in recording.ReleaseCandidates)
-            {
-                if (!seen.Add(candidate.MbReleaseId))
-                {
-                    continue;
-                }
-
-                coverage[candidate.MbReleaseId] = coverage.TryGetValue(candidate.MbReleaseId, out var existing)
-                    ? (existing.TrackCount + 1, existing.Candidate)
-                    : (1, candidate);
-            }
-        }
+        // How many of the scanned recordings each release appears under, counting a release once per recording.
+        var coverage = recordings
+            .SelectMany(r => r.ReleaseCandidates.DistinctBy(c => c.MbReleaseId))
+            .GroupBy(c => c.MbReleaseId)
+            .Select(g => (TrackCount: g.Count(), Candidate: g.First()));
 
         var threshold = (int)Math.Ceiling(totalTracks * CoverageThreshold);
-        return coverage.Values
+        return coverage
             .Where(v => v.TrackCount >= threshold)
             .OrderByDescending(v => v.TrackCount)
             .ThenByDescending(v => v.Candidate.TotalTracks == totalTracks ? 1 : 0)
@@ -57,11 +43,6 @@ internal sealed class AlbumReleaseMatcher : IAlbumReleaseMatcher
                 return (c.ReleaseName, c.ArtistName, year);
             })
             .ToList();
-    }
-
-    public ReleaseCandidate? FindAssignedRelease(MusicBrainzRecording recording, ReleaseCandidate winner)
-    {
-        return recording.ReleaseCandidates.FirstOrDefault(c => c.MbReleaseId == winner.MbReleaseId);
     }
 
     public string ResolveYear(
@@ -86,9 +67,5 @@ internal sealed class AlbumReleaseMatcher : IAlbumReleaseMatcher
 
     public IReadOnlyList<string> ResolveGenres(
         MusicBrainzRecording recording, IReadOnlyList<string> releaseGroupGenres)
-        => recording.Genres.Count > 0
-            ? recording.Genres
-            : releaseGroupGenres.Count > 0
-                ? releaseGroupGenres
-                : [];
+        => recording.Genres.Count > 0 ? recording.Genres : releaseGroupGenres;
 }

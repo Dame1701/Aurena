@@ -4,7 +4,6 @@
 // -
 using Aurena.UI.Common;
 using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 
@@ -19,7 +18,7 @@ internal partial class MergeAlbumDialog : WindowDialog
 
     public static async Task<string?> ShowAsync(
         MergeAlbumViewModel vm,
-        Func<MergeAlbumViewModel, IProgress<MergeProgressReport>, Task<string>> runMerge,
+        Func<MergeRequest, IProgress<MergeProgressReport>, Task<string>> runMerge,
         ILogger logger)
     {
         var dialog = new MergeAlbumDialog
@@ -28,10 +27,16 @@ internal partial class MergeAlbumDialog : WindowDialog
         };
         string? result = null;
         Exception? failure = null;
+        var mergeFinished = false;
+
+        // The copy keeps running if the window goes away, and the result would be lost with it: the merged
+        // folder would never be announced. Closing waits for the worker, which closes the dialog itself.
+        dialog.Closing += (_, e) => e.Cancel = vm.IsMerging && !mergeFinished;
 
         vm.ConfirmCommand.Subscribe(unit =>
         {
             vm.StartMerge();
+            var request = vm.ToRequest();
             _ = Task.Run(async () =>
             {
                 var progress = new Progress<MergeProgressReport>(p =>
@@ -39,7 +44,7 @@ internal partial class MergeAlbumDialog : WindowDialog
 
                 try
                 {
-                    result = await runMerge(vm, progress);
+                    result = await runMerge(request, progress);
                 }
                 catch (Exception ex)
                 {
@@ -49,29 +54,20 @@ internal partial class MergeAlbumDialog : WindowDialog
                     logger.LogError(ex, "Album merge failed");
                 }
 
-                Dispatcher.UIThread.Post(() => dialog.Close());
+                Dispatcher.UIThread.Post(() =>
+                {
+                    mergeFinished = true;
+                    dialog.Close();
+                });
             });
         });
 
         vm.CancelCommand.Subscribe(_ => dialog.Close());
 
-        var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)
-            ?.MainWindow;
-
-        if (owner is not null)
-        {
-            await dialog.ShowDialog(owner);
-        }
-        else
-        {
-            var tcs = new TaskCompletionSource();
-            dialog.Closed += (_, _) => tcs.TrySetResult();
-            dialog.Show();
-            await tcs.Task;
-        }
+        await dialog.ShowModalAsync();
 
         var resolution = MergeResolution.Resolve(result, failure);
-        if (resolution.ShouldShowError && owner is not null)
+        if (resolution.ShouldShowError && MainWindow is { } owner)
         {
             await MessageDialog.ShowAsync(owner, resolution.ErrorTitle!, resolution.ErrorMessage!,
                 DialogSeverity.Error);

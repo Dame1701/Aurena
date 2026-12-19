@@ -13,7 +13,7 @@ using Models = Albums.Plugin.Data.Models;
 
 namespace Albums.Plugin.Tracks;
 
-internal class AlbumTrackStore : ITrackStore
+internal sealed class AlbumTrackStore : ITrackStore
 {
     // Bound on hydrated (track-bearing) albums kept resident. Generous vs. the handful of albums in
     // active use across desktop/web/jukebox, small enough that the track graphs never dominate.
@@ -25,6 +25,10 @@ internal class AlbumTrackStore : ITrackStore
     // On-demand hydrated albums (with tracks), LRU-bounded. Shared hydration cache for every
     // consumer that needs tracks: album open, web/remote, jukebox, Subsonic.
     private readonly Dictionary<Guid, HydratedAlbum> _hydrated = new();
+
+    // Bumped each time an album's hydrated copy is invalidated by an event. A hydration that began before the
+    // bump read the album before that change, so it must not be cached.
+    private readonly Dictionary<Guid, int> _generations = new();
 
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IServiceScopeFactory _scopeFactory;
@@ -39,7 +43,7 @@ internal class AlbumTrackStore : ITrackStore
         _mediaPoolService = mediaPoolService;
         _scopeFactory = scopeFactory;
 
-        messageBus.Subscribe<AlbumsAddedEvent>(e =>
+        messageBus.Subscribe<AlbumGridBatchLoadedEvent>(e =>
         {
             lock (_sync)
             {
@@ -65,6 +69,7 @@ internal class AlbumTrackStore : ITrackStore
     public async Task<TrackCollection?> GetHydratedItemAsync(Guid id)
     {
         AlbumId albumId;
+        int generation;
         lock (_sync)
         {
             if (_hydrated.TryGetValue(id, out var cached))
@@ -80,13 +85,14 @@ internal class AlbumTrackStore : ITrackStore
             }
 
             albumId = summary.Id;
+            generation = _generations.GetValueOrDefault(id);
         }
 
         // Hydrate outside the lock — the DB read must not block other store access.
         Models.Album? full;
         using (var scope = _scopeFactory.CreateScope())
         {
-            var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            var repository = scope.ServiceProvider.GetRequiredService<IAlbumReader>();
             full = await repository.GetAlbumByIdReadOnlyAsync(albumId);
         }
 
@@ -106,7 +112,13 @@ internal class AlbumTrackStore : ITrackStore
                 return raceWinner.Album;
             }
 
-            Insert(id, full);
+            // An update that landed while the album was being read makes this copy stale: hand it to the caller
+            // that asked, but leave the cache empty so the next caller reads the album afresh.
+            if (_generations.GetValueOrDefault(id) == generation)
+            {
+                Insert(id, full);
+            }
+
             return full;
         }
     }
@@ -120,7 +132,7 @@ internal class AlbumTrackStore : ITrackStore
     {
         lock (_sync)
         {
-            EvictHydrated(collectionId);
+            Discard(collectionId);
         }
     }
 
@@ -130,7 +142,7 @@ internal class AlbumTrackStore : ITrackStore
         {
             _albums[album.CollectionId] = album;
             // Drop any stale hydrated copy so the next hydration reflects the update.
-            EvictHydrated(album.CollectionId);
+            Discard(album.CollectionId);
         }
     }
 
@@ -139,7 +151,7 @@ internal class AlbumTrackStore : ITrackStore
         lock (_sync)
         {
             _albums.Remove(id);
-            EvictHydrated(id);
+            Discard(id);
         }
     }
 
@@ -163,6 +175,13 @@ internal class AlbumTrackStore : ITrackStore
 
             EvictHydrated(oldest);
         }
+    }
+
+    // Caller holds _sync. Drops the hydrated copy and marks any hydration still in flight as stale.
+    private void Discard(Guid id)
+    {
+        _generations[id] = _generations.GetValueOrDefault(id) + 1;
+        EvictHydrated(id);
     }
 
     // Caller holds _sync.

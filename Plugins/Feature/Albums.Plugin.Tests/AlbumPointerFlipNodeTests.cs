@@ -21,8 +21,8 @@ namespace Albums.Plugin.Tests;
 public sealed class AlbumPointerFlipNodeTests
 {
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
-    private readonly IAlbumRepository _repository = Substitute.For<IAlbumRepository>();
-    private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
+    private readonly IAlbumStoreDouble _repository = Substitute.For<IAlbumStoreDouble>();
+    private readonly IAlbumEditStore _trackId = Substitute.For<IAlbumEditStore>();
 
     private AlbumPointerFlipNode CreateBoundNode(AlbumId albumId, string targetDirRelative)
     {
@@ -101,6 +101,33 @@ public sealed class AlbumPointerFlipNodeTests
 
         // Act
         var outcome = await CreateBoundNode(AlbumId.Generate(), "New Artist/Album")
+            .StartAsync(Substitute.For<IWorkflowNodeContext>(), CancellationToken.None);
+
+        // Assert
+        Assert.Equal(WorkflowOutcome.Faulted, outcome);
+    }
+
+    [Fact]
+    public Task StartAsync_CommitFailed_Faults() => AssertFaultsWhenCommitReturns(AlbumUpdateOutcome.Failed);
+
+    [Fact]
+    public Task StartAsync_AlbumVanishedDuringCommit_Faults() => AssertFaultsWhenCommitReturns(AlbumUpdateOutcome.NotFound);
+
+    // A commit that threw, or an album that vanished mid-flight, is not a retryable version race. The outcome
+    // enum is internal, so a helper keeps it out of the public test signatures.
+    private async Task AssertFaultsWhenCommitReturns(AlbumUpdateOutcome saveOutcome)
+    {
+        // Arrange
+        var album = SetUpAlbum();
+        _trackId.SaveAlbumEditAsync(
+                Arg.Any<AlbumId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<uint>(),
+                Arg.Any<IReadOnlyList<string>>(), Arg.Any<IReadOnlyList<TrackDetailUpdate>>(),
+                Arg.Any<IReadOnlyDictionary<TrackId, string>?>(), Arg.Any<Guid>(), Arg.Any<string?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(saveOutcome);
+
+        // Act
+        var outcome = await CreateBoundNode(album.Id, "New Artist/Album")
             .StartAsync(Substitute.For<IWorkflowNodeContext>(), CancellationToken.None);
 
         // Assert

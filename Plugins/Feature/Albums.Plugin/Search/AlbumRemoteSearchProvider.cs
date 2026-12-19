@@ -2,86 +2,45 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Albums.Plugin.Data.Repository;
+using Albums.Plugin.Albums;
 using Aurena.Core.Remote;
 using Aurena.Core.Remote.Dtos;
-using Aurena.Core.TypedIds;
-using Microsoft.Extensions.DependencyInjection;
-using Models = Albums.Plugin.Data.Models;
 
 namespace Albums.Plugin.Search;
 
-internal sealed class AlbumRemoteSearchProvider(ISearchService searchService, IServiceScopeFactory scopeFactory)
+// The assistant's and remote API's view of the album library. It reads the same resident snapshots as the
+// in-app and global search (AlbumLibraryQueryService), so a query costs one batched track lookup rather than
+// a database load per hit.
+internal sealed class AlbumRemoteSearchProvider(AlbumLibraryQueryService queryService)
     : IRemoteSearchProvider, IJukeboxTrackSource
 {
+    // Albums and tracks are each capped, so a one-letter query cannot return the whole library.
+    private const int MaxResultsPerKind = 20;
 
     public IReadOnlyCollection<string> JukeboxTrackTypes => ["track"];
-    public string ProviderName => "Albums";
+    public string ProviderName => AlbumsTab.Name;
 
     public async Task<IEnumerable<RemoteSearchResult>> SearchAsync(string query, CancellationToken ct = default)
     {
-        var albumIds = searchService.SearchAlbums(query);
-        var trackResults = searchService.SearchTracks(query);
+        ct.ThrowIfCancellationRequested();
+        var hits = await queryService.SearchForResultsAsync(query);
+        ct.ThrowIfCancellationRequested();
 
-        var results = new List<RemoteSearchResult>();
+        var albums = hits.Albums.Take(MaxResultsPerKind).Select(album => new RemoteSearchResult(
+            album.CollectionId.ToString(),
+            "album",
+            album.Name,
+            album.Artist,
+            null));
 
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var tracks = hits.Tracks.Take(MaxResultsPerKind).Select(hit => new RemoteSearchResult(
+            hit.Track.Id.ToString(),
+            "track",
+            hit.Track.Name,
+            hit.Album.Artist,
+            hit.Album.Name,
+            hit.Album.CollectionId.ToString()));
 
-        foreach (var albumId in albumIds)
-        {
-            var album = await repo.GetAlbumByIdAsync(albumId);
-            if (album is null)
-            {
-                continue;
-            }
-
-            results.Add(new RemoteSearchResult(
-                album.CollectionId.ToString(),
-                "album",
-                album.Name,
-                album.Artist,
-                null));
-        }
-
-        var distinctAlbumIds = trackResults.Select(r => r.CollectionId).Distinct().ToList();
-        var albumCache = new Dictionary<AlbumId, Models.Album>();
-        foreach (var albumId in distinctAlbumIds)
-        {
-            if (albumCache.ContainsKey(albumId))
-            {
-                continue;
-            }
-
-            var album = await repo.GetAlbumByIdAsync(albumId);
-            if (album is not null)
-            {
-                albumCache[albumId] = album;
-            }
-        }
-
-        foreach (var (trackId, albumId) in trackResults)
-        {
-            if (!albumCache.TryGetValue(albumId, out var album))
-            {
-                continue;
-            }
-
-            var track = album.OrderedTracks.FirstOrDefault(t => t.Id == trackId);
-            if (track is null)
-            {
-                continue;
-            }
-
-            results.Add(new RemoteSearchResult(
-                trackId.ToString(),
-                "track",
-                track.Name,
-                album.Artist,
-                album.Name,
-                album.CollectionId.ToString()));
-        }
-
-        return results;
+        return [.. albums, .. tracks];
     }
 }

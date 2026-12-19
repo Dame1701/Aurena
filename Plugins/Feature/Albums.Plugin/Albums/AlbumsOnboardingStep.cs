@@ -14,5 +14,5 @@ internal sealed class AlbumsOnboardingStep : IOnboardingStep
     public int Order => 10;
     public string Title => "Your albums live here";
     public string Body => "Once your music finishes scanning, your albums appear on this tab.";
-    public string AnchorKey => "Albums";
+    public string AnchorKey => AlbumsTab.Name;
 }

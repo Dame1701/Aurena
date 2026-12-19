@@ -51,7 +51,7 @@ internal sealed class OpenTrackSourceAction(
             AlbumId albumId;
             using (var scope = scopeFactory.CreateScope())
             {
-                var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+                var repository = scope.ServiceProvider.GetRequiredService<IAlbumReader>();
                 var tracks = await repository.GetTracksByIdsAsync([trackId]);
                 if (tracks.FirstOrDefault() is not { } track)
                 {

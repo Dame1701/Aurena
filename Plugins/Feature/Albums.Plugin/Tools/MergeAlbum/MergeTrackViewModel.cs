@@ -60,6 +60,18 @@ internal sealed class MergeTrackViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
+    public MergeTrackPlan ToPlan()
+        => new(
+            OriginalFilePath,
+            IsFromSource ? Path.GetFileName(OriginalFilePath) : FileName,
+            ToNumber(TrackNumber, 0),
+            ToNumber(DiscNumber, 1),
+            TrackName);
+
+    // NumericUpDown can hold a negative or fractional value; the sidecar field is unsigned.
+    private static uint ToNumber(decimal? value, uint whenBlank)
+        => value is null ? whenBlank : (uint)Math.Clamp(value.Value, 0m, uint.MaxValue);
+
     public bool HasInvalidFileName =>
         !IsFromSource &&
         (string.IsNullOrWhiteSpace(FileName) ||

@@ -3,12 +3,13 @@
 // ---------------------------------------------------------
 // -
 using Gst.PbUtils;
+using Microsoft.Extensions.Logging;
 using GstConstants = Gst.Constants;
 using SystemUri = System.Uri;
 
 namespace Albums.Plugin.Tracks;
 
-// Reads what a file actually is — container, codec, bitrate, channels, rate and bit depth — by letting
+// The GStreamer adapter behind IAudioFileProbe. Reads what a file actually is — container, codec, bitrate, channels, rate and bit depth — by letting
 // GStreamer's Discoverer open it, for the track info dialog, which asks about one file at a time because
 // someone opened a dialog about it.
 //
@@ -18,9 +19,9 @@ namespace Albums.Plugin.Tracks;
 //
 // Synchronous and potentially slow — it opens and prerolls the file, and a network source can take the full
 // timeout — so every caller runs it off its own thread.
-internal static class AudioFileProbe
+internal sealed class AudioFileProbe(ILogger<AudioFileProbe> logger) : IAudioFileProbe
 {
-    internal static TrackFileInfo? Probe(string filePath)
+    public TrackFileInfo? Probe(string filePath)
     {
         try
         {
@@ -93,8 +94,7 @@ internal static class AudioFileProbe
                 }
                 else if (info.Duration > 0)
                 {
-                    var seconds = info.Duration / (double)GstConstants.SECOND;
-                    bitrateKbps = (int)Math.Round(new FileInfo(filePath).Length * 8.0 / seconds / 1000.0);
+                    bitrateKbps = FileAverageBitrateKbps(filePath, info.Duration);
                     bitrateIsApproximate = bitrateKbps > 0;
                 }
             }
@@ -106,13 +106,26 @@ internal static class AudioFileProbe
                 bitrateIsApproximate,
                 channels,
                 sampleRate,
-                bitDepth,
-                TimeSpan.FromSeconds(info.Duration / (double)GstConstants.SECOND));
+                bitDepth);
         }
-        catch
+        catch (Exception ex)
         {
+            logger.LogWarning(ex, "Could not inspect {Path}", filePath);
             return null;
         }
+    }
+
+    // The file's size spread over its duration. Used only where the stream reports no bitrate of its own.
+    // An http(s) source has no file on disk to measure, so it reports none rather than throwing.
+    internal static int FileAverageBitrateKbps(string filePath, ulong durationNanoseconds)
+    {
+        if (SystemUri.TryCreate(filePath, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+        {
+            return 0;
+        }
+
+        var seconds = durationNanoseconds / (double)GstConstants.SECOND;
+        return (int)Math.Round(new FileInfo(filePath).Length * 8.0 / seconds / 1000.0);
     }
 
     // Local paths become file:// URIs; an http(s) enclosure (a podcast) is already one and must not be run

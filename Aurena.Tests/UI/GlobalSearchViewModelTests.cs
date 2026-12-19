@@ -316,6 +316,7 @@ public sealed class GlobalSearchViewModelTests
         // The first search is done, but the second is still out — the animation has to keep running.
         Assert.True(vm.IsSearching);
 
+        await provider.WaitForCallsAsync(2);
         provider.Release();
         await second;
         Assert.False(vm.IsSearching);
@@ -477,14 +478,29 @@ public sealed class GlobalSearchViewModelTests
     private sealed class GatedProvider(params GlobalSearchResult[] results) : IGlobalSearchProvider
     {
         private TaskCompletionSource _gate = new();
+        private readonly SemaphoreSlim _arrived = new(0);
 
         public async Task<IReadOnlyList<GlobalSearchResult>> SearchAsync(string query, CancellationToken ct)
         {
-            await Volatile.Read(ref _gate).Task.WaitAsync(ct);
+            // Take the gate before announcing the call, so a Release the announcement lets through opens this
+            // call's gate rather than the fresh one it swaps in.
+            var gate = Volatile.Read(ref _gate);
+            _arrived.Release();
+            await gate.Task.WaitAsync(ct);
             return results;
         }
 
         public void Release() => Interlocked.Exchange(ref _gate, new TaskCompletionSource()).TrySetResult();
+
+        // A search can reach the provider after its caller has moved on (a superseding search first awaits the
+        // cancellation of the one before it), so a test releasing it must wait for it to arrive first.
+        public async Task WaitForCallsAsync(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                Assert.True(await _arrived.WaitAsync(TimeSpan.FromSeconds(10)), "a search never reached the provider");
+            }
+        }
     }
 
     private sealed class StubProvider(params GlobalSearchResult[] results) : IGlobalSearchProvider

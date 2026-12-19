@@ -6,6 +6,7 @@ using Albums.Plugin.Data.Repository;
 using Albums.Plugin.MediaScan;
 using Albums.Plugin.Metadata;
 using Aurena.Core;
+using Aurena.Core.TypedIds;
 using Aurena.Workflow.Abstractions;
 using Microsoft.Extensions.Logging;
 using Models = Albums.Plugin.Data.Models;
@@ -25,12 +26,15 @@ internal sealed class WriteTagsNodeIdentity() : NodeIdentity(
 ///     (<see cref="ISidecarTagWriter" />); the engine replaces only the old modal orchestration.
 /// </summary>
 internal sealed class WriteTagsNode(
-    IAlbumRepository albumRepository,
+    IAlbumReader albumRepository,
     IMediaPoolService mediaPoolService,
     ISidecarService sidecarService,
     ISidecarTagWriter tagWriter,
     ILogger<WriteTagsNode> logger) : WorkflowNode<WriteTagsNodeIdentity, WriteTagsNodeParameters>
 {
+    // The definition that queues this node for an album, so callers need not spell out the name and parameters.
+    internal static WorkflowNodeDefinition Definition(AlbumId albumId)
+        => new(LogicalName, new WriteTagsNodeParameters(albumId));
 
     public override async Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)
@@ -49,7 +53,7 @@ internal sealed class WriteTagsNode(
 
         // Tracks live directly in the album directory (as AlbumFolderSyncService / AlbumTagWriter both assume),
         // so an absolute path is the album dir plus the track's file name; the sidecar is read back from disk.
-        var workItems = new List<(string AbsPath, string TrackName, Models.TrackSidecar? Sidecar)>(album.Tracks.Count);
+        var workItems = new List<(string AbsPath, string TrackName, TrackSidecar? Sidecar)>(album.Tracks.Count);
         foreach (var track in album.Tracks)
         {
             var absPath = Path.Combine(albumDir, Path.GetFileName(track.FilePath));

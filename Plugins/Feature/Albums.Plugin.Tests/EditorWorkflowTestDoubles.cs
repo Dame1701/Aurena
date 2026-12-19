@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Metadata;
 using System.Collections.ObjectModel;
 using Albums.Plugin.Tracks;
 using NSubstitute;
@@ -15,9 +16,15 @@ internal static class EditorWorkflowTestDoubles
     public static IAlbumEditorHost Host()
     {
         var host = Substitute.For<IAlbumEditorHost>();
-        host.Tracks.Returns(new ObservableCollection<TrackViewModel>());
+        var rows = new ObservableCollection<TrackViewModel>();
+        host.Tracks.Returns(rows);
+        host.When(h => h.MoveTrack(Arg.Any<int>(), Arg.Any<int>())).Do(call => rows.Move(call.ArgAt<int>(0), call.ArgAt<int>(1)));
         return host;
     }
+
+    // The rows behind a Host() double, for a test to set the list up.
+    public static ObservableCollection<TrackViewModel> Rows(this IAlbumEditorHost host)
+        => (ObservableCollection<TrackViewModel>)host.Tracks;
 
     public static IEditorDialogs Dialogs()
     {

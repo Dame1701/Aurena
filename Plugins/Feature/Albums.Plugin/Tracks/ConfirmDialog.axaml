@@ -11,6 +11,7 @@
             <StackPanel Classes="dialog-buttons">
                 <Button
                     Content="{CompiledBinding CancelText}"
+                    IsVisible="{CompiledBinding ShowCancel}"
                     Theme="{DynamicResource DialogDefaultButtonTheme}"
                     x:Name="CancelButton" />
                 <Button

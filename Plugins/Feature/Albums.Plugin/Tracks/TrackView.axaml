@@ -55,7 +55,7 @@
                     <common:EditableTextCell
                         FontSize="{DynamicResource BodyTextRegular}"
                         NumericOnly="True"
-                        Text="{CompiledBinding EditDiscNumber}"
+                        Text="{CompiledBinding Edit.DiscNumber}"
                         VerticalAlignment="Center"
                         Width="40">
                         <ToolTip.Tip>Disc number</ToolTip.Tip>
@@ -63,7 +63,7 @@
                     <common:EditableTextCell
                         FontSize="{DynamicResource BodyTextRegular}"
                         NumericOnly="True"
-                        Text="{CompiledBinding EditIndex}"
+                        Text="{CompiledBinding Edit.Index}"
                         VerticalAlignment="Center"
                         Width="40">
                         <ToolTip.Tip>Track number</ToolTip.Tip>
@@ -82,7 +82,7 @@
                         FontSize="{DynamicResource BodyTextRegular}"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Margin="0,0,2,0"
-                        Text="{CompiledBinding EditName}"
+                        Text="{CompiledBinding Edit.Name}"
                         VerticalAlignment="Center" />
                 </Panel>
 
@@ -181,7 +181,7 @@
                         Command="{CompiledBinding OpenTrackSidecarEditorCommand}"
                         Height="28"
                         HorizontalAlignment="Right"
-                        IsEnabled="{CompiledBinding !IsScanRunning}"
+                        IsEnabled="{CompiledBinding !Fingerprint.IsScanRunning}"
                         IsTabStop="False"
                         IsVisible="{CompiledBinding ShowTrackSidecarEditor}"
                         Padding="0"
@@ -221,8 +221,8 @@
                     <common:SpinningIcon
                         Height="18"
                         HorizontalAlignment="Center"
-                        IsSpinning="{CompiledBinding IsFingerprintScanning}"
-                        IsVisible="{CompiledBinding IsFingerprintScanning}"
+                        IsSpinning="{CompiledBinding Fingerprint.IsScanning}"
+                        IsVisible="{CompiledBinding Fingerprint.IsScanning}"
                         Kind="{icons:Phosphor ArrowsClockwise}"
                         Opacity="0.5"
                         VerticalAlignment="Center"
@@ -230,23 +230,23 @@
                     <common:LazyIcon
                         Foreground="{DynamicResource AurenaSuccessForegroundBrush}"
                         HorizontalAlignment="Center"
-                        IsActive="{CompiledBinding ShowFingerprintMatched}"
+                        IsActive="{CompiledBinding Fingerprint.ShowMatched}"
                         Kind="{icons:Phosphor CheckCircle}"
-                        Tip="{CompiledBinding FingerprintTooltip}"
+                        Tip="{CompiledBinding Fingerprint.Tooltip}"
                         VerticalAlignment="Center" />
                     <common:LazyIcon
                         Foreground="{DynamicResource AurenaWarningForegroundBrush}"
                         HorizontalAlignment="Center"
-                        IsActive="{CompiledBinding ShowFingerprintLowConfidence}"
+                        IsActive="{CompiledBinding Fingerprint.ShowLowConfidence}"
                         Kind="{icons:Phosphor Warning}"
-                        Tip="{CompiledBinding FingerprintTooltip}"
+                        Tip="{CompiledBinding Fingerprint.Tooltip}"
                         VerticalAlignment="Center" />
                     <common:LazyIcon
                         Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                         HorizontalAlignment="Center"
-                        IsActive="{CompiledBinding ShowFingerprintFailed}"
+                        IsActive="{CompiledBinding Fingerprint.ShowFailed}"
                         Kind="{icons:Phosphor XCircle}"
-                        Tip="{CompiledBinding FingerprintTooltip}"
+                        Tip="{CompiledBinding Fingerprint.Tooltip}"
                         VerticalAlignment="Center" />
                 </Panel>
 

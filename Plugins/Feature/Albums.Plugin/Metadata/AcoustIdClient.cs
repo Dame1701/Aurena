@@ -11,7 +11,7 @@ namespace Albums.Plugin.Metadata;
 
 internal interface IAcoustIdClient
 {
-    Task<IReadOnlyList<AcoustIdMatchDto>> LookupAsync(string apiKey, string fingerprint, double duration,
+    Task<IReadOnlyList<AcoustIdMatch>> LookupAsync(string apiKey, string fingerprint, double duration,
         CancellationToken ct = default);
 }
 
@@ -22,7 +22,7 @@ internal class AcoustIdClient(
 {
     private const string LookupUrl = "https://api.acoustid.org/v2/lookup";
 
-    public async Task<IReadOnlyList<AcoustIdMatchDto>> LookupAsync(
+    public async Task<IReadOnlyList<AcoustIdMatch>> LookupAsync(
         string apiKey, string fingerprint, double duration, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
@@ -60,7 +60,7 @@ internal class AcoustIdClient(
             return (result.Results ?? [])
                 .SelectMany(r => (r.Recordings ?? [])
                     .Where(rec => !string.IsNullOrEmpty(rec.Id))
-                    .Select(rec => new AcoustIdMatchDto(rec.Id, r.Score)))
+                    .Select(rec => new AcoustIdMatch(rec.Id, r.Score)))
                 .OrderByDescending(m => m.Score)
                 .ToList();
         }
@@ -88,7 +88,7 @@ internal class AcoustIdClient(
     internal sealed record AcoustIdRecordingDto([property: JsonPropertyName("id")] string Id);
 }
 
-internal record AcoustIdMatchDto(string MbRecordingId, double Score);
+internal record AcoustIdMatch(string MbRecordingId, double Score);
 
 [JsonSerializable(typeof(AcoustIdClient.AcoustIdResponseDto))]
 internal partial class AcoustIdJsonContext : JsonSerializerContext;

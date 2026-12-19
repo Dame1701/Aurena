@@ -6,6 +6,7 @@ using System.Reactive;
 using System.Reactive.Linq;
 using Albums.Plugin.Albums;
 using Albums.Plugin.Data.Repository;
+using Albums.Plugin.Albums;
 using Albums.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
@@ -28,7 +29,7 @@ namespace Albums.Plugin.Tests;
 // album with no tracks, which for export means silently offering an export of nothing.
 public sealed class AlbumGridItemContextActionTests
 {
-    private readonly IAlbumRepository _repository = Substitute.For<IAlbumRepository>();
+    private readonly IAlbumStoreDouble _repository = Substitute.For<IAlbumStoreDouble>();
 
     [Fact]
     public async Task ContextAction_ReceivesTheHydratedAlbum_RatherThanTheTracklessGridSummary()
@@ -152,10 +153,11 @@ public sealed class AlbumGridItemContextActionTests
         return (summary, hydrated);
     }
 
-    private static IServiceScopeFactory ScopeFactoryReturning(IAlbumRepository repository)
+    private static IServiceScopeFactory ScopeFactoryReturning(IAlbumStoreDouble repository)
     {
         var provider = Substitute.For<IServiceProvider>();
-        provider.GetService(typeof(IAlbumRepository)).Returns(repository);
+        provider.GetService(typeof(IAlbumReader)).Returns(repository);
+        provider.GetService(typeof(IAlbumWriter)).Returns(repository);
         var scope = Substitute.For<IServiceScope>();
         scope.ServiceProvider.Returns(provider);
         var factory = Substitute.For<IServiceScopeFactory>();
@@ -172,9 +174,9 @@ public sealed class AlbumGridItemContextActionTests
 
         public int Order => order;
 
-        public bool CanExecute(Models.AlbumContextInfo album) => true;
+        public bool CanExecute(AlbumContextInfo album) => true;
 
-        public void Execute(Models.AlbumContextInfo album)
+        public void Execute(AlbumContextInfo album)
         {
         }
     }

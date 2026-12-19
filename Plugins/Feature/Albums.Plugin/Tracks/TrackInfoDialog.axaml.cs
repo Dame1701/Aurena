@@ -2,10 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Albums.Plugin.Data.Models;
+using Albums.Plugin.Metadata;
 using Aurena.UI.Common;
-using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
 
 namespace Albums.Plugin.Tracks;
@@ -28,25 +26,12 @@ internal partial class TrackInfoDialog : WindowDialog
         }
     }
 
-    public static async Task ShowAsync(TrackViewModel trackVm, string absoluteFilePath, TrackSidecar? sidecar,
+    public static async Task ShowAsync(IAudioFileProbe probe, string trackName, string absoluteFilePath, TrackSidecar? sidecar,
         string albumName, string artistName)
     {
-        var vm = new TrackInfoViewModel(trackVm, absoluteFilePath, sidecar, albumName, artistName);
+        var vm = new TrackInfoViewModel(trackName, absoluteFilePath, sidecar, albumName, artistName, probe);
         var dialog = new TrackInfoDialog(vm);
 
-        var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)
-            ?.MainWindow;
-
-        if (owner is not null)
-        {
-            await dialog.ShowDialog(owner);
-        }
-        else
-        {
-            var tcs = new TaskCompletionSource();
-            dialog.Closed += (_, _) => tcs.TrySetResult();
-            dialog.Show();
-            await tcs.Task;
-        }
+        await dialog.ShowModalAsync();
     }
 }

@@ -29,7 +29,6 @@ internal sealed class AlbumScanSession : IMediaScanSession
 {
     private static readonly MediaLibraryId LibraryId = MediaLibraryIds.AlbumMediaLibraryId;
 
-    private readonly AlbumCache _cache;
     private readonly List<string> _errors = [];
     private readonly ILogger _logger;
     private readonly IMemoryMessageBus _messageBus;
@@ -40,31 +39,32 @@ internal sealed class AlbumScanSession : IMediaScanSession
     // The pools whose root exists on disk this scan — the only pools in scope for orphan pruning, so an
     // unmounted/inaccessible pool is never mistaken for "all its albums were deleted".
     private readonly List<MediaPool> _pools;
-    private readonly IAlbumRepository _repository;
+    private readonly IAlbumReader _reader;
+    private readonly IAlbumWriter _writer;
     private readonly ITrackScanService _scanner;
     private readonly ScanScope<AlbumContext> _scope;
-    private readonly ISearchService _searchService;
+    private readonly IAlbumSearchIndex _searchService;
     private bool _disposed;
     private int _itemsChanged;
 
-    private AlbumScanSession(
+    internal AlbumScanSession(
         ScanScope<AlbumContext> scope,
-        IAlbumRepository repository,
+        IAlbumReader reader,
+        IAlbumWriter writer,
         List<MediaPool> pools,
         ITrackScanService scanner,
-        ISearchService searchService,
+        IAlbumSearchIndex searchService,
         IMemoryMessageBus messageBus,
-        AlbumCache cache,
         ILogger logger,
         Action onCompleted)
     {
         _scope = scope;
-        _repository = repository;
+        _reader = reader;
+        _writer = writer;
         _pools = pools;
         _scanner = scanner;
         _searchService = searchService;
         _messageBus = messageBus;
-        _cache = cache;
         _logger = logger;
         _onCompleted = onCompleted;
     }
@@ -85,7 +85,7 @@ internal sealed class AlbumScanSession : IMediaScanSession
             });
 
         await _scanner.ScanDirectoryFilesAsync(
-            _repository, _scope.UnitOfWork, unit.Pool, unit.Directory, unit.Files,
+            _writer, _scope.UnitOfWork, unit.Pool, unit.Directory, unit.Files,
             _newAlbums, _errors, reporter, ct);
     }
 
@@ -100,7 +100,7 @@ internal sealed class AlbumScanSession : IMediaScanSession
         }
 
         _logger.LogInformation("Album scan completed — {AlbumCount} new album(s) added", _newAlbums.Count);
-        AlbumSearchIndexing.Index(_searchService, _newAlbums.Select(Models.AlbumSnapshot.From));
+        _searchService.IndexAlbums(_newAlbums.Select(Models.AlbumSnapshot.From));
 
         // ItemsChanged gates post-scan work (the artwork sweep) and errors ride along so the hub can
         // surface them.
@@ -119,41 +119,6 @@ internal sealed class AlbumScanSession : IMediaScanSession
         _onCompleted();
     }
 
-    // Opens the scan scope and its repository / unit of work, and snapshots the on-disk pools. The
-    // caller owns the returned session and must dispose it; <paramref name="onCompleted" /> runs on
-    // dispose (the library resets its scanner state through it).
-    public static async Task<AlbumScanSession> BeginAsync(
-        IServiceScopeFactory scopeFactory,
-        ITrackScanService scanner,
-        ISearchService searchService,
-        IMemoryMessageBus messageBus,
-        IMediaPoolService mediaPoolService,
-        AlbumCache cache,
-        ILogger logger,
-        IReadOnlyCollection<MediaPoolId> scannedPoolIds,
-        Action onCompleted)
-    {
-        var scope = ScanScope<AlbumContext>.Open(scopeFactory);
-        try
-        {
-            var repository = scope.Services.GetRequiredService<IAlbumRepository>();
-            // Only the pools this run actually walks are in scope for pruning — a pool the caller didn't
-            // select is left untouched rather than reconciled against disk on a partial scan.
-            var pools = (await mediaPoolService.GetAllAsync())
-                .Where(p => scannedPoolIds.Contains(p.Id))
-                .Where(p => Directory.Exists(p.RootPath))
-                .ToList();
-
-            return new AlbumScanSession(
-                scope, repository, pools, scanner, searchService, messageBus, cache, logger, onCompleted);
-        }
-        catch
-        {
-            await scope.DisposeAsync();
-            throw;
-        }
-    }
-
     // Reconciles the database against disk after a full scan: any track whose file is gone is removed,
     // and an album left with no tracks (its folder deleted or emptied) is removed entirely. Scoped to
     // pools whose root exists, so an unmounted pool can never be read as "everything deleted". Per-track
@@ -170,9 +135,9 @@ internal sealed class AlbumScanSession : IMediaScanSession
         // Read-only pass first: decide what to prune without issuing writes while the stream's reader is
         // still open (one active reader per SQLite connection).
         var albumsToDelete = new List<Models.Album>();
-        var staleByAlbum = new List<(AlbumId AlbumId, HashSet<string> Keep)>();
+        var staleByAlbum = new List<(AlbumId AlbumId, MediaPool Pool, HashSet<string> Keep)>();
 
-        await foreach (var album in _repository.GetAllAlbumsWithTracksAsyncEnumerable())
+        await foreach (var album in _reader.GetAllAlbumsWithTracksAsyncEnumerable())
         {
             if (!poolsById.TryGetValue(album.MediaPoolId, out var pool))
             {
@@ -206,7 +171,7 @@ internal sealed class AlbumScanSession : IMediaScanSession
             }
             else
             {
-                staleByAlbum.Add((album.Id, keep));
+                staleByAlbum.Add((album.Id, pool, keep));
             }
         }
 
@@ -218,45 +183,21 @@ internal sealed class AlbumScanSession : IMediaScanSession
         var removedTrackIds = new List<TrackId>();
         foreach (var album in albumsToDelete)
         {
-            removedTrackIds.AddRange(await _repository.DeleteAlbumAsync(album.Id));
+            removedTrackIds.AddRange(await _writer.DeleteAlbumAsync(album.Id));
         }
 
-        foreach (var (albumId, keep) in staleByAlbum)
+        foreach (var (albumId, _, keep) in staleByAlbum)
         {
-            removedTrackIds.AddRange(await _repository.RemoveStaleTracksAsync(albumId, keep));
+            removedTrackIds.AddRange(await _writer.RemoveStaleTracksAsync(albumId, keep));
         }
 
         await _scope.UnitOfWork.SaveChangesAsync(CancellationToken.None);
 
-        // Keep the in-memory cache, search index and grid in step with the prune.
-        if (albumsToDelete.Count > 0)
+        // Announce the prune; the album lane drops the cache and index entries (AlbumRemovals).
+        _messageBus.PublishAlbumsRemoved(albumsToDelete.Select(a => a.Id), removedTrackIds);
+        foreach (var (albumId, pool, _) in staleByAlbum)
         {
-            _searchService.RemoveAlbumsFromSearchIndex(albumsToDelete.Select(a => a.Id).ToList());
-            foreach (var album in albumsToDelete)
-            {
-                _cache.Remove(album.Id);
-                _messageBus.Publish(new AlbumRemovedEvent(album.Id));
-            }
-        }
-
-        if (removedTrackIds.Count > 0)
-        {
-            _searchService.RemoveTracksFromSearchIndex(removedTrackIds);
-            _messageBus.Publish(new TracksRemovedEvent(removedTrackIds.ToImmutableArray()));
-        }
-
-        // A deleted album says so with AlbumRemovedEvent above, but an album that merely LOST tracks announced
-        // only the track ids — and those name no album, so the hydration cache and any open track list went on
-        // showing files that are no longer on disk. Same fix, and same reason, as the single-album rescan.
-        foreach (var (albumId, _) in staleByAlbum)
-        {
-            if (await _repository.GetAlbumByIdAsync(albumId) is not { } pruned)
-            {
-                continue;
-            }
-
-            pruned.MediaPool = poolsById.GetValueOrDefault(pruned.MediaPoolId);
-            _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(pruned)));
+            await _messageBus.PublishAlbumTrimmedAsync(_reader, albumId, pool);
         }
 
         _logger.LogInformation(

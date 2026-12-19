@@ -4,13 +4,12 @@
 // -
 using System.Reactive.Linq;
 using Albums.Plugin.Search;
-using Albums.Plugin.Shared;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Common;
 using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 
@@ -18,6 +17,8 @@ namespace Albums.Plugin.Tools.MergeAlbum;
 
 internal partial class AlbumSearchDialog : WindowDialog
 {
+    private const int MaxMergeTargets = 5;
+
     private IDisposable? _loadingSubscription;
 
     public AlbumSearchDialog()
@@ -46,11 +47,12 @@ internal partial class AlbumSearchDialog : WindowDialog
 
     public static async Task<IReadOnlyList<AlbumId>> ShowAsync(
         AlbumId excludeId,
-        ISearchService searchService,
+        IAlbumSearch searchService,
         IServiceScopeFactory scopeFactory,
-        IAlbumArtworkCacheService artworkCache)
+        IAlbumArtworkCacheService artworkCache,
+        ILogger logger)
     {
-        var vm = new AlbumPickerViewModel(artworkCache, searchService, scopeFactory, excludeId, true, 5);
+        var vm = new AlbumPickerViewModel(artworkCache, searchService, scopeFactory, excludeId, MaxMergeTargets, logger);
         var dialog = new AlbumSearchDialog
         {
             DataContext = vm
@@ -66,20 +68,7 @@ internal partial class AlbumSearchDialog : WindowDialog
 
         vm.CancelCommand.Subscribe(_ => dialog.Close());
 
-        var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)
-            ?.MainWindow;
-
-        if (owner is not null)
-        {
-            await dialog.ShowDialog(owner);
-        }
-        else
-        {
-            var tcs = new TaskCompletionSource();
-            dialog.Closed += (_, _) => tcs.TrySetResult();
-            dialog.Show();
-            await tcs.Task;
-        }
+        await dialog.ShowModalAsync();
 
         return result;
     }

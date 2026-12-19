@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Data.Repository;
 using Albums.Plugin.Albums;
 using Albums.Plugin.Data.Models;
 using Albums.Plugin.Events;
@@ -14,7 +15,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using IAlbumRepository = Albums.Plugin.Data.Repository.IAlbumRepository;
 
 namespace Albums.Plugin.Tests;
 
@@ -25,14 +25,15 @@ public sealed class AlbumLibraryQueryServiceTests
 {
     private readonly SyncBus _bus = new();
     private readonly IMediaPoolService _pools = Substitute.For<IMediaPoolService>();
-    private readonly IAlbumRepository _repository = Substitute.For<IAlbumRepository>();
+    private readonly IAlbumStoreDouble _repository = Substitute.For<IAlbumStoreDouble>();
     private readonly IServiceScopeFactory _scopeFactory = Substitute.For<IServiceScopeFactory>();
-    private readonly ISearchService _search = Substitute.For<ISearchService>();
+    private readonly IAlbumSearch _search = Substitute.For<IAlbumSearch>();
 
     public AlbumLibraryQueryServiceTests()
     {
         var provider = Substitute.For<IServiceProvider>();
-        provider.GetService(typeof(IAlbumRepository)).Returns(_repository);
+        provider.GetService(typeof(IAlbumReader)).Returns(_repository);
+        provider.GetService(typeof(IAlbumWriter)).Returns(_repository);
         var scope = Substitute.For<IServiceScope>();
         scope.ServiceProvider.Returns(provider);
         _scopeFactory.CreateScope().Returns(scope);
@@ -51,9 +52,24 @@ public sealed class AlbumLibraryQueryServiceTests
 
         // Assert — one initial batch, empty. Without it the grid tab would never learn the load finished
         // (leaving its loading gate stuck) and an emptied grid would keep its stale tiles.
-        var added = Assert.IsType<AlbumsAddedEvent>(Assert.Single(_bus.Published));
+        var added = Assert.IsType<AlbumGridBatchLoadedEvent>(Assert.Single(_bus.Published));
         Assert.True(added.IsInitialBatch);
         Assert.Empty(added.Albums);
+    }
+
+    [Fact]
+    public async Task LoadAsync_RepositoryThrowsBeforeFirstBatch_StillPublishesInitialBatch()
+    {
+        // Arrange
+        _repository.GetAllAlbumSummariesAsyncEnumerable(Arg.Any<AlbumSortMode>(), Arg.Any<bool>())
+            .Returns(ThrowingAlbums());
+
+        // Act
+        await NewQueryService().LoadAsync();
+
+        // Assert
+        var added = Assert.IsType<AlbumGridBatchLoadedEvent>(Assert.Single(_bus.Published));
+        Assert.True(added.IsInitialBatch);
     }
 
     private AlbumLibraryQueryService NewQueryService() => new(
@@ -69,5 +85,14 @@ public sealed class AlbumLibraryQueryServiceTests
     {
         await Task.CompletedTask;
         yield break;
+    }
+
+    private static async IAsyncEnumerable<Album> ThrowingAlbums()
+    {
+        await Task.CompletedTask;
+        throw new InvalidOperationException("database unavailable");
+#pragma warning disable CS0162
+        yield break;
+#pragma warning restore CS0162
     }
 }

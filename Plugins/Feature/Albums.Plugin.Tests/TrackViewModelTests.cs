@@ -4,6 +4,7 @@
 // -
 using System.ComponentModel;
 using Albums.Plugin.Data.Models;
+using Albums.Plugin.Metadata;
 using Albums.Plugin.Tracks;
 
 namespace Albums.Plugin.Tests;
@@ -60,6 +61,93 @@ public class TrackViewModelTests
         vm.ApplyMbRecordingId("rec-1");
 
         Assert.DoesNotContain(nameof(TrackViewModel.IsFingerprinted), raised);
+    }
+
+    [Fact]
+    public void ApplyEditToTrack_WritesTheEditedFieldsOntoTheTrack()
+    {
+        // Arrange
+        var vm = new TrackViewModel(new AlbumTrack("a.flac") { Name = "song", Index = 1, DiscNumber = 1 });
+        vm.Edit.Name = "New Title";
+        vm.Edit.Index = "7";
+        vm.Edit.DiscNumber = "2";
+
+        // Act
+        vm.ApplyEditToTrack();
+
+        // Assert
+        Assert.Equal("New Title", vm.Track.Name);
+        Assert.Equal(7, vm.Track.Index);
+        Assert.Equal(2, vm.Track.DiscNumber);
+    }
+
+    [Fact]
+    public void ApplyEditToTrack_NonNumericIndex_LeavesTrackIndexUnchanged()
+    {
+        // Arrange
+        var vm = new TrackViewModel(new AlbumTrack("a.flac") { Name = "song", Index = 9, DiscNumber = 1 });
+        vm.Edit.Index = string.Empty;
+
+        // Act
+        vm.ApplyEditToTrack();
+
+        // Assert
+        Assert.Equal(9, vm.Track.Index);
+    }
+
+    [Fact]
+    public void ApplyEditToTrack_StampsRecordingIdFromSidecar()
+    {
+        // Arrange
+        var vm = new TrackViewModel(new AlbumTrack("a.flac") { Name = "song", Index = 1, DiscNumber = 1 })
+        {
+            ProposedSidecar = new TrackSidecar { Title = "song", MbRecordingId = "rec-123" }
+        };
+
+        // Act
+        vm.ApplyEditToTrack();
+
+        // Assert
+        Assert.Equal("rec-123", vm.Track.MbRecordingId);
+        Assert.True(vm.IsFingerprinted);
+    }
+
+    [Fact]
+    public void HasSidecarChanges_NoProposal_IsFalse()
+    {
+        // Arrange
+        var vm = new TrackViewModel(new AlbumTrack("a.flac"));
+        vm.OriginalSidecar = new TrackSidecar { Title = "song" };
+
+        // Act / Assert
+        Assert.False(vm.HasSidecarChanges);
+    }
+
+    [Fact]
+    public void HasSidecarChanges_ProposalWithNothingSaved_IsTrue()
+    {
+        // Arrange
+        var vm = new TrackViewModel(new AlbumTrack("a.flac"));
+        vm.ProposedSidecar = new TrackSidecar { Title = "song" };
+
+        // Act / Assert
+        Assert.True(vm.HasSidecarChanges);
+    }
+
+    [Fact]
+    public void HasSidecarChanges_ProposalEqualToTheSavedOne_IsFalse_AndADifferentTitleIsTrue()
+    {
+        // Arrange
+        var vm = new TrackViewModel(new AlbumTrack("a.flac"));
+        vm.OriginalSidecar = new TrackSidecar { Title = "song", Genres = ["Rock"] };
+        vm.ProposedSidecar = new TrackSidecar { Title = "song", Genres = ["rock"] };
+        Assert.False(vm.HasSidecarChanges);
+
+        // Act
+        vm.ProposedSidecar = new TrackSidecar { Title = "other", Genres = ["Rock"] };
+
+        // Assert
+        Assert.True(vm.HasSidecarChanges);
     }
 
     private static List<string?> Changes(TrackViewModel vm)

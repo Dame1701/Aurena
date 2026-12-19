@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Albums.Plugin.Data.Models;
 using Albums.Plugin.MediaScan;
 using Albums.Plugin.Metadata;
 
@@ -18,7 +17,6 @@ internal sealed record FingerprintTrackInput(
 
 internal sealed record FingerprintTrackOutcome(
     string Key,
-    ReleaseCandidate? ChosenRelease,
     string Name,
     TrackSidecar ProposedSidecar);
 
@@ -49,7 +47,7 @@ internal interface ITrackFingerprintCoordinator
 // release plus the matched recordings into resolved album/track metadata and sidecars. The view
 // model drives the scan, the picker dialog and applying this result to its view models.
 internal sealed class TrackFingerprintCoordinator(
-    ITrackIdentificationService identification,
+    IMetadataManagementService metadata,
     IAlbumReleaseMatcher releaseMatcher,
     AcoustIdSettings settings) : ITrackFingerprintCoordinator
 {
@@ -110,14 +108,14 @@ internal sealed class TrackFingerprintCoordinator(
             collectionName = winner.ReleaseName;
             collectionArtist = winner.ArtistName;
 
-            var yearStr = await identification.GetFirstReleaseDateAsync(
+            var yearStr = await metadata.GetFirstReleaseDateAsync(
                 winner.MbReleaseGroupId, winner.MbReleaseId, ct);
 
             // GetFirstReleaseDateAsync fetches the release-group and caches its genres there.
-            releaseGroupGenres = identification.GetCachedReleaseGroupGenres(winner.MbReleaseGroupId);
+            releaseGroupGenres = metadata.GetCachedReleaseGroupGenres(winner.MbReleaseGroupId);
             yearStr = releaseMatcher.ResolveYear(yearStr, winner, recordings);
 
-            if (yearStr.Length >= 4 && uint.TryParse(yearStr[..4], out var year))
+            if (ReleaseDate.YearOf(yearStr) is > 0 and var year)
             {
                 collectionYear = year.ToString();
             }
@@ -139,8 +137,6 @@ internal sealed class TrackFingerprintCoordinator(
         foreach (var track in tracks)
         {
             var rec = track.Recording;
-            var chosen = winner is not null ? releaseMatcher.FindAssignedRelease(rec, winner) : null;
-
             var sidecar = new TrackSidecar
             {
                 MbRecordingId = rec.MbRecordingId,
@@ -152,7 +148,7 @@ internal sealed class TrackFingerprintCoordinator(
                 Genres = [.. releaseMatcher.ResolveGenres(rec, releaseGroupGenres)]
             };
 
-            trackOutcomes.Add(new FingerprintTrackOutcome(track.Key, chosen, rec.Title, sidecar));
+            trackOutcomes.Add(new FingerprintTrackOutcome(track.Key, rec.Title, sidecar));
         }
 
         return new FingerprintOutcome(collectionName, collectionArtist, collectionYear, albumSidecar, trackOutcomes);

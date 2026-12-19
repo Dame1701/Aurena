@@ -16,10 +16,10 @@ namespace Albums.Plugin.Albums;
 internal sealed record AlbumRelocatePayload(AlbumId AlbumId, string TargetDirRelative);
 
 /// <summary>
-///     Supplies the generic file-copy node with an album's relocation file set (§7): every file under the
-///     album's <i>current</i> folder mapped into the new target folder, preserving sub-structure — the same
-///     enumeration the old synchronous <c>AlbumFolderSyncService.SyncFolderAsync</c> did. The engine's copy
-///     node consumes this through the neutral contract; the dependency runs Album → contract, never the reverse.
+///     Supplies the generic file-copy node with an album's relocation file set (§7): every file the album's
+///     <i>current</i> folder owns (see <see cref="AlbumFolder" />) mapped into the new target folder, preserving
+///     sub-structure. The engine's copy node consumes this through the neutral contract; the dependency runs
+///     Album → contract, never the reverse.
 /// </summary>
 internal sealed class AlbumRelocateDescriptorProvider(
     IServiceScopeFactory scopeFactory,
@@ -48,7 +48,7 @@ internal sealed class AlbumRelocateDescriptorProvider(
             Album? album;
             using (var scope = scopeFactory.CreateScope())
             {
-                album = await scope.ServiceProvider.GetRequiredService<IAlbumRepository>()
+                album = await scope.ServiceProvider.GetRequiredService<IAlbumReader>()
                     .GetAlbumByIdReadOnlyAsync(payload.AlbumId);
             }
 
@@ -64,8 +64,8 @@ internal sealed class AlbumRelocateDescriptorProvider(
                 return [];
             }
 
-            return Directory
-                .EnumerateFiles(oldDir, "*", SearchOption.AllDirectories)
+            return AlbumFolder
+                .OwnedFiles(oldDir)
                 .Select(source => new WorkflowFileMapping(
                     source, Path.Combine(targetDir, Path.GetRelativePath(oldDir, source))))
                 .ToList();

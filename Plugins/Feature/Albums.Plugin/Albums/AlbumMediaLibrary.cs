@@ -6,7 +6,6 @@ using Albums.Plugin.Data.Repository;
 using Albums.Plugin.Events;
 using Albums.Plugin.MediaScan;
 using Albums.Plugin.Search;
-using Albums.Plugin.Tools.MergeAlbum;
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
@@ -30,21 +29,26 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
     private readonly ILogger<AlbumMediaLibrary> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IPendingDeletesService _pendingDeletes;
+    private readonly IPendingFolderDeletes _pendingFolderDeletes;
     private readonly AlbumLibraryQueryService _queryService;
     private readonly Lock _scanLock = new();
-    private readonly ITrackScanService _scanner;
-    private readonly ISearchService _searchService;
+    private readonly AlbumScanSessionFactory _sessionFactory;
+    private readonly IAlbumSearchIndex _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
-    private volatile bool _isRebuilding;
-    private volatile ScannerState _state = ScannerState.Idle;
+
+    // In-flight activities, all guarded by _scanLock. Counters rather than one shared state slot: a grid
+    // load and a scan can overlap, and whichever finishes first must not declare the library idle while the
+    // other is still running.
+    private int _activeLoads;
+    private int _activeScans;
+    private bool _isRebuilding;
 
     public AlbumMediaLibrary(
         IServiceScopeFactory serviceScopeFactory,
         IMemoryMessageBus messageBus,
-        ISearchService searchService,
-        ITrackScanService scanner,
-        IPendingDeletesService pendingDeletes,
+        IAlbumSearchIndex searchService,
+        AlbumScanSessionFactory sessionFactory,
+        IPendingFolderDeletes pendingDeletes,
         IMediaPoolService mediaPoolService,
         AlbumCache cache,
         AlbumCommandHandler commands,
@@ -55,8 +59,8 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         _logger = logger;
         _serviceScopeFactory = serviceScopeFactory;
         _searchService = searchService;
-        _scanner = scanner;
-        _pendingDeletes = pendingDeletes;
+        _sessionFactory = sessionFactory;
+        _pendingFolderDeletes = pendingDeletes;
         _mediaPoolService = mediaPoolService;
         _cache = cache;
         _indexBuilder = indexBuilder;
@@ -70,27 +74,33 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         _messageBus.SubscribeAsync<MediaPoolRemovedEvent>(commands.RemovePoolAsync);
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(commands.OnAlbumRipCompletedAsync);
         _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(commands.OnAlbumMergeCompletedAsync);
-        _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(commands.SaveTagsAsync);
+        _messageBus.Subscribe<AlbumRemovedEvent>(commands.OnAlbumRemoved);
+        _messageBus.Subscribe<TracksRemovedEvent>(commands.OnTracksRemoved);
         _messageBus.Subscribe<AlbumAddedEvent>(commands.OnAlbumAdded);
         _messageBus.Subscribe<AlbumUpdatedEvent>(commands.OnAlbumUpdated);
         _messageBus.Subscribe<AlbumSortChangedEvent>(OnSortChanged);
     }
 
-    public ScannerState State
+    internal bool IsBusy
     {
-        get => _state;
-        set => _state = value;
+        get
+        {
+            lock (_scanLock)
+            {
+                return _activeLoads > 0 || _activeScans > 0 || _isRebuilding;
+            }
+        }
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         using var scope = _serviceScopeFactory.CreateScope();
-        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var albumReader = scope.ServiceProvider.GetRequiredService<IAlbumReader>();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
-        await albumRepository.BackfillGenreIndexAsync();
+        await scope.ServiceProvider.GetRequiredService<IAlbumWriter>().BackfillGenreIndexAsync();
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _pendingDeletes.ProcessAsync();
+        await _pendingFolderDeletes.ProcessAsync(path => IsLiveAlbumFolderAsync(albumReader, path));
 
         // Prime the media-pool cache so later synchronous path resolution never blocks.
         await _mediaPoolService.GetAllAsync();
@@ -98,9 +108,26 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         // Build the search index before the grid loads. This is awaited inside StartAsync so the
         // startup splash stays up (and shows progress) until it finishes; it's a fast no-op when the
         // persisted index is already current, and resumes mid-build after a crash.
-        await _indexBuilder.BuildAsync(albumRepository, cancellationToken);
+        await _indexBuilder.BuildAsync(albumReader, cancellationToken);
 
         _messageBus.PublishLatest(new MediaLibraryRequestItemsEvent(Id), Id);
+    }
+
+    // True when a live album row occupies this absolute folder, so a queued delete must not touch it.
+    private async Task<bool> IsLiveAlbumFolderAsync(IAlbumReader albumReader, string absolutePath)
+    {
+        foreach (var pool in await _mediaPoolService.GetAllAsync())
+        {
+            var relative = Path.GetRelativePath(pool.RootPath, absolutePath);
+            if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
+            {
+                continue;
+            }
+
+            return await albumReader.FindAlbumByLocationReadOnlyAsync(pool.Id, pool.ToRelative(absolutePath)) is not null;
+        }
+
+        return false;
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
@@ -115,8 +142,8 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
 
     public IconDescriptor Icon => PackIconPhosphorIconsKind.VinylRecord;
 
-    // Matches AlbumsPluginViewModel.PluginName so the Scan hub can order tallies by the tab order.
-    public string PluginName => "Albums";
+    // The same tab name as the grid, so the Scan hub can order tallies by the tab order.
+    public string PluginName => AlbumsTab.Name;
 
     public IReadOnlySet<string> FileExtensions => FileTypes.MusicExtensions;
 
@@ -131,7 +158,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
             skip = _isRebuilding;
             if (!skip)
             {
-                State = ScannerState.ScanningMusic;
+                _activeScans++;
             }
         }
 
@@ -142,15 +169,13 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
 
         try
         {
-            return await AlbumScanSession.BeginAsync(
-                _serviceScopeFactory, _scanner, _searchService, _messageBus, _mediaPoolService, _cache, _logger,
-                scannedPoolIds, () => State = ScannerState.Idle);
+            return await _sessionFactory.BeginAsync(scannedPoolIds, EndScan);
         }
         catch
         {
-            // The session never came into existence, so the coordinator can't dispose it back to Idle —
-            // unwind the state we just set ourselves.
-            State = ScannerState.Idle;
+            // The session never came into existence, so the coordinator can't dispose it — end the scan
+            // we just counted ourselves.
+            EndScan();
             throw;
         }
     }
@@ -163,7 +188,7 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
     {
         lock (_scanLock)
         {
-            if (State != ScannerState.Idle || _isRebuilding)
+            if (_activeLoads > 0 || _activeScans > 0 || _isRebuilding)
             {
                 _logger.LogInformation("Search index rebuild skipped — library is busy");
                 return;
@@ -175,10 +200,10 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         try
         {
             using var scope = _serviceScopeFactory.CreateScope();
-            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            var albumReader = scope.ServiceProvider.GetRequiredService<IAlbumReader>();
 
             _searchService.ClearIndex();
-            await _indexBuilder.BuildAsync(albumRepository, cancellationToken);
+            await _indexBuilder.BuildAsync(albumReader, cancellationToken);
         }
         finally
         {
@@ -189,11 +214,10 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
         }
     }
 
-    public string Label => "Albums";
+    public string Label => AlbumsTab.Name;
 
     // The grid-load and search bodies live in AlbumLibraryQueryService; the library keeps the
-    // subscriptions and owns the scanner-state transitions around a load (LoadingAlbumsFromDb gates a
-    // concurrent rebuild) so the read path itself stays state-free.
+    // subscriptions and counts a load as in-flight work (it gates a concurrent rebuild) so the read path itself stays state-free.
     private async Task RequestItemsAsync(MediaLibraryRequestItemsEvent e)
     {
         if (e.Id != Id)
@@ -201,14 +225,29 @@ internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder,
             return;
         }
 
-        State = ScannerState.LoadingAlbumsFromDb;
+        lock (_scanLock)
+        {
+            _activeLoads++;
+        }
+
         try
         {
             await _queryService.LoadAsync();
         }
         finally
         {
-            State = ScannerState.Idle;
+            lock (_scanLock)
+            {
+                _activeLoads--;
+            }
+        }
+    }
+
+    private void EndScan()
+    {
+        lock (_scanLock)
+        {
+            _activeScans--;
         }
     }
 

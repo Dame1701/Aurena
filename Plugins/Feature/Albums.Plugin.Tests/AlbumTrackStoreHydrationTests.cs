@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Data.Repository;
+using Albums.Plugin.Data;
 using Albums.Plugin.Events;
 using Albums.Plugin.Tracks;
 using Aurena.Core;
@@ -13,7 +15,6 @@ using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using AlbumContext = Albums.Plugin.Data.Repository.AlbumContext;
 using AlbumRepository = Albums.Plugin.Data.Repository.AlbumRepository;
-using IAlbumRepository = Albums.Plugin.Data.Repository.IAlbumRepository;
 using AlbumEntity = Albums.Plugin.Data.Models.Album;
 using AlbumSnapshot = Albums.Plugin.Data.Models.AlbumSnapshot;
 using TrackEntity = Albums.Plugin.Data.Models.AlbumTrack;
@@ -37,7 +38,7 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
 
         var services = new ServiceCollection();
         services.AddDbContext<AlbumContext>(o => o.UseSqlite(_connection));
-        services.AddScoped<IAlbumRepository, AlbumRepository>();
+        services.AddAlbumRepository();
         services.AddUnitOfWork<AlbumContext>();
         _provider = services.BuildServiceProvider();
 
@@ -57,7 +58,7 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         // Arrange
         var summary = await SeedAlbumAndGetSummaryAsync(10);
         var store = CreateStore();
-        _bus.Publish(new AlbumsAddedEvent([AlbumSnapshot.From(summary)], true, true));
+        _bus.Publish(new AlbumGridBatchLoadedEvent([AlbumSnapshot.From(summary)], true, true));
 
         // Sanity: the resident summary has no tracks.
         Assert.Empty(store.GetItem(summary.CollectionId)!.OrderedTracks);
@@ -84,7 +85,7 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         // Arrange
         var summary = await SeedAlbumAndGetSummaryAsync(5);
         var store = CreateStore();
-        _bus.Publish(new AlbumsAddedEvent([AlbumSnapshot.From(summary)], true, true));
+        _bus.Publish(new AlbumGridBatchLoadedEvent([AlbumSnapshot.From(summary)], true, true));
 
         // Act
         var first = await store.GetHydratedItemAsync(summary.CollectionId);
@@ -100,7 +101,7 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         // Arrange
         var summary = await SeedAlbumAndGetSummaryAsync(5);
         var store = CreateStore();
-        _bus.Publish(new AlbumsAddedEvent([AlbumSnapshot.From(summary)], true, true));
+        _bus.Publish(new AlbumGridBatchLoadedEvent([AlbumSnapshot.From(summary)], true, true));
         var first = await store.GetHydratedItemAsync(summary.CollectionId);
 
         // Act: an update drops the stale hydrated copy.
@@ -110,6 +111,36 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         // Assert: a fresh instance was hydrated (cache was invalidated), still with the tracks.
         Assert.NotSame(first, second);
         Assert.Equal(5, second!.OrderedTracks.Count);
+    }
+
+    [Fact]
+    public async Task GetHydratedItemAsync_AlbumUpdatedWhileHydrating_DoesNotCacheTheStaleCopy()
+    {
+        // Arrange — the update lands after the database read but before the copy would be cached (the
+        // media-pool lookup sits in that window).
+        var summary = await SeedAlbumAndGetSummaryAsync(5);
+        var store = CreateStore();
+        _bus.Publish(new AlbumGridBatchLoadedEvent([AlbumSnapshot.From(summary)], true, true));
+        var updated = false;
+        _mediaPool.GetById(Arg.Any<Aurena.Core.TypedIds.MediaPoolId>()).Returns(_ =>
+        {
+            if (!updated)
+            {
+                updated = true;
+                _bus.Publish(new AlbumUpdatedEvent(AlbumSnapshot.From(summary)));
+            }
+
+            return null;
+        });
+
+        // Act
+        var duringUpdate = await store.GetHydratedItemAsync(summary.CollectionId);
+        var afterUpdate = await store.GetHydratedItemAsync(summary.CollectionId);
+
+        // Assert — the copy read before the update was handed to its caller but not kept, so the next call
+        // reads the album again instead of serving it.
+        Assert.NotNull(duringUpdate);
+        Assert.NotSame(duringUpdate, afterUpdate);
     }
 
     private AlbumTrackStore CreateStore()
@@ -132,7 +163,7 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         }
 
         using var scope = _provider.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
+        await scope.ServiceProvider.GetRequiredService<IAlbumWriter>().AddOrUpdateAsync(album);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
 
         return new AlbumEntity(album.Id, album.Name);

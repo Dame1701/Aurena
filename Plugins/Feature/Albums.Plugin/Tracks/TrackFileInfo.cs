@@ -11,5 +11,4 @@ internal sealed record TrackFileInfo(
     bool BitrateIsApproximate,
     int Channels,
     int SampleRateHz,
-    int BitDepth,
-    TimeSpan Duration);
+    int BitDepth);

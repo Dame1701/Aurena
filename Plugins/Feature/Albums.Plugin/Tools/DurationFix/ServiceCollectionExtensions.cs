@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Albums;
 using Albums.Plugin.Tracks;
 using Microsoft.Extensions.DependencyInjection;
 

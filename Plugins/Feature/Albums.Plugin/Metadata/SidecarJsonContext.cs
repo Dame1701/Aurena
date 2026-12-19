@@ -3,7 +3,6 @@
 // ---------------------------------------------------------
 // -
 using System.Text.Json.Serialization;
-using Albums.Plugin.Data.Models;
 
 namespace Albums.Plugin.Metadata;
 

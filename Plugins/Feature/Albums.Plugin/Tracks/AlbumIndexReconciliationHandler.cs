@@ -31,7 +31,7 @@ internal sealed class AlbumIndexReconciliationHandler(IServiceScopeFactory scope
         }
 
         using var scope = scopeFactory.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var repository = scope.ServiceProvider.GetRequiredService<IAlbumReader>();
         var album = await repository.GetAlbumByIdReadOnlyAsync(albumId);
 
         if (album is null)

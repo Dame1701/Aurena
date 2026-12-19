@@ -29,21 +29,21 @@ namespace Albums.Plugin.Tracks;
 internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 {
     private readonly Func<Models.AlbumSnapshot, AlbumGridItemViewModel> _albumViewModelFactory;
-    private readonly IBadgeRegistry _badgeRegistry;
-    private readonly TrackContextActions _contextActions;
-    private readonly IFavouriteService _favouriteService;
+    private readonly TrackRowFactory _rows;
+    private readonly TrackRowActions _rowActions;
+    private readonly IEditorDialogs _dialogs;
     private readonly ILogger<TrackListViewModel> _logger;
-    private readonly ILoudnessService _loudnessService;
     private readonly IMediaPoolService _mediaPoolService;
-    private readonly IRatingService _ratingService;
     private readonly TrackReorderController _reorder;
     private readonly ISidecarService _sidecarService;
     private readonly AlbumTrackStore _trackStore;
     private readonly CompositeDisposable _trackSubscriptions = new();
+    private readonly IObservable<bool> _notLocked;
     private AlbumGridItemViewModel? _currentAlbumViewModel;
 
     // Items list for UI binding — may include DiscGroupHeaderViewModel entries when multi-disc.
     private List<object> _items = [];
+    private ItemIndexMap _itemIndexes = new([]);
     private int _selectedTrackIndex;
 
     public TrackListViewModel(
@@ -60,15 +60,14 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         AlbumTrackStore trackStore,
         IBadgeRegistry badgeRegistry,
         Func<IAlbumEditorHost, AlbumMetadataEditorViewModel> editorFactory,
+        IEditorDialogs dialogs,
         ILogger<TrackListViewModel> logger)
         : base(messageBus, audioPlayService, dispatcher)
     {
-        _contextActions = contextActions;
-        _badgeRegistry = badgeRegistry;
-        _ratingService = ratingService;
-        _favouriteService = favouriteService;
-        _loudnessService = loudnessService;
+        _dialogs = dialogs;
         _logger = logger;
+        _rows = new TrackRowFactory(
+            badgeRegistry, contextActions, ratingService, favouriteService, loudnessService, logger);
         _albumViewModelFactory = albumViewModelFactory;
         _mediaPoolService = mediaPoolService;
         _sidecarService = sidecarService;
@@ -105,12 +104,14 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         MessageBus.Subscribe<ScopedLoudnessAnalysisCompletedEvent>(OnLoudnessAnalysisCompleted);
         MessageBus.Subscribe<DeleteAlbumRequestEvent>(OnDeleteAlbumRequested);
 
-        BackToMainViewCommand = ReactiveCommand.Create(BackToAlbums);
+        BackToMainViewCommand = ReactiveCommand.Create(NavigateBackToMediaPanels);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
         // Reordering mutates track index/order, which a running fingerprint scan is about to overwrite,
         // so it's disabled while the edit session is locked, like the editor's other mutating commands.
-        var notLocked = this.WhenAnyValue(x => x.Editor.EditSession.IsLocked, locked => !locked);
-        RenumberCommand = ReactiveCommand.Create(RenumberTracks, notLocked);
+        _notLocked = this.WhenAnyValue(x => x.Editor.EditSession.IsLocked, locked => !locked);
+        _rowActions = new TrackRowActions(
+            _notLocked, MoveTrackUp, MoveTrackDown, row => Editor.OpenTrackSidecarEditor(row), ShowTrackInfoAsync);
+        RenumberCommand = ReactiveCommand.Create(RenumberTracks, _notLocked);
         ResortTracksCommand = ReactiveCommand.Create(
             ResortTracks,
             this.WhenAnyValue(
@@ -147,10 +148,10 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     // UI index in the Items list (includes disc-header rows).
     public int SelectedItemIndex
     {
-        get => TrackItemsBuilder.TrackIndexToItemIndex(Items, _selectedTrackIndex);
+        get => _itemIndexes.ItemOf(_selectedTrackIndex);
         set
         {
-            var trackIndex = TrackItemsBuilder.ItemIndexToTrackIndex(Items, value);
+            var trackIndex = _itemIndexes.TrackOf(value);
             if (trackIndex >= 0)
             {
                 SelectedTrackIndex = trackIndex;
@@ -231,6 +232,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     public void RebuildItems()
     {
         _items = TrackItemsBuilder.Build(Tracks, GetEffectiveDiscNumber);
+        _itemIndexes = new ItemIndexMap(_items);
         this.RaisePropertyChanged(nameof(Items));
     }
 
@@ -246,6 +248,20 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         _reorder.Resort();
         RebuildItems();
     }
+
+    IReadOnlyList<TrackViewModel> IAlbumEditorHost.Tracks => Tracks;
+
+    void IAlbumEditorHost.MoveTrack(int fromIndex, int toIndex) => Tracks.Move(fromIndex, toIndex);
+
+    void IAlbumEditorHost.ApplyEditedOrder() => ResortTracks();
+
+    void IAlbumEditorHost.RefreshAfterSave()
+    {
+        RebuildItems();
+        SyncCollectionHeader();
+    }
+
+    void IAlbumEditorHost.RefreshAfterEditEnds() => RebuildItems();
 
     // A drop lands the dragged row beside the row it was dropped on (and in that row's disc). The view
     // decides which side from the pointer position; everything downstream of that is the move itself.
@@ -296,62 +312,31 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         FireAndForget.Run(() => LoadTracksAsync(album, focusTrackId), _logger);
     }
 
-    private int GetEffectiveDiscNumber(TrackViewModel vm)
-        => Editor.IsActive && int.TryParse(vm.EditDiscNumber, out var d) && d >= 1 ? d : vm.Track.DiscNumber;
-
-    // index is the track's position in the shown collection (OrderedTracks), which the row list mirrors —
-    // NOT AlbumTrack.Index, which is the tag track-number (1-based, often non-contiguous). The context
-    // actions (enqueue) must carry the position that indexes the collection, or they'd act on the wrong track.
-    private TrackViewModel CreateTrackViewModel(Models.AlbumTrack track, int index)
+    // Sets the selection and raises both index properties unconditionally. The setter's equality guard would
+    // swallow a re-assertion of the same index, which is exactly when the view needs telling.
+    private void AssertSelectedTrackIndex(int trackIndex)
     {
-        var vm = new TrackViewModel(track)
+        _selectedTrackIndex = trackIndex;
+        this.RaisePropertyChanged(nameof(SelectedTrackIndex));
+        this.RaisePropertyChanged(nameof(SelectedItemIndex));
+    }
+
+    private int GetEffectiveDiscNumber(TrackViewModel vm)
+        => Editor.IsActive && int.TryParse(vm.Edit.DiscNumber, out var d) && d >= 1 ? d : vm.Track.DiscNumber;
+
+    private TrackViewModel CreateTrackViewModel(Models.AlbumTrack track, int index)
+        => _rows.Create(track, index, SelectedTrackCollection, _rowActions, _trackSubscriptions);
+
+    private async Task ShowTrackInfoAsync(TrackViewModel row)
+    {
+        if (_mediaPoolService.GetById(row.Track.MediaPoolId) is null)
         {
-            Format = _badgeRegistry.ForFileExtension(track.FilePath),
-            ContextActions = SelectedTrackCollection is { } album ? _contextActions.Build(track, album, index) : []
-        };
-        var notLocked = this.WhenAnyValue(x => x.Editor.EditSession.IsLocked, locked => !locked);
-        vm.MoveUpCommand = ReactiveCommand.Create(() => MoveTrackUp(vm), notLocked);
-        vm.MoveDownCommand = ReactiveCommand.Create(() => MoveTrackDown(vm), notLocked);
-        vm.OpenTrackSidecarEditorCommand = ReactiveCommand.Create(() => Editor.OpenTrackSidecarEditor(vm));
-        vm.ShowInfoCommand = ReactiveCommand.CreateFromTask(async () =>
-        {
-            if (_mediaPoolService.GetById(vm.Track.MediaPoolId) is null)
-            {
-                return;
-            }
+            return;
+        }
 
-            var absolutePath = _mediaPoolService.Resolve(vm.Track.MediaPoolId, vm.Track.FilePath);
-            var sidecar = vm.ProposedSidecar ?? vm.OriginalSidecar ?? await _sidecarService.ReadAsync(absolutePath);
-            await TrackInfoDialog.ShowAsync(vm, absolutePath, sidecar, CollectionName, CollectionArtist);
-        });
-
-        vm.Loudness = _loudnessService.GetLoudness(track.SourceId, track.Id);
-
-        vm.Rating = _ratingService.GetRating(track.SourceId, track.Id);
-        var persistRating =
-            ReactiveCommand.CreateFromTask<int>(rating =>
-                _ratingService.SetRatingAsync(track.SourceId, track.Id, rating));
-        persistRating.ThrownExceptions.Subscribe(ex =>
-            _logger.LogUiOperationFailed("persist track rating", ex));
-        _trackSubscriptions.Add(persistRating);
-        _trackSubscriptions.Add(vm.WhenAnyValue(x => x.Rating)
-            .Skip(1)
-            .DistinctUntilChanged()
-            .InvokeCommand(persistRating));
-
-        vm.IsFavourite = _favouriteService.IsFavourite(track.SourceId, track.Id);
-        var persistFavourite =
-            ReactiveCommand.CreateFromTask<bool>(favourite =>
-                _favouriteService.SetFavouriteAsync(track.SourceId, track.Id, favourite));
-        persistFavourite.ThrownExceptions.Subscribe(ex =>
-            _logger.LogUiOperationFailed("persist track favourite", ex));
-        _trackSubscriptions.Add(persistFavourite);
-        _trackSubscriptions.Add(vm.WhenAnyValue(x => x.IsFavourite)
-            .Skip(1)
-            .DistinctUntilChanged()
-            .InvokeCommand(persistFavourite));
-
-        return vm;
+        var absolutePath = _mediaPoolService.Resolve(row.Track.MediaPoolId, row.Track.FilePath);
+        var sidecar = row.ProposedSidecar ?? row.OriginalSidecar ?? await _sidecarService.ReadAsync(absolutePath);
+        await _dialogs.ShowTrackInfoAsync(row.Track.Name, absolutePath, sidecar, CollectionName, CollectionArtist);
     }
 
     private void MoveTrackUp(TrackViewModel vm)
@@ -378,24 +363,10 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         Editor.EditSession.RaiseDirtyChanged();
     }
 
-    private void BackToAlbums()
-    {
-        NavigateBackToMediaPanels();
-    }
-
     // Flash the header artwork when the album shown here finishes a rescan — the acknowledgement that the
     // context-menu action ran even if nothing changed. Filtered to the open album; the grid tile (a separate
     // VM instance) flashes via AlbumsPluginViewModel's own subscription.
-    private void OnAlbumRescanCompleted(AlbumRescanCompletedEvent e)
-    {
-        OnUi(() =>
-        {
-            if (CurrentAlbumViewModel is { } vm && vm.Album.Id == e.Id)
-            {
-                vm.FlashArtwork();
-            }
-        });
-    }
+    private void OnAlbumRescanCompleted(AlbumRescanCompletedEvent e) => FlashIfOpen(e.Id);
 
     // Flash the header artwork when a loudness analysis of the album shown here finishes — the same
     // acknowledgement the completed rescan gives. Filtered to the open album; the grid tile (a separate VM
@@ -407,6 +378,11 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
             return;
         }
 
+        FlashIfOpen(albumId);
+    }
+
+    private void FlashIfOpen(AlbumId albumId)
+    {
         OnUi(() =>
         {
             if (CurrentAlbumViewModel is { } vm && vm.Album.Id == albumId)
@@ -420,7 +396,7 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     {
         if (e.Id == _currentAlbumViewModel?.Album.Id)
         {
-            BackToAlbums();
+            NavigateBackToMediaPanels();
         }
     }
 
@@ -442,50 +418,73 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 
         OnUi(() =>
         {
-            if (SelectedTrackCollection?.CollectionId != album.CollectionId)
-            {
-                return;
-            }
-
             if (hydrated is null)
             {
-                TracksOpacity = 1;
+                if (SelectedTrackCollection?.CollectionId == album.CollectionId)
+                {
+                    TracksOpacity = 1;
+                }
+
                 return;
             }
 
-            // Become the hydrated album so playback/path resolution use its tracks; carry over the
-            // summary's attached media pool if the hydrated copy lacks one.
-            hydrated.MediaPool ??= album.MediaPool;
-            SelectedTrackCollection = hydrated;
-            _trackSubscriptions.Clear();
-            Tracks.Clear();
-            Tracks.AddRange(hydrated.OrderedTracks.Cast<Models.AlbumTrack>().Select((track, index) => CreateTrackViewModel(track, index)));
-            RebuildItems();
-            UpdateCurrentAlbumViewModel();
+            if (!TryApplyHydrated(hydrated))
+            {
+                return;
+            }
+
             ReassertSelection(focusTrackId);
             TracksOpacity = 1;
         });
     }
 
+    // The one place a freshly hydrated album replaces what the list shows, for both the first open and a live
+    // reload. Both reach it after an await, so the user may have opened another album meanwhile; applying then
+    // would put this album's rows under the new album's header. Returns false, touching nothing, when the album
+    // is no longer the open one. UI thread only.
+    private bool TryApplyHydrated(Models.Album hydrated)
+    {
+        if (SelectedTrackCollection?.CollectionId != hydrated.CollectionId)
+        {
+            return false;
+        }
+
+        // Become the hydrated album so playback/path resolution use its tracks. The rows are positions *into*
+        // SelectedTrackCollection — that is what a play request carries — so rebuilding one without the other
+        // publishes an index the collection no longer has. It stays a live Models.Album, which is what the album
+        // operations downcast it to. The summary's attached media pool carries over if the hydrated copy lacks one.
+        hydrated.MediaPool ??= (SelectedTrackCollection as Models.Album)?.MediaPool;
+        SelectedTrackCollection = hydrated;
+        SyncCollectionHeader();
+        UpdateCurrentAlbumViewModel();
+        _trackSubscriptions.Clear();
+        Tracks.Clear();
+        Tracks.AddRange(hydrated.OrderedTracks.Cast<Models.AlbumTrack>().Select((track, index) => CreateTrackViewModel(track, index)));
+        RebuildItems();
+        return true;
+    }
+
     // Resolves what the list shows after a (re-)open: a search "go to track" selects the requested row
     // and scrolls to it; otherwise the selection is cleared and the playing row — marked by the breathing
-    // glow — is brought into view. Resets the backing field first so the setter always fires even when
-    // the index is unchanged, and defers to Background so the ListBox has realized the new items.
+    // glow — is brought into view. Always notifies, even when the index is unchanged, and defers to Background
+    // so the ListBox has realized the new items.
     private void ReassertSelection(TrackId? focusTrackId)
     {
         var trackIndex = focusTrackId is { } id
             ? Tracks.Select((vm, i) => (vm, i)).FirstOrDefault(x => x.vm.Track.Id == id, (null!, -1)).i
             : -1;
 
-        _selectedTrackIndex = int.MinValue;
+        // Cleared at once (without a notification) so the ListBox does not briefly select a stale row of the
+        // rebuilt items, then asserted once it has realised them.
+        _selectedTrackIndex = -1;
         OnUi(
             () =>
             {
-                SelectedTrackIndex = trackIndex;
+                AssertSelectedTrackIndex(trackIndex);
                 if (trackIndex >= 0)
                 {
                     PlayingRow.RefreshGlow(Items, OpenCollectionId);
-                    PlayingRow.ScrollTo(TrackItemsBuilder.TrackIndexToItemIndex(Items, trackIndex));
+                    PlayingRow.ScrollTo(_itemIndexes.ItemOf(trackIndex));
                 }
                 else
                 {
@@ -515,7 +514,6 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         }
     }
 
-    // Re-hydrates and rebuilds the open album's track rows when a browse snapshot changes its track set.
     // Whether the rows already show exactly these tracks. By identity, not by count: a rescan that replaced
     // one file with another — a track re-ripped to a different format — leaves the count alone and still needs
     // the rows rebuilt, and a count check would leave a row naming a file no longer on disk.
@@ -539,6 +537,8 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
     // editable rows need the live AlbumTrack (sidecar / fingerprint editing, rating write-back), so we
     // re-read the authoritative album by id from the store rather than reconstructing it from the frozen
     // copy — carry the id, re-hydrate the aggregate.
+    //
+    // Re-hydrates and rebuilds the open album's track rows when a browse snapshot changes its track set.
     private async Task ReloadOpenAlbumAsync(TrackCollectionSnapshot collection)
     {
         // Gate on the UI thread before touching the store: only the album already open here reloads, and
@@ -577,32 +577,16 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
         }
 
         // The bus delivers on a background thread; all access to the UI-bound Tracks collection must run on
-        // the dispatcher, or it races the load lambda enumerating Tracks in RebuildItems.
+        // the dispatcher, or it races the load lambda enumerating Tracks in RebuildItems. The user may also
+        // have opened another album while the store was being read, which TryApplyHydrated checks.
         OnUi(() =>
         {
-            // Become the hydrated album, exactly as the first open does. The rows are positions *into*
-            // SelectedTrackCollection — that is what a play request carries — so rebuilding one without the
-            // other publishes an index the collection no longer has, and the play is refused ("index 1 is
-            // out of range for collection … with 1 track(s)") until the app is restarted. It stays a live
-            // Models.Album, which is what the album operations downcast it to.
-            hydrated.MediaPool ??= (SelectedTrackCollection as Models.Album)?.MediaPool;
-            SelectedTrackCollection = hydrated;
-            SyncCollectionHeader();
-            UpdateCurrentAlbumViewModel();
-            _trackSubscriptions.Clear();
-            Tracks.Clear();
-            Tracks.AddRange(hydrated.OrderedTracks.Cast<Models.AlbumTrack>().Select((track, index) => CreateTrackViewModel(track, index)));
-            RebuildItems();
-            // Clear the selection and bring the playing row (marked by the glow) into view, after the
-            // ListBox has processed the new items.
-            _selectedTrackIndex = int.MinValue;
-            OnUi(
-                () =>
-                {
-                    SelectedTrackIndex = -1;
-                    PlayingRow.ScrollToPlaying(Items, OpenCollectionId);
-                },
-                DispatcherPriority.Background);
+            if (TryApplyHydrated(hydrated))
+            {
+                // Clear the selection and bring the playing row (marked by the glow) into view, after the
+                // ListBox has processed the new items.
+                ReassertSelection(null);
+            }
         });
     }
 
@@ -636,33 +620,24 @@ internal class TrackListViewModel : TrackDetailsViewModelBase, IAlbumEditorHost
 
         OnUi(() =>
         {
-            // Update fields in-place rather than swapping in the snapshot: SelectedTrackCollection must stay
-            // the live Models.Album (its AlbumTrack instances back the track view models and any in-flight
-            // playback), so we mirror the changed values onto it instead of replacing it.
-            SelectedTrackCollection.Name = e.Album.Name;
-
-            // Adopt the latest concurrency version so the next save checks against it — essential after a
-            // conflict reload, otherwise the editor keeps its stale version and would conflict forever.
-            // Artist/Year are album-only descriptors, so they're mirrored inside the Album cast too.
+            // The open collection is always the live Models.Album (its AlbumTrack instances back the track
+            // view models and any in-flight playback), so the published values are mirrored onto it rather
+            // than swapped in.
             if (SelectedTrackCollection is Models.Album current)
             {
-                current.Artist = e.Album.Artist;
-                current.Year = e.Album.Year;
-                current.Version = e.Album.Version;
+                // Genres can be filled in after the album opened (a MusicBrainz scan aggregates and persists
+                // them on save). The in-memory instance is also the playing collection, so auto-mode EQ
+                // re-resolves them without the album being reopened.
+                var genresChanged = current.GenresDifferFrom(e.Album);
+                current.AdoptFrom(e.Album);
 
-                // A background relocation (rename → move folder → delete the old one) commits new track file
-                // paths and a new album folder. Adopt them onto the live album so playback and a subsequent
-                // move resolve to the new location — and re-baseline the open edit session so the move isn't
-                // mistaken for an unsaved edit. Without this the open view keeps pointing at the deleted old
-                // folder until reopened. A metadata-only update carries identical paths (no-op).
-                AlbumEditOperations.AdoptRelocation(current, e.Album, Editor.EditSession);
+                // A background relocation (rename, move folder, delete the old one) commits new track file
+                // paths and a new album folder; the live album and the edit session adopt them so playback and
+                // a subsequent move resolve to the new location. A metadata-only update carries identical paths.
+                Editor.EditSession.AdoptRelocation(current, e.Album);
 
-                // Genres can be filled in after the album opened (a MusicBrainz scan aggregates and
-                // persists them on save). Mirror them onto the in-memory instance — which is also the
-                // playing collection — so auto-mode EQ re-resolves without the album being reopened.
-                if (!current.Genres.SequenceEqual(e.Album.Genres, StringComparer.OrdinalIgnoreCase))
+                if (genresChanged)
                 {
-                    current.Genres = [..e.Album.Genres];
                     MessageBus.Publish(
                         new PlayingCollectionGenresChangedEvent(current.CollectionId, [..current.Genres]));
                 }

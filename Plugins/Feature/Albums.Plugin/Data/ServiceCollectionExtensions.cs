@@ -14,8 +14,17 @@ internal static class ServiceCollectionExtensions
     {
         services
             .AddDbContext<AlbumContext>()
-            .AddScoped<IAlbumRepository, AlbumRepository>()
+            .AddAlbumRepository()
             .AddUnitOfWork<AlbumContext>()
             .AddDatabaseMigrator<AlbumContext>();
+    }
+
+    // One scoped repository behind both ports, so the reads and the staged writes of a scope share a context.
+    public static IServiceCollection AddAlbumRepository(this IServiceCollection services)
+    {
+        return services
+            .AddScoped<AlbumRepository>()
+            .AddScoped<IAlbumReader>(sp => sp.GetRequiredService<AlbumRepository>())
+            .AddScoped<IAlbumWriter>(sp => sp.GetRequiredService<AlbumRepository>());
     }
 }

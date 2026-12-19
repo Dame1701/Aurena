@@ -13,7 +13,7 @@ internal sealed class AlbumCleanupNodeIdentity() : NodeIdentity(
 
 /// <summary>
 ///     The relocation's final, best-effort step (§12.2): remove the old folder now the copy and pointer-flip
-///     have moved the album. It reuses <see cref="IAlbumFolderSyncService.QueueFolderDeletionAsync" />, which
+///     have moved the album. It reuses <see cref="IAlbumFolderSyncService.DeleteFolderAsync" />, which
 ///     queues the delete for durable retry and tidies any now-empty ancestor folders — so this always reports
 ///     <c>Succeeded</c> and never blocks the workflow on a transient lock.
 /// </summary>
@@ -31,7 +31,7 @@ internal sealed class AlbumCleanupNode(
         }
 
         var oldDir = mediaPoolService.Resolve(Parameters.MediaPoolId, Parameters.OldDirRelative);
-        await folderSyncService.QueueFolderDeletionAsync(oldDir, pool.RootPath);
+        await folderSyncService.DeleteFolderAsync(oldDir, pool.RootPath);
         return WorkflowOutcome.Succeeded;
     }
 }

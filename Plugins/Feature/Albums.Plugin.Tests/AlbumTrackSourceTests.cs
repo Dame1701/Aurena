@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Data.Repository;
+using Albums.Plugin.Data;
 using Albums.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
@@ -13,7 +15,6 @@ using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using AlbumContext = Albums.Plugin.Data.Repository.AlbumContext;
 using AlbumRepository = Albums.Plugin.Data.Repository.AlbumRepository;
-using IAlbumRepository = Albums.Plugin.Data.Repository.IAlbumRepository;
 using AlbumEntity = Albums.Plugin.Data.Models.Album;
 using TrackEntity = Albums.Plugin.Data.Models.AlbumTrack;
 
@@ -32,7 +33,7 @@ public sealed class AlbumTrackSourceTests : IDisposable
 
         var services = new ServiceCollection();
         services.AddDbContext<AlbumContext>(o => o.UseSqlite(_connection));
-        services.AddScoped<IAlbumRepository, AlbumRepository>();
+        services.AddAlbumRepository();
         services.AddUnitOfWork<AlbumContext>();
         _provider = services.BuildServiceProvider();
 
@@ -64,7 +65,7 @@ public sealed class AlbumTrackSourceTests : IDisposable
         album.Tracks.Add(track);
 
         using var scope = _provider.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
+        await scope.ServiceProvider.GetRequiredService<IAlbumWriter>().AddOrUpdateAsync(album);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
         return track;
     }
@@ -87,7 +88,7 @@ public sealed class AlbumTrackSourceTests : IDisposable
         }
 
         using var scope = _provider.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
+        await scope.ServiceProvider.GetRequiredService<IAlbumWriter>().AddOrUpdateAsync(album);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
         return tracks;
     }
@@ -103,6 +104,17 @@ public sealed class AlbumTrackSourceTests : IDisposable
         Assert.Equal("War Pigs", described.Name);
         Assert.Equal("Paranoid", described.AlbumName);
         Assert.Equal("Black Sabbath", described.ArtistName);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_gives_the_track_the_absolute_path_of_its_file()
+    {
+        var track = await SeedTrackAsync();
+        _mediaPool.ResolvePath(Arg.Any<TrackEntity>()).Returns(ci => "/pool/" + ((TrackEntity)ci[0]).FilePath);
+
+        var resolved = await NewSource().ResolveAsync(track.Id.ToString());
+
+        Assert.Equal("/pool/Black Sabbath/Paranoid/01.flac", Assert.IsAssignableFrom<IFileTrack>(resolved).FilePath);
     }
 
     [Fact]

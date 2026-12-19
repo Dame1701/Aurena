@@ -4,7 +4,6 @@
 // -
 using Aurena.UI.Common;
 using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Albums.Plugin.Tracks;
 
@@ -18,6 +17,9 @@ internal partial class ConfirmDialog : WindowDialog
 
     public static readonly StyledProperty<string> CancelTextProperty =
         AvaloniaProperty.Register<ConfirmDialog, string>(nameof(CancelText), "Cancel");
+
+    public static readonly StyledProperty<bool> ShowCancelProperty =
+        AvaloniaProperty.Register<ConfirmDialog, bool>(nameof(ShowCancel), true);
 
     private bool _confirmed;
 
@@ -51,29 +53,35 @@ internal partial class ConfirmDialog : WindowDialog
         set => SetValue(CancelTextProperty, value);
     }
 
-    public static async Task<bool> ShowAsync(string title, string message, string confirmText = "Continue",
-        string cancelText = "Cancel")
+    public bool ShowCancel
     {
-        var dialog = new ConfirmDialog
+        get => GetValue(ShowCancelProperty);
+        set => SetValue(ShowCancelProperty, value);
+    }
+
+    public static Task<bool> ShowAsync(string title, string message, string confirmText = "Continue",
+        string cancelText = "Cancel")
+        => RunAsync(new ConfirmDialog
         {
             Title = title,
             Message = message,
             ConfirmText = confirmText,
             CancelText = cancelText
-        };
+        });
 
-        var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
-        if (owner is not null)
+    // An acknowledgement rather than a question: one "OK" button, nothing to decline.
+    public static Task ShowNoticeAsync(string title, string message)
+        => RunAsync(new ConfirmDialog
         {
-            await dialog.ShowDialog(owner);
-        }
-        else
-        {
-            var tcs = new TaskCompletionSource();
-            dialog.Closed += (_, _) => tcs.TrySetResult();
-            dialog.Show();
-            await tcs.Task;
-        }
+            Title = title,
+            Message = message,
+            ConfirmText = "OK",
+            ShowCancel = false
+        });
+
+    private static async Task<bool> RunAsync(ConfirmDialog dialog)
+    {
+        await dialog.ShowModalAsync();
 
         return dialog._confirmed;
     }

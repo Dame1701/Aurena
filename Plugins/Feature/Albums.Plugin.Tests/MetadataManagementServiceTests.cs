@@ -6,6 +6,7 @@ using Albums.Plugin.Data.Models;
 using Albums.Plugin.Metadata;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace Albums.Plugin.Tests;
 
@@ -23,9 +24,13 @@ public sealed class MetadataManagementServiceTests
         => new(
             _fpcalc, _acoustId, _musicBrainz, NullLogger<MetadataManagementService>.Instance);
 
-    private static TrackTags Tags(string title = "Song", string artist = "Artist", double minConfidence = 0.8)
-        => new(title, artist, "Album", 2000, 1, 1, "", [
-        ], minConfidence);
+    private const double MinimumConfidence = 0.8;
+
+    private static EmbeddedTags Tags(string title = "Song", string artist = "Artist")
+        => EmbeddedTags.Empty with
+        {
+            Title = title, Artist = artist, Album = "Album", Year = 2000, TrackNumber = 1, DiscNumber = 1
+        };
 
     private static MusicBrainzRecording Recording(string id, string title, string artist, double confidence, IReadOnlyList<ReleaseCandidate>? candidates = null)
         => new(id, title, artist, "Album", 2000, 1, confidence, candidates ??
@@ -33,30 +38,17 @@ public sealed class MetadataManagementServiceTests
         ], [
         ]);
 
-    // ── IsFpcalcAvailable ────────────────────────────────────────────────────────
-
-    [Fact]
-    public void IsFpcalcAvailable_DelegatesToFpcalcService()
-    {
-        // Arrange
-        _fpcalc.IsAvailable.Returns(true);
-
-        // Act / Assert
-        Assert.True(CreateService().IsFpcalcAvailable);
-    }
-
     // ── IdentifyByFingerprint: failure statuses ──────────────────────────────────
 
     [Fact]
     public async Task IdentifyByFingerprint_FpcalcUnavailable_ReturnsFpcalcUnavailableStatus()
     {
         // Arrange — no fingerprint and fpcalc reports unavailable.
-        _fpcalc.IsAvailable.Returns(false);
         _fpcalc.GetFingerprintAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns((FpcalcResult?)null);
+            .ThrowsAsync(new FpcalcNotInstalledException("fpcalc", new InvalidOperationException()));
 
         // Act
-        var result = await CreateService().IdentifyByFingerprintAsync("/x.flac", Tags(), "key");
+        var result = await CreateService().IdentifyByFingerprintAsync("/x.flac", Tags(), "key", MinimumConfidence);
 
         // Assert
         Assert.Equal(IdentificationStatus.FpcalcUnavailable, result.Status);
@@ -67,12 +59,11 @@ public sealed class MetadataManagementServiceTests
     public async Task IdentifyByFingerprint_FingerprintFails_ButFpcalcAvailable_ReturnsFingerprintFailed()
     {
         // Arrange — fpcalc is present but produced no fingerprint (e.g. a decode failure).
-        _fpcalc.IsAvailable.Returns(true);
         _fpcalc.GetFingerprintAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((FpcalcResult?)null);
 
         // Act
-        var result = await CreateService().IdentifyByFingerprintAsync("/x.flac", Tags(), "key");
+        var result = await CreateService().IdentifyByFingerprintAsync("/x.flac", Tags(), "key", MinimumConfidence);
 
         // Assert
         Assert.Equal(IdentificationStatus.FingerprintFailed, result.Status);
@@ -85,10 +76,10 @@ public sealed class MetadataManagementServiceTests
         _fpcalc.GetFingerprintAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new FpcalcResult("fp", 180));
         _acoustId.LookupAsync("key", "fp", 180, Arg.Any<CancellationToken>())
-            .Returns(Array.Empty<AcoustIdMatchDto>());
+            .Returns(Array.Empty<AcoustIdMatch>());
 
         // Act
-        var result = await CreateService().IdentifyByFingerprintAsync("/x.flac", Tags(), "key");
+        var result = await CreateService().IdentifyByFingerprintAsync("/x.flac", Tags(), "key", MinimumConfidence);
 
         // Assert
         Assert.Equal(IdentificationStatus.NoMatch, result.Status);
@@ -103,11 +94,11 @@ public sealed class MetadataManagementServiceTests
         _acoustId.LookupAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<double>(), Arg.Any<CancellationToken>())
             .Returns(new[]
             {
-                new AcoustIdMatchDto("rec-low", 0.2)
+                new AcoustIdMatch("rec-low", 0.2)
             });
 
         // Act
-        var result = await CreateService().IdentifyByFingerprintAsync("/x.flac", Tags(), "key");
+        var result = await CreateService().IdentifyByFingerprintAsync("/x.flac", Tags(), "key", MinimumConfidence);
 
         // Assert
         Assert.Equal(IdentificationStatus.NoMatch, result.Status);
@@ -126,7 +117,7 @@ public sealed class MetadataManagementServiceTests
         _acoustId.LookupAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<double>(), Arg.Any<CancellationToken>())
             .Returns(new[]
             {
-                new AcoustIdMatchDto("rec-1", 0.95)
+                new AcoustIdMatch("rec-1", 0.95)
             });
         _musicBrainz.GetRecordingAsync("rec-1", 0.95, Arg.Any<CancellationToken>())
             .Returns(Recording("rec-1", "Song", "Artist", 0.95));
@@ -135,7 +126,7 @@ public sealed class MetadataManagementServiceTests
             .Returns(Array.Empty<ReleaseCandidate>());
 
         // Act
-        var result = await CreateService().IdentifyByFingerprintAsync("/x.flac", Tags(), "key");
+        var result = await CreateService().IdentifyByFingerprintAsync("/x.flac", Tags(), "key", MinimumConfidence);
 
         // Assert
         Assert.Equal(IdentificationStatus.Matched, result.Status);
@@ -150,7 +141,7 @@ public sealed class MetadataManagementServiceTests
         _fpcalc.GetFingerprintAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new FpcalcResult("fp", 200));
         var matches = Enumerable.Range(0, 5)
-            .Select(i => new AcoustIdMatchDto($"rec-{i}", 0.9))
+            .Select(i => new AcoustIdMatch($"rec-{i}", 0.9))
             .ToArray();
         _acoustId.LookupAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<double>(), Arg.Any<CancellationToken>())
             .Returns(matches);
@@ -160,7 +151,7 @@ public sealed class MetadataManagementServiceTests
             .Returns(Array.Empty<ReleaseCandidate>());
 
         // Act
-        var result = await CreateService().IdentifyByFingerprintAsync("/x.flac", Tags(), "key");
+        var result = await CreateService().IdentifyByFingerprintAsync("/x.flac", Tags(), "key", MinimumConfidence);
 
         // Assert — matched (best of the three), but no more than three recordings were fetched.
         Assert.Equal(IdentificationStatus.Matched, result.Status);
@@ -168,21 +159,50 @@ public sealed class MetadataManagementServiceTests
             .GetRecordingAsync(Arg.Any<string>(), Arg.Any<double>(), Arg.Any<CancellationToken>());
     }
 
-    // ── IdentifyByTags ───────────────────────────────────────────────────────────
+    [Fact]
+    public async Task IdentifyByFingerprint_MusicBrainzUnavailable_IsNotRememberedAsNoMatch()
+    {
+        // Arrange — the first lookup of the recording fails in transit; the second finds it.
+        _fpcalc.GetFingerprintAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new FpcalcResult("fp", 200));
+        _acoustId.LookupAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<double>(), Arg.Any<CancellationToken>())
+            .Returns(new[]
+            {
+                new AcoustIdMatch("rec-1", 0.95)
+            });
+        _musicBrainz.GetRecordingAsync("rec-1", 0.95, Arg.Any<CancellationToken>())
+            .Returns(
+                Task.FromException<MusicBrainzRecording?>(
+                    new MusicBrainzUnavailableException("offline", new HttpRequestException())),
+                Task.FromResult<MusicBrainzRecording?>(Recording("rec-1", "Song", "Artist", 0.95)));
+        _musicBrainz.SearchRecordingsAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<ReleaseCandidate>());
+        var service = CreateService();
+
+        // Act
+        var whileOffline = await service.IdentifyByFingerprintAsync("/x.flac", Tags(), "key", MinimumConfidence);
+        var backOnline = await service.IdentifyByFingerprintAsync("/x.flac", Tags(), "key", MinimumConfidence);
+
+        // Assert
+        Assert.Equal(IdentificationStatus.NoMatch, whileOffline.Status);
+        Assert.Equal(IdentificationStatus.Matched, backOnline.Status);
+    }
+
+    // ── SearchReleasesByTags ───────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task IdentifyByTags_NoReleases_ReturnsNull()
+    public async Task SearchReleasesByTags_NoReleases_ReturnsNone()
     {
         // Arrange
         _musicBrainz.SearchRecordingsAsync("Song", "Artist", Arg.Any<CancellationToken>())
             .Returns(Array.Empty<ReleaseCandidate>());
 
         // Act / Assert
-        Assert.Null(await CreateService().IdentifyByTagsAsync(Tags()));
+        Assert.Empty(await CreateService().SearchReleasesByTagsAsync(Tags()));
     }
 
     [Fact]
-    public async Task IdentifyByTags_WithReleases_ReturnsSynthesizedRecordingFromTags()
+    public async Task SearchReleasesByTags_SearchesOnTheTagsTitleAndArtist()
     {
         // Arrange
         var candidates = new[]
@@ -193,14 +213,10 @@ public sealed class MetadataManagementServiceTests
             .Returns(candidates);
 
         // Act
-        var recording = await CreateService().IdentifyByTagsAsync(Tags("My Song", "My Artist"));
+        var releases = await CreateService().SearchReleasesByTagsAsync(Tags("My Song", "My Artist"));
 
-        // Assert — the recording mirrors the tags and carries the found candidates at full confidence.
-        Assert.NotNull(recording);
-        Assert.Equal("My Song", recording!.Title);
-        Assert.Equal("My Artist", recording.Artist);
-        Assert.Equal(1.0, recording.Confidence);
-        Assert.Single(recording.ReleaseCandidates);
+        // Assert
+        Assert.Equal("rel-1", Assert.Single(releases).MbReleaseId);
     }
 
     // ── GetFirstReleaseDate fallback chain ───────────────────────────────────────
@@ -210,7 +226,7 @@ public sealed class MetadataManagementServiceTests
     {
         // Arrange
         _musicBrainz.GetReleaseGroupAsync("rg-1", Arg.Any<CancellationToken>())
-            .Returns(new MbReleaseGroupInfoDto("rg-1", "1975-11-21", []));
+            .Returns(new ReleaseGroupInfo("rg-1", "1975-11-21", []));
 
         // Act
         var date = await CreateService().GetFirstReleaseDateAsync("rg-1", "rel-1");
@@ -231,7 +247,7 @@ public sealed class MetadataManagementServiceTests
     {
         // Arrange — no group id, so resolve via the release, which yields a stub carrying the date.
         _musicBrainz.GetReleaseGroupViaReleaseAsync("rel-9", Arg.Any<CancellationToken>())
-            .Returns(new MbReleaseGroupInfoDto("rg-9", "1980-01-01", []));
+            .Returns(new ReleaseGroupInfo("rg-9", "1980-01-01", []));
 
         // Act
         var date = await CreateService().GetFirstReleaseDateAsync("", "rel-9");
@@ -247,7 +263,7 @@ public sealed class MetadataManagementServiceTests
     {
         // Arrange
         _musicBrainz.GetReleaseGroupAsync("rg-1", Arg.Any<CancellationToken>())
-            .Returns(new MbReleaseGroupInfoDto("rg-1", "1975-11-21", ["Rock"]));
+            .Returns(new ReleaseGroupInfo("rg-1", "1975-11-21", ["Rock"]));
         var service = CreateService();
 
         // Act — two date lookups plus a genre read, all for the same group.
@@ -271,7 +287,7 @@ public sealed class MetadataManagementServiceTests
     {
         // Arrange
         _musicBrainz.GetReleaseGroupAsync("rg-1", Arg.Any<CancellationToken>())
-            .Returns(new MbReleaseGroupInfoDto("rg-1", "1975-11-21", ["Rock"]));
+            .Returns(new ReleaseGroupInfo("rg-1", "1975-11-21", ["Rock"]));
         var service = CreateService();
         await service.GetFirstReleaseDateAsync("rg-1", "rel-1");
 

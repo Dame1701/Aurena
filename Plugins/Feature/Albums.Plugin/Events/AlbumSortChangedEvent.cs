@@ -3,7 +3,8 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Core.Events;
+using Aurena.Core.MediaLibrary;
 
 namespace Albums.Plugin.Events;
 
-internal sealed record AlbumSortChangedEvent(string SortMode, bool SortDescending) : AppEvent, IDomainEvent;
+internal sealed record AlbumSortChangedEvent(AlbumSortMode SortMode, bool SortDescending) : AppEvent, IDomainEvent;

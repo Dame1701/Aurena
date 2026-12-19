@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Metadata;
+using Albums.Plugin.Data.Repository;
 using Albums.Plugin.Albums;
 using Albums.Plugin.Events;
 using Albums.Plugin.MediaScan;
@@ -21,10 +23,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using AlbumContext = Albums.Plugin.Data.Repository.AlbumContext;
 using AlbumRepository = Albums.Plugin.Data.Repository.AlbumRepository;
-using IAlbumRepository = Albums.Plugin.Data.Repository.IAlbumRepository;
 using ISidecarService = Albums.Plugin.Metadata.ISidecarService;
+using TagLibTagReader = Albums.Plugin.Metadata.TagLibTagReader;
 using AlbumEntity = Albums.Plugin.Data.Models.Album;
-using AlbumSidecar = Albums.Plugin.Data.Models.AlbumSidecar;
+using AlbumSidecar = Albums.Plugin.Metadata.AlbumSidecar;
 using TrackEntity = Albums.Plugin.Data.Models.AlbumTrack;
 
 namespace Albums.Plugin.Tests;
@@ -46,7 +48,7 @@ public sealed class AlbumScanSessionTests : IDisposable
     private readonly DbContextOptions<AlbumContext> _options;
     private readonly MediaPool _pool;
     private readonly string _root;
-    private readonly ISearchService _search = Substitute.For<ISearchService>();
+    private readonly IAlbumSearchIndex _search = Substitute.For<IAlbumSearchIndex>();
     private readonly ISidecarService _sidecars = Substitute.For<ISidecarService>();
 
     public AlbumScanSessionTests()
@@ -190,7 +192,8 @@ public sealed class AlbumScanSessionTests : IDisposable
         var scope = Substitute.For<IServiceScope>();
         var provider = Substitute.For<IServiceProvider>();
         scope.ServiceProvider.Returns(provider);
-        provider.GetService(typeof(IAlbumRepository)).Returns(Substitute.For<IAlbumRepository>());
+        provider.GetService(typeof(IAlbumReader)).Returns(Substitute.For<IAlbumStoreDouble>());
+        provider.GetService(typeof(IAlbumWriter)).Returns(Substitute.For<IAlbumStoreDouble>());
         provider.GetService(typeof(IUnitOfWork<AlbumContext>))
             .Returns(Substitute.For<IUnitOfWork<AlbumContext>>());
         var scopeFactory = Substitute.For<IServiceScopeFactory>();
@@ -200,9 +203,9 @@ public sealed class AlbumScanSessionTests : IDisposable
         pools.GetAllAsync().Returns<Task<IReadOnlyList<MediaPool>>>(_ => throw new InvalidOperationException("boom"));
 
         // Act / Assert — the fault propagates...
-        await Assert.ThrowsAsync<InvalidOperationException>(() => AlbumScanSession.BeginAsync(
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new AlbumScanSessionFactory(
             scopeFactory, Substitute.For<ITrackScanService>(), _search, _bus, pools,
-            new AlbumCache(), NullLogger.Instance, [], () => { }));
+            NullLogger<AlbumScanSessionFactory>.Instance).BeginAsync([], () => { }));
 
         // ...and the scope was disposed, not leaked.
         scope.Received(1).Dispose();
@@ -217,7 +220,8 @@ public sealed class AlbumScanSessionTests : IDisposable
         var scope = Substitute.For<IServiceScope>();
         var provider = Substitute.For<IServiceProvider>();
         scope.ServiceProvider.Returns(provider);
-        provider.GetService(typeof(IAlbumRepository)).Returns(new AlbumRepository(context));
+        provider.GetService(typeof(IAlbumReader)).Returns(new AlbumRepository(context));
+        provider.GetService(typeof(IAlbumWriter)).Returns(new AlbumRepository(context));
         provider.GetService(typeof(IUnitOfWork<AlbumContext>)).Returns(new TestUnitOfWork(context));
         var scopeFactory = Substitute.For<IServiceScopeFactory>();
         scopeFactory.CreateScope().Returns(scope);
@@ -226,10 +230,11 @@ public sealed class AlbumScanSessionTests : IDisposable
         pools.GetAllAsync().Returns([_pool]);
 
         var scanner = new TrackScanService(
-            _sidecars, Substitute.For<ILoudnessService>(), _bus, NullLogger<TrackScanService>.Instance);
-        return await AlbumScanSession.BeginAsync(
-            scopeFactory, scanner, _search, _bus, pools, new AlbumCache(), NullLogger.Instance,
-            [_pool.Id], () => { });
+            _sidecars, new TagLibTagReader(), Substitute.For<ILoudnessService>(), _bus,
+            NullLogger<TrackScanService>.Instance);
+        return await new AlbumScanSessionFactory(
+            scopeFactory, scanner, _search, _bus, pools, NullLogger<AlbumScanSessionFactory>.Instance)
+            .BeginAsync([_pool.Id], () => { });
     }
 
     private async Task<AlbumEntity> SeedOrphanAlbumAsync()
@@ -254,7 +259,7 @@ public sealed class AlbumScanSessionTests : IDisposable
     private async Task<AlbumEntity?> LoadAlbumAsync(AlbumId id)
     {
         await using var context = new AlbumContext(_options);
-        return await new AlbumRepository(context).GetAlbumByIdAsync(id);
+        return await new AlbumRepository(context).GetTrackedAlbumByIdAsync(id);
     }
 
     private async Task<List<AlbumEntity>> AlbumsInDbAsync()

@@ -26,6 +26,15 @@ public static class MediaScanExclusion
         => File.Exists(Path.Combine(directory, MarkerFileName));
 
     /// <summary>
+    ///     True if the folder at <paramref name="relativeDirectory" /> inside the pool rooted at
+    ///     <paramref name="poolRootPath" /> is excluded. An empty relative path is the pool root itself, so the
+    ///     root's own marker decides. For sweeps that enumerate the database rather than walking the disk, and so
+    ///     must skip a stale entry the same way the file scan does.
+    /// </summary>
+    public static bool IsExcluded(string poolRootPath, string relativeDirectory)
+        => IsExcluded(FileUtilities.ToAbsolutePath(poolRootPath, relativeDirectory));
+
+    /// <summary>
     ///     Drops the marker into <paramref name="directory" /> if it isn't already there. Idempotent and
     ///     best-effort: an IO failure is swallowed, not thrown — the caller's real work (a download, a
     ///     relocation) must not fail just because the folder couldn't be marked; worst case the folder is

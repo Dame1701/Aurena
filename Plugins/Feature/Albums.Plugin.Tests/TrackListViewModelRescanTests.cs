@@ -101,4 +101,31 @@ public sealed class TrackListViewModelRescanTests
             $"index {trackChange.NewTrackIndex} is out of range for a collection with "
             + $"{trackChange.TrackCollection.OrderedTracks.Count} track(s)");
     }
+
+    // The reload re-reads the album from the store, and the user can open another one while that read is in
+    // flight. Applying the result then would put the old album's rows under the new album's header, with
+    // play indexes pointing into a collection that is no longer the one shown.
+    [Fact]
+    public async Task AReloadThatFinishesAfterAnotherAlbumWasOpened_LeavesTheNewAlbumAlone()
+    {
+        // Arrange
+        using var harness = new TrackListViewModelHarness();
+        var album = await harness.SeedAndOpenAlbumAsync(1);
+        var otherAlbum = await harness.SeedAlbumAsync(2, "Other Album");
+        var changed = await harness.AddTrackToDatabaseAsync(album, "02.ape");
+        harness.DatabaseGate.Arm();
+        var reload = Task.Run(() => harness.Bus.Publish(
+            new MediaBrowserTrackCollectionChangedEvent(Models.AlbumSnapshot.From(changed), null)));
+        await harness.DatabaseGate.Reached;
+
+        // Act
+        harness.Vm.ShowCollection(otherAlbum, null);
+        harness.DatabaseGate.Release();
+        await reload;
+
+        // Assert
+        Assert.Equal(otherAlbum.CollectionId, harness.Vm.SelectedTrackCollection?.CollectionId);
+        Assert.Equal(2, harness.Vm.Tracks.Count);
+        Assert.All(harness.Vm.Tracks, row => Assert.Equal(otherAlbum.Id, row.Track.AlbumId));
+    }
 }

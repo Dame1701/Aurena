@@ -108,7 +108,7 @@ public sealed class AlbumEngineFailureTests
     }
 
     private AlbumMediaPlayerEngine CreateEngine()
-        => new(Substitute.For<IAudioRuntime>(), new TestBusFormat(), _bus,
+        => new(new TestBusFormat(), _bus,
             NullLogger<AlbumMediaPlayerEngine>.Instance);
 
     private static string WriteUndecodableFile()

@@ -93,18 +93,20 @@ public sealed class AlbumPcmProviderSourceFormatTests
         }
     }
 
-    private static void WaitFor(Func<bool> condition, TimeSpan patience)
+    internal static bool WaitFor(Func<bool> condition, TimeSpan patience)
     {
         var deadline = DateTime.UtcNow + patience;
         while (DateTime.UtcNow < deadline && !condition())
         {
             Thread.Sleep(25);
         }
+
+        return condition();
     }
 
     // Constructing the runtime is also what starts the shared GLib loop, without which no bus message —
     // the codec tag among them — is ever dispatched.
-    private static bool GStreamerAvailable()
+    internal static bool GStreamerAvailable()
     {
         try
         {

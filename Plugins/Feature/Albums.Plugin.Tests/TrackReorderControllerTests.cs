@@ -87,9 +87,9 @@ public class TrackReorderControllerTests
         reorder.Renumber();
 
         // Assert
-        Assert.Equal("1", a.EditIndex);
-        Assert.Equal("2", b.EditIndex);
-        Assert.Equal("3", c.EditIndex);
+        Assert.Equal("1", a.Edit.Index);
+        Assert.Equal("2", b.Edit.Index);
+        Assert.Equal("3", c.Edit.Index);
     }
 
     [Fact]
@@ -105,9 +105,9 @@ public class TrackReorderControllerTests
         reorder.Renumber();
 
         // Assert
-        Assert.Equal("1", d1a.EditIndex);
-        Assert.Equal("2", d1b.EditIndex);
-        Assert.Equal("1", d2a.EditIndex);
+        Assert.Equal("1", d1a.Edit.Index);
+        Assert.Equal("2", d1b.Edit.Index);
+        Assert.Equal("1", d2a.Edit.Index);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public class TrackReorderControllerTests
         // Assert
         Assert.True(moved);
         Assert.Equal([d1t1, d2t1, d1t2], tracks);
-        Assert.Equal("2", d1t2.EditDiscNumber);
+        Assert.Equal("2", d1t2.Edit.DiscNumber);
     }
 
     [Fact]
@@ -202,17 +202,17 @@ public class TrackReorderControllerTests
         // what the list is grouped by, so it is what the numbering has to follow).
         var d1t1 = Track(1, 1);
         var movedToDisc2 = Track(1, 2);
-        movedToDisc2.EditDiscNumber = "2";
+        movedToDisc2.Edit.DiscNumber = "2";
         var tracks = new ObservableCollection<TrackViewModel>([d1t1, movedToDisc2]);
         var reorder = new TrackReorderController(
-            tracks, vm => int.TryParse(vm.EditDiscNumber, out var d) ? d : vm.Track.DiscNumber);
+            tracks, vm => int.TryParse(vm.Edit.DiscNumber, out var d) ? d : vm.Track.DiscNumber);
 
         // Act
         reorder.Renumber();
 
         // Assert
-        Assert.Equal("1", d1t1.EditIndex);
-        Assert.Equal("1", movedToDisc2.EditIndex);
+        Assert.Equal("1", d1t1.Edit.Index);
+        Assert.Equal("1", movedToDisc2.Edit.Index);
     }
 
     // The order a reorder produces is only persisted through EditIndex — the save writes it as Track.Index
@@ -233,9 +233,9 @@ public class TrackReorderControllerTests
 
         // Assert — the list order is the saved order, so the numbers have to follow it
         Assert.Equal([c, a, b], tracks);
-        Assert.Equal("1", c.EditIndex);
-        Assert.Equal("2", a.EditIndex);
-        Assert.Equal("3", b.EditIndex);
+        Assert.Equal("1", c.Edit.Index);
+        Assert.Equal("2", a.Edit.Index);
+        Assert.Equal("3", b.Edit.Index);
     }
 
     [Fact]
@@ -250,8 +250,8 @@ public class TrackReorderControllerTests
         reorder.MoveUp(b);
 
         // Assert
-        Assert.Equal("1", b.EditIndex);
-        Assert.Equal("2", a.EditIndex);
+        Assert.Equal("1", b.Edit.Index);
+        Assert.Equal("2", a.Edit.Index);
     }
 
     [Fact]
@@ -266,8 +266,8 @@ public class TrackReorderControllerTests
         reorder.MoveDown(a);
 
         // Assert
-        Assert.Equal("1", b.EditIndex);
-        Assert.Equal("2", a.EditIndex);
+        Assert.Equal("1", b.Edit.Index);
+        Assert.Equal("2", a.Edit.Index);
     }
 
     [Fact]
@@ -282,15 +282,15 @@ public class TrackReorderControllerTests
         var d2t1 = Track(2, 4);
         var tracks = new ObservableCollection<TrackViewModel>([d1t1, d1t2, d2t1]);
         var reorder = new TrackReorderController(
-            tracks, vm => int.TryParse(vm.EditDiscNumber, out var d) ? d : vm.Track.DiscNumber);
+            tracks, vm => int.TryParse(vm.Edit.DiscNumber, out var d) ? d : vm.Track.DiscNumber);
 
         // Act — drag the last track of disc 1 below the first track of disc 2
         reorder.MoveTo(d1t2, d2t1, false);
 
         // Assert
-        Assert.Equal("1", d1t1.EditIndex); // disc 1, alone now
-        Assert.Equal("1", d2t1.EditIndex); // disc 2 restarts
-        Assert.Equal("2", d1t2.EditIndex);
+        Assert.Equal("1", d1t1.Edit.Index); // disc 1, alone now
+        Assert.Equal("1", d2t1.Edit.Index); // disc 2 restarts
+        Assert.Equal("2", d1t2.Edit.Index);
     }
 
     [Fact]
@@ -305,8 +305,8 @@ public class TrackReorderControllerTests
         Assert.False(reorder.MoveTo(b, b, true)); // onto itself
         Assert.False(reorder.MoveUp(a)); // already at the top
 
-        Assert.Equal("5", a.EditIndex);
-        Assert.Equal("9", b.EditIndex);
+        Assert.Equal("5", a.Edit.Index);
+        Assert.Equal("9", b.Edit.Index);
     }
 
     private static TrackViewModel Track(int disc, int index)

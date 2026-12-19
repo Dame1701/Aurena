@@ -105,11 +105,11 @@ internal partial class AlbumContextMenuButton : ReactiveUserControl<AlbumGridIte
 
         var entries = new List<(int Order, string Label, IconDescriptor? Icon, ICommand Command)>
         {
-            (20, "Get album artwork", PackIconPhosphorIconsKind.Palette, vm.GetArtworkCommand),
-            (30, "Import album artwork", PackIconPhosphorIconsKind.ImageSquare, vm.ImportArtworkCommand),
-            (50, "Rescan album", PackIconPhosphorIconsKind.Barcode, vm.RescanAlbumCommand),
-            (60, "Analyse loudness", PackIconPhosphorIconsKind.SpeakerHigh, vm.AnalyseLoudnessCommand),
-            (100, "Locate in file system", PackIconPhosphorIconsKind.FolderOpen, vm.RevealLocationCommand)
+            (AlbumMenuOrder.GetArtwork, "Get album artwork", PackIconPhosphorIconsKind.Palette, vm.GetArtworkCommand),
+            (AlbumMenuOrder.ImportArtwork, "Import album artwork", PackIconPhosphorIconsKind.ImageSquare, vm.ImportArtworkCommand),
+            (AlbumMenuOrder.Rescan, "Rescan album", PackIconPhosphorIconsKind.Barcode, vm.RescanAlbumCommand),
+            (AlbumMenuOrder.AnalyseLoudness, "Analyse loudness", PackIconPhosphorIconsKind.SpeakerHigh, vm.AnalyseLoudnessCommand),
+            (AlbumMenuOrder.Locate, "Locate in file system", PackIconPhosphorIconsKind.FolderOpen, vm.RevealLocationCommand)
         };
         entries.AddRange(vm.ContextActions.Select(a => (a.Order, a.Label, a.IconKind, a.Command)));
 

@@ -85,7 +85,7 @@ internal sealed class TrackReorderController(
         var discChanged = effectiveDiscNumber(vm) != disc;
         if (discChanged)
         {
-            vm.EditDiscNumber = disc.ToString();
+            vm.Edit.DiscNumber = disc.ToString();
         }
 
         if (!moved && !discChanged)
@@ -103,7 +103,7 @@ internal sealed class TrackReorderController(
     {
         var sorted = tracks
             .OrderBy(effectiveDiscNumber)
-            .ThenBy(vm => int.TryParse(vm.EditIndex, out var n) ? n : int.MaxValue)
+            .ThenBy(vm => int.TryParse(vm.Edit.Index, out var n) ? n : int.MaxValue)
             .ToList();
 
         for (var i = 0; i < sorted.Count; i++)
@@ -134,7 +134,7 @@ internal sealed class TrackReorderController(
             }
 
             discTrackNumber++;
-            vm.EditIndex = discTrackNumber.ToString();
+            vm.Edit.Index = discTrackNumber.ToString();
         }
     }
 }
