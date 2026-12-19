@@ -9,7 +9,6 @@ using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using IAlbumRepository = Albums.Plugin.Data.Repository.IAlbumRepository;
 using Models = Albums.Plugin.Data.Models;
 
 namespace Albums.Plugin.Tests;
@@ -22,12 +21,13 @@ public sealed class AlbumSearchIndexBuilderTests
 
     private readonly AlbumSearchIndexBuilder _builder;
     private readonly SyncBus _bus = new();
-    private readonly IAlbumRepository _repository = Substitute.For<IAlbumRepository>();
-    private readonly ISearchService _search = Substitute.For<ISearchService>();
+    private readonly IAlbumStoreDouble _repository = Substitute.For<IAlbumStoreDouble>();
+    private readonly IAlbumSearchIndex _index = Substitute.For<IAlbumSearchIndex>();
+    private readonly IAlbumSearch _search = Substitute.For<IAlbumSearch>();
 
     public AlbumSearchIndexBuilderTests()
     {
-        _builder = new AlbumSearchIndexBuilder(_search, _bus, NullLogger<AlbumSearchIndexBuilder>.Instance);
+        _builder = new AlbumSearchIndexBuilder(_index, _search, _bus, NullLogger<AlbumSearchIndexBuilder>.Instance);
     }
 
     [Fact]

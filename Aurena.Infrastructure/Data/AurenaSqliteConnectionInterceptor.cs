@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using System.Data.Common;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Aurena.Infrastructure.Data;
@@ -31,6 +32,13 @@ internal sealed class AurenaSqliteConnectionInterceptor : DbConnectionIntercepto
 
     private static void ApplyPragmas(DbConnection connection)
     {
+        // SQLite's built-in lower() folds ASCII only, so "Édith" never matched "édith" in a LINQ ToLower() filter.
+        // Replace it with the same invariant folding the C# side uses.
+        if (connection is SqliteConnection sqlite)
+        {
+            sqlite.CreateFunction("lower", (string? text) => text?.ToLowerInvariant(), isDeterministic: true);
+        }
+
         using var command = connection.CreateCommand();
         command.CommandText =
             "PRAGMA journal_mode=WAL;" +

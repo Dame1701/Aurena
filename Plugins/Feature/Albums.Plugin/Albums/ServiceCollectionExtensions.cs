@@ -20,9 +20,9 @@ internal static class ServiceCollectionExtensions
     public static void AddAlbumServices(this IServiceCollection services)
     {
         services
-            .AddSingleton<IPendingDeletesService>(sp => new PendingDeletesService(
+            .AddSingleton<IPendingFolderDeletes>(sp => new PendingFolderDeletes(
                 Path.Combine(AurenaPaths.DataDirectory, "pending_deletes.json"),
-                sp.GetRequiredService<ILogger<PendingDeletesService>>()))
+                sp.GetRequiredService<ILogger<PendingFolderDeletes>>()))
             .AddSingleton<IAlbumFolderSyncService, AlbumFolderSyncService>()
             // The album relocation workflow (§12.2): its file-set descriptor for the engine's copy node. The
             // domain nodes it uses (pointer-flip, cleanup) are discovered by the engine at boot by reflection.
@@ -48,12 +48,17 @@ internal static class ServiceCollectionExtensions
                     artworkCache, mediaPoolService, bus, contextActions, collectionActions,
                     scopeFactory, workflowEngine, folderContentRemover, album);
             })
+            // The relocation behind a rename: planned from the editor's save, run as a durable workflow.
+            .AddSingleton<AlbumRelocationPlanner>()
+            .AddSingleton<IAlbumRelocationSubmitter, AlbumRelocationSubmitter>()
             .AddSingleton<AlbumsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
             .AddSingleton<AlbumCache>()
+            .AddSingleton<IAlbumEditStore, AlbumEditStore>()
             .AddSingleton<AlbumCommandHandler>()
             .AddSingleton<AlbumSearchIndexBuilder>()
             .AddSingleton<AlbumLibraryQueryService>()
+            .AddSingleton<AlbumScanSessionFactory>()
             .AddSingleton<AlbumMediaLibrary>()
             .AddHostedService<AlbumMediaLibrary>(sp => sp.GetRequiredService<AlbumMediaLibrary>())
             .AddSingleton<ISearchIndexRebuilder>(sp => sp.GetRequiredService<AlbumMediaLibrary>())

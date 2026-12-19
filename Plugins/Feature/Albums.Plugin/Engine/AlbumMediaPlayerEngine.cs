@@ -9,7 +9,6 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging;
-using GstState = Gst.State;
 
 namespace Albums.Plugin.Engine;
 
@@ -26,13 +25,10 @@ internal sealed class AlbumMediaPlayerEngine : PcmProviderEngineBase
     private bool _reasonAlreadyGiven;
 
     public AlbumMediaPlayerEngine(
-        IAudioRuntime runtime,
         IPcmBusFormat busFormat,
         IMemoryMessageBus messageBus,
         ILogger<AlbumMediaPlayerEngine> logger)
     {
-        // Depend on IAudioRuntime only to force GStreamer init ordering before playback.
-        _ = runtime;
         _busFormat = busFormat;
         _messageBus = messageBus;
         _logger = logger;
@@ -50,7 +46,7 @@ internal sealed class AlbumMediaPlayerEngine : PcmProviderEngineBase
 
         _reasonAlreadyGiven = false;
 
-        if (!IsPlayableSource(track.FilePath))
+        if (!PlaybackUri.Resolve(track.FilePath).IsPlayable)
         {
             // The library outlasted the file: moved, renamed, deleted, or on a drive that isn't mounted.
             // Nothing is opened, so no pipeline error follows to explain it — said here or not at all.
@@ -139,23 +135,7 @@ internal sealed class AlbumMediaPlayerEngine : PcmProviderEngineBase
         _messageBus.Publish(new PlayingSourceFormatChangedEvent(trackId, source));
     }
 
-    // Local tracks must exist on disk; streamed tracks (e.g. podcast enclosures) carry an
-    // http(s) URL that playbin opens directly, so don't gate those on File.Exists.
-    private static bool IsPlayableSource(string filePath)
-        => Uri.TryCreate(filePath, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https"
-           || File.Exists(filePath);
-
-    private void OnProviderStateChanged(GstState newState)
-    {
-        var mapped = newState switch
-        {
-            GstState.Playing => PlayerState.Playing,
-            GstState.Paused => PlayerState.Paused,
-            _ => PlayerState.NoMedia
-        };
-
-        UpdateState(mapped);
-    }
+    private void OnProviderStateChanged(PlayerState newState) => UpdateState(newState);
 
     private void OnProviderError(string message, string debug)
     {

@@ -3,7 +3,6 @@
 // ---------------------------------------------------------
 // -
 using System.Text.Json;
-using Albums.Plugin.Data.Models;
 using Microsoft.Extensions.Logging;
 
 namespace Albums.Plugin.Metadata;
@@ -18,11 +17,8 @@ internal interface ISidecarService
     /// </summary>
     bool Exists(string trackFilePath);
     Task WriteAsync(string trackFilePath, TrackSidecar sidecar);
-    Task WriteBaselineAsync(string trackFilePath, TrackTags tags);
-    Task<MusicBrainzRecording?> ReadAsRecordingAsync(string trackFilePath);
     Task<AlbumSidecar?> ReadAlbumAsync(string albumDirectoryPath);
     Task WriteAlbumAsync(string albumDirectoryPath, AlbumSidecar sidecar);
-    Task WriteAlbumBaselineAsync(string albumDirectoryPath, TrackTags tags);
 
     Task WriteAlbumFromCandidateAsync(string albumDirectoryPath, ReleaseCandidate candidate,
         IReadOnlyList<string> genres);
@@ -60,33 +56,8 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
     public async Task WriteAsync(string trackFilePath, TrackSidecar sidecar)
     {
         Directory.CreateDirectory(SidecarPaths.StoreIn(Path.GetDirectoryName(trackFilePath) ?? string.Empty));
-        var path = SidecarPaths.ForTrack(trackFilePath);
-        await using var stream = File.Create(path);
-        await JsonSerializer.SerializeAsync(stream, sidecar, SidecarJsonContext.Default.TrackSidecar);
-    }
-
-    public Task WriteBaselineAsync(string trackFilePath, TrackTags tags)
-        => WriteAsync(trackFilePath, new TrackSidecar
-        {
-            MbRecordingId = tags.MbRecordingId,
-            Title = tags.Title,
-            TrackNumber = tags.TrackNumber,
-            DiscNumber = tags.DiscNumber > 0 ? tags.DiscNumber : 1,
-            Genres = [..tags.Genres]
-        });
-
-    public async Task<MusicBrainzRecording?> ReadAsRecordingAsync(string trackFilePath)
-    {
-        var sidecar = await ReadAsync(trackFilePath);
-        if (sidecar is null || string.IsNullOrEmpty(sidecar.MbRecordingId))
-        {
-            return null;
-        }
-
-        return new MusicBrainzRecording(
-            sidecar.MbRecordingId, sidecar.Title, string.Empty,
-            string.Empty, 0, (int)sidecar.TrackNumber,
-            sidecar.Confidence, [], sidecar.Genres);
+        await WriteAtomicallyAsync(
+            SidecarPaths.ForTrack(trackFilePath), sidecar, SidecarJsonContext.Default.TrackSidecar);
     }
 
     public async Task<AlbumSidecar?> ReadAlbumAsync(string albumDirectoryPath)
@@ -112,20 +83,23 @@ internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
     public async Task WriteAlbumAsync(string albumDirectoryPath, AlbumSidecar sidecar)
     {
         Directory.CreateDirectory(SidecarPaths.StoreIn(albumDirectoryPath));
-        var path = SidecarPaths.ForAlbum(albumDirectoryPath);
-        await using var stream = File.Create(path);
-        await JsonSerializer.SerializeAsync(stream, sidecar, SidecarJsonContext.Default.AlbumSidecar);
+        await WriteAtomicallyAsync(
+            SidecarPaths.ForAlbum(albumDirectoryPath), sidecar, SidecarJsonContext.Default.AlbumSidecar);
     }
 
-    public Task WriteAlbumBaselineAsync(string albumDirectoryPath, TrackTags tags)
-        => WriteAlbumAsync(albumDirectoryPath, new AlbumSidecar
+    // The sidecar is the authoritative store, so a crash mid-write must not leave it truncated: write the
+    // whole document beside it, then swap it in. A killed process leaves a stray .tmp, never a partial sidecar.
+    private static async Task WriteAtomicallyAsync<T>(
+        string path, T sidecar, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> typeInfo)
+    {
+        var temporaryPath = $"{path}.tmp";
+        await using (var stream = File.Create(temporaryPath))
         {
-            ReleaseName = tags.Album,
-            ArtistName = tags.Artist,
-            ReleaseDate = tags.Year > 0 ? tags.Year.ToString() : string.Empty,
-            OriginalReleaseDate = tags.Year > 0 ? tags.Year.ToString() : string.Empty,
-            Genres = [..tags.Genres]
-        });
+            await JsonSerializer.SerializeAsync(stream, sidecar, typeInfo);
+        }
+
+        File.Move(temporaryPath, path, overwrite: true);
+    }
 
     public Task WriteAlbumFromCandidateAsync(
         string albumDirectoryPath, ReleaseCandidate candidate, IReadOnlyList<string> genres)

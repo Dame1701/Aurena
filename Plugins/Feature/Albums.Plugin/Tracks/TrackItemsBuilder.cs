@@ -39,44 +39,4 @@ internal static class TrackItemsBuilder
 
         return items;
     }
-
-    public static int TrackIndexToItemIndex(IReadOnlyList<object> items, int trackIndex)
-    {
-        var trackCount = 0;
-        for (var i = 0; i < items.Count; i++)
-        {
-            if (items[i] is DiscGroupHeaderViewModel)
-            {
-                continue;
-            }
-
-            if (trackCount == trackIndex)
-            {
-                return i;
-            }
-
-            trackCount++;
-        }
-
-        return -1;
-    }
-
-    public static int ItemIndexToTrackIndex(IReadOnlyList<object> items, int itemIndex)
-    {
-        if (itemIndex < 0 || itemIndex >= items.Count || items[itemIndex] is DiscGroupHeaderViewModel)
-        {
-            return -1;
-        }
-
-        var trackCount = 0;
-        for (var i = 0; i < itemIndex; i++)
-        {
-            if (items[i] is not DiscGroupHeaderViewModel)
-            {
-                trackCount++;
-            }
-        }
-
-        return trackCount;
-    }
 }

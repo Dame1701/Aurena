@@ -26,8 +26,6 @@ internal sealed class AlbumTrack : IFileTrack, IRatableTrack, ILoudnessCapableTr
 
     public string? MbRecordingId { get; set; }
 
-    public TrackSidecar? Sidecar { get; set; }
-
     public AlbumId AlbumId { get; set; }
 
     // A cheap signature of the backing file at the last scan (UTC ticks + size), so a re-scan can recognise
@@ -68,4 +66,15 @@ internal sealed class AlbumTrack : IFileTrack, IRatableTrack, ILoudnessCapableTr
 
     // Hydrated from IRatingService; not persisted on the track row (lives in Aud_TrackRating).
     public int Rating { get; set; }
+
+    // A copy of this row as a resolved track carries it: with its album and artist for display and the
+    // absolute path to its file. The row itself, as the database read it, is left as it was.
+    internal AlbumTrack Resolved(string albumName, string artistName, string absoluteFilePath)
+    {
+        var resolved = (AlbumTrack)MemberwiseClone();
+        resolved.AlbumName = albumName;
+        resolved.ArtistName = artistName;
+        resolved.FilePath = absoluteFilePath;
+        return resolved;
+    }
 }

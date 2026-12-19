@@ -32,7 +32,7 @@ public class TrackFingerprintCoordinatorTests
     // FileScanStatus is internal; a private helper keeps it out of the public [Fact] signatures.
     private void AssertTooltipFallback(FileScanStatus status, string expected)
     {
-        var coordinator = Build(Substitute.For<ITrackIdentificationService>());
+        var coordinator = Build(Substitute.For<IMetadataManagementService>());
         var result = new FileScanResult("f.flac", "t", "a", null, status);
 
         var tooltip = coordinator.BuildTooltip(result);
@@ -44,7 +44,7 @@ public class TrackFingerprintCoordinatorTests
     public void BuildTooltip_Matched_ReportsConfidence()
     {
         // Arrange
-        var coordinator = Build(Substitute.For<ITrackIdentificationService>());
+        var coordinator = Build(Substitute.For<IMetadataManagementService>());
         var result = new FileScanResult("f.flac", "t", "a", Recording("r1", "Song", 1, 0.97),
             FileScanStatus.Matched);
 
@@ -59,7 +59,7 @@ public class TrackFingerprintCoordinatorTests
     public async Task ResolveOutcomeAsync_NoWinner_LeavesAlbumMetadataAndShapesTrackSidecar()
     {
         // Arrange — recording carries its own genres and the edit index is non-numeric
-        var identification = Substitute.For<ITrackIdentificationService>();
+        var identification = Substitute.For<IMetadataManagementService>();
         var coordinator = Build(identification);
         var rec = Recording("r1", "Comfortably Numb", 6, genres: ["Jazz"]);
         var inputs = new List<FingerprintTrackInput>
@@ -79,7 +79,6 @@ public class TrackFingerprintCoordinatorTests
             .GetFirstReleaseDateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
 
         var track = Assert.Single(outcome.Tracks);
-        Assert.Null(track.ChosenRelease);
         Assert.Equal("Comfortably Numb", track.Name);
         Assert.Equal("Comfortably Numb", track.ProposedSidecar.Title);
         Assert.Equal("r1", track.ProposedSidecar.MbRecordingId);
@@ -92,7 +91,7 @@ public class TrackFingerprintCoordinatorTests
     public async Task ResolveOutcomeAsync_WithWinner_ResolvesAlbumMetadataAndAssignsRelease()
     {
         // Arrange
-        var identification = Substitute.For<ITrackIdentificationService>();
+        var identification = Substitute.For<IMetadataManagementService>();
         identification.GetFirstReleaseDateAsync("rg1", "rel1", Arg.Any<CancellationToken>())
             .Returns("1985-03-01");
         identification.GetCachedReleaseGroupGenres("rg1").Returns(["Rock"]);
@@ -117,8 +116,6 @@ public class TrackFingerprintCoordinatorTests
         Assert.Equal(["Rock"], outcome.AlbumSidecar.Genres);
 
         var track = Assert.Single(outcome.Tracks);
-        Assert.NotNull(track.ChosenRelease);
-        Assert.Equal("rel1", track.ChosenRelease!.MbReleaseId);
         Assert.Equal(5u, track.ProposedSidecar.TrackNumber); // from EditIndex
         Assert.Equal(["Rock"], track.ProposedSidecar.Genres); // recording had none, falls back to release group
     }
@@ -126,7 +123,7 @@ public class TrackFingerprintCoordinatorTests
     [Fact]
     public void DescribePersistedMatch_AboveThreshold_MatchedWithScanDate()
     {
-        var coordinator = Build(Substitute.For<ITrackIdentificationService>());
+        var coordinator = Build(Substitute.For<IMetadataManagementService>());
         var sidecar = new TrackSidecar
         {
             MbRecordingId = "r1",
@@ -144,7 +141,7 @@ public class TrackFingerprintCoordinatorTests
     [Fact]
     public void DescribePersistedMatch_BelowThreshold_LowConfidence()
     {
-        var coordinator = Build(Substitute.For<ITrackIdentificationService>());
+        var coordinator = Build(Substitute.For<IMetadataManagementService>());
         var sidecar = new TrackSidecar
         {
             MbRecordingId = "r1",
@@ -161,7 +158,7 @@ public class TrackFingerprintCoordinatorTests
     [Fact]
     public void DescribePersistedMatch_NoRecordingId_None()
     {
-        var coordinator = Build(Substitute.For<ITrackIdentificationService>());
+        var coordinator = Build(Substitute.For<IMetadataManagementService>());
         var sidecar = new TrackSidecar
         {
             Confidence = 0.97,
@@ -177,7 +174,7 @@ public class TrackFingerprintCoordinatorTests
     [Fact]
     public void DescribePersistedMatch_LegacySidecarWithoutConfidence_None()
     {
-        var coordinator = Build(Substitute.For<ITrackIdentificationService>());
+        var coordinator = Build(Substitute.For<IMetadataManagementService>());
         var sidecar = new TrackSidecar
         {
             MbRecordingId = "r1"
@@ -199,7 +196,7 @@ public class TrackFingerprintCoordinatorTests
             FingerprintedAt = DateTimeOffset.UtcNow
         };
         var matcher = new AlbumReleaseMatcher();
-        var identification = Substitute.For<ITrackIdentificationService>();
+        var identification = Substitute.For<IMetadataManagementService>();
 
         var strict = new TrackFingerprintCoordinator(
             identification, matcher, new AcoustIdSettings
@@ -216,7 +213,7 @@ public class TrackFingerprintCoordinatorTests
         Assert.Equal(TrackFingerprintStatus.Matched, lenient.DescribePersistedMatch(sidecar).Status);
     }
 
-    private static TrackFingerprintCoordinator Build(ITrackIdentificationService identification)
+    private static TrackFingerprintCoordinator Build(IMetadataManagementService identification)
         => new(identification, new AlbumReleaseMatcher(), Settings);
 
     private static MusicBrainzRecording Recording(

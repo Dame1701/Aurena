@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Metadata;
 using System.Collections.Immutable;
 using System.Text.Json;
 using Albums.Plugin.Albums;
@@ -19,7 +20,7 @@ using NSubstitute;
 using AlbumContext = Albums.Plugin.Data.Repository.AlbumContext;
 using AlbumRepository = Albums.Plugin.Data.Repository.AlbumRepository;
 using AlbumEntity = Albums.Plugin.Data.Models.Album;
-using AlbumSidecar = Albums.Plugin.Data.Models.AlbumSidecar;
+using AlbumSidecar = Albums.Plugin.Metadata.AlbumSidecar;
 using ISidecarService = Albums.Plugin.Metadata.ISidecarService;
 
 namespace Albums.Plugin.Tests;
@@ -88,8 +89,9 @@ public sealed class AlbumDbStoreNodeTests : IDisposable
 
     private AlbumDbStoreNode CreateBoundNode(AlbumContext context)
     {
+        var repository = new AlbumRepository(context);
         var node = new AlbumDbStoreNode(
-            new AlbumRepository(context), new TestUnitOfWork(context), _mediaPools, _sidecars, _bus,
+            repository, repository, new TestUnitOfWork(context), _mediaPools, _sidecars, _bus,
             NullLogger<AlbumDbStoreNode>.Instance);
         ((IParameterisedWorkflowNode)node).BindParameters(JsonSerializer.Serialize(
             new AlbumDbStoreNodeParameters(

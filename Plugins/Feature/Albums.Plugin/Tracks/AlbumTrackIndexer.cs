@@ -102,7 +102,7 @@ internal sealed class AlbumTrackIndexer(IMemoryMessageBus messageBus,
         try
         {
             using var scope = scopeFactory.CreateScope();
-            var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            var repository = scope.ServiceProvider.GetRequiredService<IAlbumReader>();
 
             var batch = new List<TrackFacets>();
             var batchAlbums = new List<Models.Album>();

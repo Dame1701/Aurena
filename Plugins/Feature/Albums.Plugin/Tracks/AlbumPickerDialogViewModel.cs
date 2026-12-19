@@ -2,8 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Metadata;
 using System.Reactive;
-using Albums.Plugin.Data.Models;
 using Aurena.UI;
 using ReactiveUI;
 

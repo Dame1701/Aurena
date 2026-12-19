@@ -29,7 +29,7 @@ public sealed class AlbumDeleteScopeTests
     private readonly IFolderContentRemover _folderContentRemover = Substitute.For<IFolderContentRemover>();
     private readonly SyncBus _bus = new();
     private readonly IMediaPoolService _pools = Substitute.For<IMediaPoolService>();
-    private readonly IAlbumRepository _repository = Substitute.For<IAlbumRepository>();
+    private readonly IAlbumStoreDouble _repository = Substitute.For<IAlbumStoreDouble>();
 
     [Fact]
     public async Task Delete_OffersTheConfirmationWhatTheFolderHoldsThatTheAlbumDoesNotOwn()
@@ -130,7 +130,8 @@ public sealed class AlbumDeleteScopeTests
         _repository.GetAlbumByIdReadOnlyAsync(album.Id).Returns(album);
 
         var provider = Substitute.For<IServiceProvider>();
-        provider.GetService(typeof(IAlbumRepository)).Returns(_repository);
+        provider.GetService(typeof(IAlbumReader)).Returns(_repository);
+        provider.GetService(typeof(IAlbumWriter)).Returns(_repository);
         var scope = Substitute.For<IServiceScope>();
         scope.ServiceProvider.Returns(provider);
         var scopeFactory = Substitute.For<IServiceScopeFactory>();

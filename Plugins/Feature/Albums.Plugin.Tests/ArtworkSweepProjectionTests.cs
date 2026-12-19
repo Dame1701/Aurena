@@ -38,8 +38,8 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
     {
         Publish(WorkflowId.Generate(), Origin, [ArtworkScanNode.LogicalName], 0, WorkflowStatus.Running, 0.5);
 
-        Assert.True(_harness.Vm.ArtworkScanActive);
-        Assert.Equal(0.5, _harness.Vm.ArtworkProgress);
+        Assert.True(_harness.Vm.ArtworkSweep.IsActive);
+        Assert.Equal(0.5, _harness.Vm.ArtworkSweep.Progress);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
         Publish(
             WorkflowId.Generate(), "Scan", ["scan-pool", ArtworkScanNode.LogicalName], 0, WorkflowStatus.Running);
 
-        Assert.False(_harness.Vm.ArtworkScanActive);
+        Assert.False(_harness.Vm.ArtworkSweep.IsActive);
     }
 
     [Fact]
@@ -65,8 +65,8 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
             WorkflowId.Generate(), "Scan", ["scan-pool", ArtworkScanNode.LogicalName], 1, WorkflowStatus.Running,
             0.5);
 
-        Assert.True(_harness.Vm.ArtworkScanActive);
-        Assert.False(_harness.Vm.ArtworkScanCancellable);
+        Assert.True(_harness.Vm.ArtworkSweep.IsActive);
+        Assert.False(_harness.Vm.ArtworkSweep.IsCancellable);
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
         // The tab's own sweep is a single artwork-only node, so it is safe to cancel from here.
         Publish(WorkflowId.Generate(), Origin, [ArtworkScanNode.LogicalName], 0, WorkflowStatus.Running, 0.5);
 
-        Assert.True(_harness.Vm.ArtworkScanCancellable);
+        Assert.True(_harness.Vm.ArtworkSweep.IsCancellable);
     }
 
     [Fact]
@@ -88,8 +88,8 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
             WorkflowId.Generate(), "Scan", ["scan-pool", ArtworkScanNode.LogicalName], 1, WorkflowStatus.Running,
             0.5);
 
-        Assert.True(_harness.Vm.ArtworkScanActive);
-        Assert.Equal(0.5, _harness.Vm.ArtworkProgress);
+        Assert.True(_harness.Vm.ArtworkSweep.IsActive);
+        Assert.Equal(0.5, _harness.Vm.ArtworkSweep.Progress);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
         Publish(
             WorkflowId.Generate(), Origin, ["write-tags", ArtworkScanNode.LogicalName], 0, WorkflowStatus.Running);
 
-        Assert.False(_harness.Vm.ArtworkScanActive);
+        Assert.False(_harness.Vm.ArtworkSweep.IsActive);
     }
 
     [Fact]
@@ -114,10 +114,10 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
 
         _harness.Activate();
 
-        Assert.True(_harness.Vm.ArtworkScanActive);
+        Assert.True(_harness.Vm.ArtworkSweep.IsActive);
 
         // And the tab has genuinely re-attached: its Cancel acts on the recovered workflow, not on nothing.
-        await ExecuteAsync(_harness.Vm.CancelArtworkScanCommand);
+        await ExecuteAsync(_harness.Vm.ArtworkSweep.CancelCommand);
         await _harness.Engine.Received(1).CancelAsync(id, Arg.Any<CancellationToken>());
     }
 
@@ -133,7 +133,7 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
 
         _harness.Activate();
 
-        Assert.False(_harness.Vm.ArtworkScanActive);
+        Assert.False(_harness.Vm.ArtworkSweep.IsActive);
     }
 
     [Fact]
@@ -146,8 +146,8 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
         // being the artwork one would never see this and would stay lit forever.
         Publish(id, Origin, [ArtworkScanNode.LogicalName], 1, WorkflowStatus.Completed);
 
-        Assert.False(_harness.Vm.ArtworkScanActive);
-        Assert.Equal(0, _harness.Vm.ArtworkProgress);
+        Assert.False(_harness.Vm.ArtworkSweep.IsActive);
+        Assert.Equal(0, _harness.Vm.ArtworkSweep.Progress);
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
     [Fact]
     public async Task ManualSweep_IsSubmittedExactlyAsAScanTabArtworkRun()
     {
-        await ExecuteAsync(_harness.Vm.ScanArtworkCommand);
+        await ExecuteAsync(_harness.Vm.ArtworkSweep.ScanCommand);
 
         // The manual button submits the same workflow a Scan-tab artwork-only run would: the whole library (empty
         // pool set — no telling which pools hold albums), exclusive on the shared media-library scan lane (so it
@@ -186,7 +186,7 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
     {
         // The footer's centre cross-fades: while a sweep runs the album count steps aside for the progress
         // readout (ShowAlbumCount goes false even though albums exist), and returns once the sweep ends.
-        _harness.Bus.Publish(new AlbumsAddedEvent(
+        _harness.Bus.Publish(new AlbumGridBatchLoadedEvent(
             [AlbumSnapshot.From(new Album("Album", "Artist", 2000))], true, true));
         Assert.True(_harness.Vm.ShowAlbumCount);
 
@@ -206,13 +206,13 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
         // clearing here the tab keeps showing the last album it illustrated for the whole loudness pass.
         var id = WorkflowId.Generate();
         Publish(id, "Scan", ["scan-pool", ArtworkScanNode.LogicalName, "pool-loudness"], 1, WorkflowStatus.Running, 0.5);
-        Assert.True(_harness.Vm.ArtworkScanActive);
+        Assert.True(_harness.Vm.ArtworkSweep.IsActive);
 
         Publish(id, "Scan", ["scan-pool", ArtworkScanNode.LogicalName, "pool-loudness"], 2, WorkflowStatus.Running, 0.1);
 
-        Assert.False(_harness.Vm.ArtworkScanActive);
-        Assert.Equal(0, _harness.Vm.ArtworkProgress);
-        Assert.Equal(string.Empty, _harness.Vm.ArtworkStatusMessage);
+        Assert.False(_harness.Vm.ArtworkSweep.IsActive);
+        Assert.Equal(0, _harness.Vm.ArtworkSweep.Progress);
+        Assert.Equal(string.Empty, _harness.Vm.ArtworkSweep.StatusMessage);
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
     {
         // The user-visible half of the bug: the footer's centre must hand back to the album count the moment
         // the sweep's node ends, not when the whole scan finally finishes.
-        _harness.Bus.Publish(new AlbumsAddedEvent(
+        _harness.Bus.Publish(new AlbumGridBatchLoadedEvent(
             [AlbumSnapshot.From(new Album("Album", "Artist", 2000))], true, true));
 
         var id = WorkflowId.Generate();
@@ -239,11 +239,11 @@ public sealed class ArtworkSweepProjectionTests : IDisposable
         // carries every workflow in the app, and an unrelated one reporting a non-artwork node must not put
         // out a sweep this tab is genuinely tracking.
         Publish(WorkflowId.Generate(), Origin, [ArtworkScanNode.LogicalName], 0, WorkflowStatus.Running, 0.5);
-        Assert.True(_harness.Vm.ArtworkScanActive);
+        Assert.True(_harness.Vm.ArtworkSweep.IsActive);
 
         Publish(WorkflowId.Generate(), "Other", ["write-tags"], 0, WorkflowStatus.Running);
 
-        Assert.True(_harness.Vm.ArtworkScanActive);
+        Assert.True(_harness.Vm.ArtworkSweep.IsActive);
     }
 
     private void Publish(

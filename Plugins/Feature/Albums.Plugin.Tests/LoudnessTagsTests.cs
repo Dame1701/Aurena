@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Albums.Plugin.MediaScan;
+using Albums.Plugin.Metadata;
 
 namespace Albums.Plugin.Tests;
 

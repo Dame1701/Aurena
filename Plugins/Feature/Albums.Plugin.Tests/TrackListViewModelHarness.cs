@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Data.Repository;
+using Albums.Plugin.Data;
 using Albums.Plugin.Albums;
 using Albums.Plugin.Events;
 using Albums.Plugin.MediaScan;
@@ -21,7 +23,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using AlbumContext = Albums.Plugin.Data.Repository.AlbumContext;
 using AlbumRepository = Albums.Plugin.Data.Repository.AlbumRepository;
-using IAlbumRepository = Albums.Plugin.Data.Repository.IAlbumRepository;
 using Models = Albums.Plugin.Data.Models;
 
 namespace Albums.Plugin.Tests;
@@ -42,8 +43,8 @@ internal sealed class TrackListViewModelHarness : IDisposable
         _connection.Open();
 
         var services = new ServiceCollection();
-        services.AddDbContext<AlbumContext>(o => o.UseSqlite(_connection));
-        services.AddScoped<IAlbumRepository, AlbumRepository>();
+        services.AddDbContext<AlbumContext>(o => o.UseSqlite(_connection).AddInterceptors(DatabaseGate));
+        services.AddAlbumRepository();
         services.AddUnitOfWork<AlbumContext>();
         _provider = services.BuildServiceProvider();
 
@@ -69,10 +70,16 @@ internal sealed class TrackListViewModelHarness : IDisposable
             Store,
             Substitute.For<IBadgeRegistry>(),
             BuildEditorFactory(),
+            Dialogs,
             NullLogger<TrackListViewModel>.Instance);
     }
 
     public SyncBus Bus { get; } = new();
+
+    // Parks the next database read until released, so a test can hold a reload mid-flight and act in the gap.
+    public DatabaseGate DatabaseGate { get; } = new();
+
+    public IEditorDialogs Dialogs { get; } = Substitute.For<IEditorDialogs>();
 
     public IMediaPoolService MediaPool { get; } = Substitute.For<IMediaPoolService>();
 
@@ -95,13 +102,23 @@ internal sealed class TrackListViewModelHarness : IDisposable
     // before this returns) — the open album is fully populated when the task completes.
     public async Task<Models.Album> SeedAndOpenAlbumAsync(int trackCount = 3)
     {
-        var album = new Models.Album("Old Album", "Old Artist", 2000)
+        var summary = await SeedAlbumAsync(trackCount);
+        Vm.ShowCollection(summary, null);
+
+        return (Models.Album)Vm.SelectedTrackCollection!;
+    }
+
+    // Seeds an album like SeedAndOpenAlbumAsync but leaves it unopened, returning the track-less summary the
+    // host passes to ShowCollection. The store's cache is already warm for it.
+    public async Task<Models.Album> SeedAlbumAsync(int trackCount = 3, string name = "Old Album")
+    {
+        var album = new Models.Album(name, "Old Artist", 2000)
         {
-            DirectoryPath = "Old Artist/Old Album"
+            DirectoryPath = $"Old Artist/{name}"
         };
         for (var i = 1; i <= trackCount; i++)
         {
-            album.Tracks.Add(new Models.AlbumTrack($"Old Artist/Old Album/{i:D2}.flac")
+            album.Tracks.Add(new Models.AlbumTrack($"Old Artist/{name}/{i:D2}.flac")
             {
                 AlbumId = album.Id,
                 Name = $"Track {i}",
@@ -112,7 +129,7 @@ internal sealed class TrackListViewModelHarness : IDisposable
 
         using (var scope = _provider.CreateScope())
         {
-            await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
+            await scope.ServiceProvider.GetRequiredService<IAlbumWriter>().AddOrUpdateAsync(album);
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
         }
 
@@ -122,12 +139,10 @@ internal sealed class TrackListViewModelHarness : IDisposable
             Year = album.Year,
             DirectoryPath = album.DirectoryPath
         };
-        Bus.Publish(new AlbumsAddedEvent([Models.AlbumSnapshot.From(summary)], true, true));
+        Bus.Publish(new AlbumGridBatchLoadedEvent([Models.AlbumSnapshot.From(summary)], true, true));
 
         await Store.GetHydratedItemAsync(album.CollectionId);
-        Vm.ShowCollection(summary, null);
-
-        return (Models.Album)Vm.SelectedTrackCollection!;
+        return summary;
     }
 
     // Persists one more track into the album and publishes the AlbumUpdatedEvent the scanner publishes when a
@@ -137,8 +152,8 @@ internal sealed class TrackListViewModelHarness : IDisposable
         Models.Album? rescanned;
         using (var scope = _provider.CreateScope())
         {
-            var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-            rescanned = await repository.GetAlbumByIdAsync(album.Id);
+            var repository = scope.ServiceProvider.GetRequiredService<IAlbumWriter>();
+            rescanned = await repository.GetTrackedAlbumByIdAsync(album.Id);
             rescanned!.Tracks.Add(new Models.AlbumTrack($"{rescanned.DirectoryPath}/{fileName}")
             {
                 AlbumId = album.Id,
@@ -159,8 +174,8 @@ internal sealed class TrackListViewModelHarness : IDisposable
     public async Task<Models.Album> AddTrackToDatabaseAsync(Models.Album album, string fileName)
     {
         using var scope = _provider.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-        var stored = await repository.GetAlbumByIdAsync(album.Id);
+        var repository = scope.ServiceProvider.GetRequiredService<IAlbumWriter>();
+        var stored = await repository.GetTrackedAlbumByIdAsync(album.Id);
         stored!.Tracks.Add(new Models.AlbumTrack($"{stored.DirectoryPath}/{fileName}")
         {
             AlbumId = album.Id,
@@ -181,9 +196,9 @@ internal sealed class TrackListViewModelHarness : IDisposable
         Models.Album? rescanned;
         using (var scope = _provider.CreateScope())
         {
-            var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            var repository = scope.ServiceProvider.GetRequiredService<IAlbumWriter>();
             var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
-            rescanned = await repository.GetAlbumByIdAsync(album.Id);
+            rescanned = await repository.GetTrackedAlbumByIdAsync(album.Id);
             var replaced = rescanned!.Tracks.OrderBy(t => t.Index).Last();
             rescanned.Tracks.Add(new Models.AlbumTrack($"{rescanned.DirectoryPath}/{fileName}")
             {
@@ -202,7 +217,7 @@ internal sealed class TrackListViewModelHarness : IDisposable
             await repository.RemoveStaleTracksAsync(album.Id, onDisk);
             await unitOfWork.SaveChangesAsync();
 
-            rescanned = await repository.GetAlbumByIdAsync(album.Id);
+            rescanned = await repository.GetTrackedAlbumByIdAsync(album.Id);
         }
 
         Bus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(rescanned!)));
@@ -215,17 +230,7 @@ internal sealed class TrackListViewModelHarness : IDisposable
     {
         var album = (Models.Album)Vm.SelectedTrackCollection!;
         var session = Vm.Editor.EditSession;
-        session.EditCollectionName = album.Name;
-        session.EditCollectionArtist = album.Artist;
-        session.EditCollectionYear = album.Year.ToString();
-        session.IsActive = true;
-        foreach (var vm in Vm.Tracks)
-        {
-            vm.ResetEditFields();
-        }
-
-        session.CaptureOriginals(album.Name, album.Artist, album.Year.ToString());
-        session.SubscribeAll();
+        session.Begin(album.Name, album.Artist, album.Year.ToString());
     }
 
     // The AlbumUpdatedEvent a completed relocation publishes: the same album/track ids, but every track and
@@ -270,9 +275,9 @@ internal sealed class TrackListViewModelHarness : IDisposable
     private Func<IAlbumEditorHost, AlbumMetadataEditorViewModel> BuildEditorFactory()
     {
         var dispatcher = new ImmediateDispatcher();
-        var trackIdService = Substitute.For<ITrackIdentificationService>();
+        var trackIdentifier = Substitute.For<ITrackIdentifier>();
+        var albumEditStore = Substitute.For<IAlbumEditStore>();
         var fingerprintCoordinator = Substitute.For<ITrackFingerprintCoordinator>();
-        var dialogs = Substitute.For<IEditorDialogs>();
         var workflowEngine = Substitute.For<IWorkflowEngine>();
         var folderSync = Substitute.For<IAlbumFolderSyncService>();
         var saveCoordinator = Substitute.For<IAlbumSaveCoordinator>();
@@ -283,13 +288,17 @@ internal sealed class TrackListViewModelHarness : IDisposable
         return host => new AlbumMetadataEditorViewModel(
             host,
             (h, s) => new TrackFingerprintViewModel(
-                h, s, dispatcher, MediaPool, fingerprintCoordinator, trackIdService),
+                h, s, dispatcher, MediaPool, fingerprintCoordinator, trackIdentifier, Dialogs,
+                NullLogger<TrackFingerprintViewModel>.Instance),
             (h, s) => new AlbumPersistenceViewModel(
-                h, s, trackIdService, stateLoader,
-                (hh, ss, gate) => new AlbumSaveWorkflow(
-                    hh, ss, gate, dialogs, stateLoader, saveCoordinator, audioPlay, MediaPool, workflowEngine, Bus),
-                (hh, gate) => new WriteTagsWorkflow(hh, gate, dialogs, workflowEngine),
-                (hh, ss) => new SyncFilenamesWorkflow(
-                    hh, ss, dialogs, MediaPool, folderSync, audioPlay, trackIdService, Bus)));
+                h, s, albumEditStore, Dialogs,
+                new AlbumSaveCommand(
+                    Dialogs, stateLoader, saveCoordinator, audioPlay,
+                    new AlbumRelocationPlanner(MediaPool), new AlbumRelocationSubmitter(MediaPool, workflowEngine)),
+                new WriteTagsCommand(Dialogs, workflowEngine),
+                new SyncFilenamesCommand(
+                    Dialogs, MediaPool, folderSync, audioPlay, albumEditStore, Bus)),
+            Dialogs,
+            stateLoader);
     }
 }

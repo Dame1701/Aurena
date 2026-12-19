@@ -35,14 +35,14 @@ internal static class PipelineSourceFormat
             codec = "PCM";
         }
 
-        var bitDepth = CarriesBitDepth(codec) ? WidthOf(rawSampleFormat) : 0;
+        var bitDepth = AudioCodecCatalogue.CarriesBitDepth(codec) ? WidthOf(rawSampleFormat) : 0;
 
         return new AudioSourceFormat(codec, sampleRate, bitDepth, channelCount);
     }
 
-    // GStreamer names a codec for a person reading a log, not for a strip 60 pixels wide. Match the name a
-    // listener knows the file by, most specific first, and fall back to the pipeline's own wording — which
-    // beats an empty chip for anything exotic enough not to be listed.
+    // GStreamer names a codec for a person reading a log, not for a strip 60 pixels wide. Use the name a
+    // listener knows the file by, and fall back to the pipeline's own wording — which beats an empty chip for
+    // anything exotic enough not to be listed.
     private static string CodecName(string? audioCodecTag)
     {
         if (string.IsNullOrWhiteSpace(audioCodecTag))
@@ -51,29 +51,7 @@ internal static class PipelineSourceFormat
         }
 
         var named = audioCodecTag.Trim();
-
-        return true switch
-        {
-            _ when Mentions(named, "FLAC") => "FLAC",
-            _ when Mentions(named, "ALAC") || Mentions(named, "Apple Lossless") => "ALAC",
-            _ when Mentions(named, "MP3") || Mentions(named, "Layer 3") => "MP3",
-            _ when Mentions(named, "MP2") || Mentions(named, "Layer 2") => "MP2",
-            _ when Mentions(named, "MP1") || Mentions(named, "Layer 1") => "MP1",
-            _ when Mentions(named, "AAC") => "AAC",
-            _ when Mentions(named, "Vorbis") => "Vorbis",
-            _ when Mentions(named, "Opus") => "Opus",
-            _ when Mentions(named, "PCM") || Mentions(named, "Uncompressed") => "PCM",
-            _ when Mentions(named, "WMA") || Mentions(named, "Windows Media") => "WMA",
-            // Matched on "Monkey" rather than the full "Monkey's Audio" so the apostrophe GStreamer happens
-            // to emit — straight or typographic — can't decide whether an APE file names its codec.
-            _ when Mentions(named, "Monkey") => "APE",
-            _ when Mentions(named, "WavPack") => "WavPack",
-            _ when Mentions(named, "Musepack") => "Musepack",
-            // GStreamer posts "TTA (True Audio)". Both spellings are matched because the parenthesised name
-            // is the distinctive half and the acronym is what a listener reads on the strip.
-            _ when Mentions(named, "True Audio") || Mentions(named, "TTA") => "TTA",
-            _ => named
-        };
+        return AudioCodecCatalogue.FromDescription(named) ?? named;
     }
 
     private static bool Mentions(string named, string token)
@@ -87,14 +65,6 @@ internal static class PipelineSourceFormat
     // the codec would name the wrapper instead — and briefly, before the real codec tag arrived.
     private static bool HoldsRawPcm(string? containerFormatTag)
         => !string.IsNullOrWhiteSpace(containerFormatTag) && Mentions(containerFormatTag, "AIFF");
-
-    // Only formats that actually quantise samples have a bit depth. A lossy decoder still hands over
-    // samples of some width — mpg123 emits float — but that width is the decoder's choice, not a property
-    // of the file, and reporting it would read as one. Limited to the codecs we can name with certainty.
-    // Musepack is the near miss: lossless-looking company, but lossy, so its decoder's width is exactly the
-    // number this must not print. AIFF needs no entry — it decodes to raw PCM and is named "PCM" here.
-    private static bool CarriesBitDepth(string codec)
-        => codec is "FLAC" or "ALAC" or "PCM" or "APE" or "WavPack" or "TTA";
 
     // The width in a GStreamer raw audio format name: S16LE → 16, F32LE → 32, S24_32LE → 24 (24 real bits
     // carried in 32). The first run of digits is the one that says what the samples are.

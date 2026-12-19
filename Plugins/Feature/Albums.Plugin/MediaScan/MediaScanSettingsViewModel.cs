@@ -3,6 +3,8 @@
 // ---------------------------------------------------------
 // -
 using System.Reactive;
+using System.Reactive.Concurrency;
+using System.Reactive.Linq;
 using Albums.Plugin.Events;
 using Albums.Plugin.Metadata;
 using Aurena.Core.MessageBus;
@@ -14,16 +16,18 @@ using ReactiveUI;
 
 namespace Albums.Plugin.MediaScan;
 
-// The AcoustID section auto-saves: editing the API key or confidence threshold persists on change (the key
-// box commits on focus-loss), with no Save button.
+// The AcoustID section auto-saves: editing the API key or confidence threshold persists once the edit has
+// settled (the key box commits on focus-loss, and a dragged slider is one edit, not one per tick), with no
+// Save button.
 internal class MediaScanSettingsViewModel : ViewModelBase, ISettingsSection
 {
-    private readonly bool _loaded;
+    internal static readonly TimeSpan SettleDelay = TimeSpan.FromMilliseconds(400);
+
     private readonly IMemoryMessageBus _messageBus;
     private readonly AcoustIdSettings _settings;
     private bool _isApiKeyVisible;
 
-    public MediaScanSettingsViewModel(IMemoryMessageBus messageBus, AcoustIdSettings settings)
+    public MediaScanSettingsViewModel(IMemoryMessageBus messageBus, AcoustIdSettings settings, IScheduler? scheduler = null)
     {
         _messageBus = messageBus;
         _settings = settings;
@@ -33,7 +37,11 @@ internal class MediaScanSettingsViewModel : ViewModelBase, ISettingsSection
 
         ToggleApiKeyVisibilityCommand = ReactiveCommand.Create(() => IsApiKeyVisible = !IsApiKeyVisible);
 
-        _loaded = true;
+        // Subscribed after the stored values are seeded, so construction itself persists nothing.
+        Disposables.Add(this.WhenAnyValue(x => x.ApiKey, x => x.MinimumConfidence)
+            .Skip(1)
+            .Throttle(SettleDelay, scheduler ?? TaskPoolScheduler.Default)
+            .Subscribe(_ => Persist()));
     }
 
     public string ApiKey
@@ -42,7 +50,6 @@ internal class MediaScanSettingsViewModel : ViewModelBase, ISettingsSection
         set
         {
             this.RaiseAndSetIfChanged(ref field, value);
-            Persist();
         }
     } = string.Empty;
 
@@ -70,7 +77,6 @@ internal class MediaScanSettingsViewModel : ViewModelBase, ISettingsSection
         set
         {
             this.RaiseAndSetIfChanged(ref field, value);
-            Persist();
         }
     }
 
@@ -84,15 +90,9 @@ internal class MediaScanSettingsViewModel : ViewModelBase, ISettingsSection
 
     private void Persist()
     {
-        // Nothing to save while the constructor is still seeding the stored values.
-        if (!_loaded)
-        {
-            return;
-        }
-
         _settings.ApiKey = ApiKey;
         _settings.MinimumConfidence = MinimumConfidence;
 
-        _messageBus.Publish(new MediaScanSettingsChangedEvent(ApiKey, MinimumConfidence));
+        _messageBus.Publish(new AcoustIdSettingsChangedEvent(ApiKey, MinimumConfidence));
     }
 }

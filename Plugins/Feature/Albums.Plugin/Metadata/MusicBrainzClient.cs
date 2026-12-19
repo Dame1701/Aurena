@@ -15,8 +15,8 @@ internal interface IMusicBrainzClient
     Task<MusicBrainzRecording?> GetRecordingAsync(string mbRecordingId, double confidence,
         CancellationToken ct = default);
 
-    Task<MbReleaseGroupInfoDto?> GetReleaseGroupAsync(string releaseGroupId, CancellationToken ct = default);
-    Task<MbReleaseGroupInfoDto?> GetReleaseGroupViaReleaseAsync(string releaseId, CancellationToken ct = default);
+    Task<ReleaseGroupInfo?> GetReleaseGroupAsync(string releaseGroupId, CancellationToken ct = default);
+    Task<ReleaseGroupInfo?> GetReleaseGroupViaReleaseAsync(string releaseId, CancellationToken ct = default);
 
     Task<IReadOnlyList<ReleaseCandidate>> SearchRecordingsAsync(string title, string artist,
         CancellationToken ct = default);
@@ -44,6 +44,11 @@ internal class MusicBrainzClient(
         try
         {
             using var response = await GetAsync(url, ct);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                return null;
+            }
+
             response.EnsureSuccessStatusCode();
 
             var recording = await response.Content.ReadFromJsonAsync(
@@ -68,11 +73,11 @@ internal class MusicBrainzClient(
         catch (Exception ex)
         {
             logger.LogError(ex, "MusicBrainz recording lookup failed for '{Id}'", mbRecordingId);
-            return null;
+            throw new MusicBrainzUnavailableException($"MusicBrainz recording lookup failed for '{mbRecordingId}'.", ex);
         }
     }
 
-    public async Task<MbReleaseGroupInfoDto?> GetReleaseGroupAsync(
+    public async Task<ReleaseGroupInfo?> GetReleaseGroupAsync(
         string releaseGroupId, CancellationToken ct = default)
     {
         var url = $"https://musicbrainz.org/ws/2/release-group/{releaseGroupId}?inc=genres&fmt=json";
@@ -97,7 +102,7 @@ internal class MusicBrainzClient(
             logger.LogDebug("Release-group {Id}: {Count} genre(s) — {Names}",
                 releaseGroupId, genres.Count, string.Join(", ", genres));
 
-            return new MbReleaseGroupInfoDto(releaseGroupId, rg.FirstReleaseDate ?? string.Empty, genres);
+            return new ReleaseGroupInfo(releaseGroupId, rg.FirstReleaseDate ?? string.Empty, genres);
         }
         catch (OperationCanceledException)
         {
@@ -110,7 +115,7 @@ internal class MusicBrainzClient(
         }
     }
 
-    public async Task<MbReleaseGroupInfoDto?> GetReleaseGroupViaReleaseAsync(
+    public async Task<ReleaseGroupInfo?> GetReleaseGroupViaReleaseAsync(
         string releaseId, CancellationToken ct = default)
     {
         var url = $"https://musicbrainz.org/ws/2/release/{releaseId}?inc=release-groups&fmt=json";
@@ -131,7 +136,7 @@ internal class MusicBrainzClient(
                 return null;
             }
 
-            return new MbReleaseGroupInfoDto(rg.Id, rg.FirstReleaseDate ?? string.Empty, []);
+            return new ReleaseGroupInfo(rg.Id, rg.FirstReleaseDate ?? string.Empty, []);
         }
         catch (OperationCanceledException)
         {
@@ -277,11 +282,11 @@ internal class MusicBrainzClient(
             .ToList();
     }
 
-    private static MbExtractedReleaseDto ExtractReleaseInfo(List<MbReleaseDto>? releases, string artist)
+    private static ExtractedRelease ExtractReleaseInfo(List<MbReleaseDto>? releases, string artist)
     {
         if (releases == null || releases.Count == 0)
         {
-            return new MbExtractedReleaseDto(string.Empty, 0, 0, []);
+            return new ExtractedRelease(string.Empty, 0, 0, []);
         }
 
         var sorted = releases.OrderBy(r => r.Date ?? "9999").ToList();
@@ -300,15 +305,11 @@ internal class MusicBrainzClient(
             {
                 bestAlbum = candidate.ReleaseName;
                 bestTrackNumber = candidate.TrackNumber;
-
-                if (candidate.ReleaseDate.Length >= 4 && uint.TryParse(candidate.ReleaseDate[..4], out var y))
-                {
-                    bestYear = y;
-                }
+                bestYear = ReleaseDate.YearOf(candidate.ReleaseDate);
             }
         }
 
-        return new MbExtractedReleaseDto(bestAlbum, bestYear, bestTrackNumber, candidates);
+        return new ExtractedRelease(bestAlbum, bestYear, bestTrackNumber, candidates);
     }
 
     private static ReleaseCandidate ParseReleaseCandidate(MbReleaseDto releaseDto, string fallbackArtist)
@@ -375,7 +376,7 @@ internal class MusicBrainzClient(
     private static string EscapeLucene(string s)
         => s.Replace("\\", @"\\").Replace("\"", "\\\"");
 
-    private sealed record MbExtractedReleaseDto(
+    private sealed record ExtractedRelease(
         string Album,
         uint Year,
         int TrackNumber,
@@ -454,7 +455,7 @@ internal class MusicBrainzClient(
         List<MbReleaseDto>? Releases);
 }
 
-internal record MbReleaseGroupInfoDto(
+internal record ReleaseGroupInfo(
     string ReleaseGroupId,
     string FirstReleaseDate,
     IReadOnlyList<string> Genres);

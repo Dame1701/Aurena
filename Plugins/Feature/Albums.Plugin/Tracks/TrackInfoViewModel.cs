@@ -2,38 +2,41 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Albums.Plugin.Data.Models;
+using Albums.Plugin.Metadata;
 using Aurena.UI;
 using ReactiveUI;
 using Task = System.Threading.Tasks.Task;
 
 namespace Albums.Plugin.Tracks;
 
-internal class TrackInfoViewModel(TrackViewModel trackVm,
+internal class TrackInfoViewModel(
+    string trackName,
     string absoluteFilePath,
     TrackSidecar? sidecar,
     string albumName,
-    string artistName)
+    string artistName,
+    IAudioFileProbe probe)
     : ViewModelBase
 {
+    private const string Placeholder = "—";
 
-    public string TrackDisplayName { get; } = trackVm.Track.Name ?? "Unknown";
+    public string TrackDisplayName { get; } = trackName;
     public string AlbumName { get; } = albumName;
     public string ArtistName { get; } = artistName;
 
     public TrackSidecar? Sidecar { get; } = sidecar;
     public bool HasSidecar => Sidecar is not null;
 
-    public string SidecarTitle => Sidecar?.Title?.Length > 0 ? Sidecar.Title : "—";
-    public string SidecarMbId => Sidecar?.MbRecordingId?.Length > 0 ? Sidecar.MbRecordingId : "—";
-    public string SidecarTrackNumber => Sidecar is not null ? Sidecar.TrackNumber.ToString() : "—";
-    public string SidecarDiscNumber => Sidecar is not null ? Sidecar.DiscNumber.ToString() : "—";
-    public string SidecarConfidence => Sidecar is not null ? $"{Sidecar.Confidence * 100:F0}%" : "—";
-    public string SidecarGenres => Sidecar?.Genres.Count > 0 ? string.Join(", ", Sidecar.Genres) : "—";
+    public string SidecarTitle => OrDash(Sidecar?.Title);
+    public string SidecarMbId => OrDash(Sidecar?.MbRecordingId);
+    public string SidecarTrackNumber => Sidecar is not null ? Sidecar.TrackNumber.ToString() : Placeholder;
+    public string SidecarDiscNumber => Sidecar is not null ? Sidecar.DiscNumber.ToString() : Placeholder;
+    public string SidecarConfidence => Sidecar is not null ? $"{Sidecar.Confidence * 100:F0}%" : Placeholder;
+    public string SidecarGenres => Sidecar?.Genres.Count > 0 ? string.Join(", ", Sidecar.Genres) : Placeholder;
 
     public string SidecarFingerprintedAt => Sidecar is not null
         ? Sidecar.FingerprintedAt.ToLocalTime().ToString("d MMM yyyy HH:mm")
-        : "—";
+        : Placeholder;
 
     public bool IsInspecting
     {
@@ -62,15 +65,15 @@ internal class TrackInfoViewModel(TrackViewModel trackVm,
         }
     }
 
-    public string FileContainer => FileInfo?.Container is { Length: > 0 } c ? c : "—";
-    public string FileCodec => FileInfo?.Codec is { Length: > 0 } c ? c : "—";
+    public string FileContainer => OrDash(FileInfo?.Container);
+    public string FileCodec => OrDash(FileInfo?.Codec);
 
     public string FileBitrate => FileInfo?.BitrateKbps > 0
         ? $"{(FileInfo.BitrateIsApproximate ? "~" : "")}{FileInfo.BitrateKbps} kbps"
-        : "—";
+        : Placeholder;
 
-    public string FileSampleRate => FileInfo?.SampleRateHz > 0 ? $"{FileInfo.SampleRateHz:N0} Hz" : "—";
-    public string FileBitDepth => FileInfo?.BitDepth > 0 ? $"{FileInfo.BitDepth}-bit" : "—";
+    public string FileSampleRate => FileInfo?.SampleRateHz > 0 ? $"{FileInfo.SampleRateHz:N0} Hz" : Placeholder;
+    public string FileBitDepth => FileInfo?.BitDepth > 0 ? $"{FileInfo.BitDepth}-bit" : Placeholder;
 
     public string FileChannels => FileInfo is not null
         ? FileInfo.Channels switch
@@ -81,23 +84,21 @@ internal class TrackInfoViewModel(TrackViewModel trackVm,
             8 => "8 (7.1)",
             _ => FileInfo.Channels.ToString()
         }
-        : "—";
+        : Placeholder;
 
     public async Task StartInspectionAsync()
     {
         try
         {
-            var result = await Task.Run(() => AudioFileProbe.Probe(absoluteFilePath));
+            var result = await Task.Run(() => probe.Probe(absoluteFilePath));
             FileInfo = result;
             InspectionFailed = result is null;
-        }
-        catch
-        {
-            InspectionFailed = true;
         }
         finally
         {
             IsInspecting = false;
         }
     }
+
+    private static string OrDash(string? value) => string.IsNullOrEmpty(value) ? Placeholder : value;
 }

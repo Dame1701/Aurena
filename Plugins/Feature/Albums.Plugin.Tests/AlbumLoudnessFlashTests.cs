@@ -91,7 +91,7 @@ public sealed class AlbumLoudnessFlashTests
         {
             DirectoryPath = "Fleetwood Mac/Rumours"
         });
-        harness.Bus.PublishSync(new AlbumsAddedEvent(ImmutableArray.Create(snapshot), true, true));
+        harness.Bus.PublishSync(new AlbumGridBatchLoadedEvent(ImmutableArray.Create(snapshot), true, true));
         return snapshot;
     }
 

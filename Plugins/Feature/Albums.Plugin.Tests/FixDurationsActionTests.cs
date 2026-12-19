@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Albums;
 using Albums.Plugin.Data.Models;
 using Albums.Plugin.Data.Repository;
 using Albums.Plugin.Tools.DurationFix;
@@ -23,8 +24,8 @@ public sealed class FixDurationsActionTests
     [Fact]
     public async Task Execute_WhenTheWorkFaults_LogsTheFaultInsteadOfSwallowingIt()
     {
-        var repo = Substitute.For<IAlbumRepository>();
-        repo.GetAlbumByIdAsync(Arg.Any<AlbumId>())
+        var repo = Substitute.For<IAlbumStoreDouble>();
+        repo.GetAlbumByIdReadOnlyAsync(Arg.Any<AlbumId>())
             .Returns(Task.FromException<AlbumEntity?>(new InvalidOperationException("lookup blew up")));
         var logger = new RecordingLogger<FixDurationsAction>();
         var action = new FixDurationsAction(
@@ -47,10 +48,43 @@ public sealed class FixDurationsActionTests
         Assert.IsType<InvalidOperationException>(entry.Exception);
     }
 
-    private static IServiceScopeFactory ScopeFactoryReturning(IAlbumRepository repo)
+    [Fact]
+    public async Task Execute_WhenTheAlbumsMediaPoolIsGone_WarnsAndDoesNotProbeRelativePaths()
+    {
+        var repo = Substitute.For<IAlbumStoreDouble>();
+        var album = new AlbumEntity("An Album", "An Artist", 2000)
+        {
+            MediaPoolId = MediaPoolId.Generate()
+        };
+        album.Tracks.Add(new AlbumTrack("An Artist/An Album/01.flac"));
+        repo.GetAlbumByIdReadOnlyAsync(album.Id).Returns(album);
+        var fixService = Substitute.For<IDurationFixService>();
+        var logger = new RecordingLogger<FixDurationsAction>();
+        var action = new FixDurationsAction(
+            fixService,
+            ScopeFactoryReturning(repo),
+            Substitute.For<IMediaPoolService>(),
+            Substitute.For<IMemoryMessageBus>(),
+            logger);
+
+        action.Execute(new AlbumContextInfo(album.Id, "An Album", "An Artist", "path", album.MediaPoolId));
+
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
+        while (logger.Entries.Count == 0 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+        }
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        await fixService.DidNotReceiveWithAnyArgs().FixAsync(default!, default!, default);
+    }
+
+    private static IServiceScopeFactory ScopeFactoryReturning(IAlbumStoreDouble repo)
     {
         var provider = Substitute.For<IServiceProvider>();
-        provider.GetService(typeof(IAlbumRepository)).Returns(repo);
+        provider.GetService(typeof(IAlbumReader)).Returns(repo);
+        provider.GetService(typeof(IAlbumWriter)).Returns(repo);
         var scope = Substitute.For<IServiceScope>();
         scope.ServiceProvider.Returns(provider);
         var factory = Substitute.For<IServiceScopeFactory>();

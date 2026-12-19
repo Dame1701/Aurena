@@ -17,7 +17,7 @@ internal sealed class AlbumPoolContentContributor(IServiceScopeFactory serviceSc
     public async Task<int> CountTracksInPoolAsync(MediaPoolId poolId)
     {
         using var scope = serviceScopeFactory.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var repository = scope.ServiceProvider.GetRequiredService<IAlbumReader>();
         return await repository.CountTracksInPoolAsync(poolId);
     }
 }

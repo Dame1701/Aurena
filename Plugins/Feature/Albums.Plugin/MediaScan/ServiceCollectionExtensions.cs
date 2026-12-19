@@ -15,10 +15,8 @@ internal static class ServiceCollectionExtensions
     {
         services
             .AddSingleton<ITrackScanService, TrackScanService>()
-            .AddSingleton<ITrackIdentificationService, TrackIdentificationService>()
-            .AddSingleton<AlbumTagWriter>()
-            .AddSingleton<IAlbumTagWriter>(sp => sp.GetRequiredService<AlbumTagWriter>())
-            .AddSingleton<ISidecarTagWriter>(sp => sp.GetRequiredService<AlbumTagWriter>());
+            .AddSingleton<ITrackIdentifier, TrackIdentifier>()
+            .AddSingleton<ISidecarTagWriter, AlbumTagWriter>();
 
         services.AddSingleton<MediaScanSettingsViewModel>(sp =>
             new MediaScanSettingsViewModel(

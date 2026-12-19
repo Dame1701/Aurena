@@ -19,4 +19,10 @@ internal interface IArtworkService
         CancellationToken cancellationToken = default);
 
     Task<bool> GetArtwork(Models.Album album, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Serves a request for one album's art: re-announces what it has, or fetches it if it has none (or
+    ///     <paramref name="replaceExisting" /> asks for a fresh one). Announces the album when art is in place.
+    /// </summary>
+    Task ProvideArtworkAsync(AlbumId albumId, bool replaceExisting);
 }

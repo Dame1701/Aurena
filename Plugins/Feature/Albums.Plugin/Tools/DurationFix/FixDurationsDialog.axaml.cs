@@ -3,9 +3,7 @@
 // ---------------------------------------------------------
 // -
 using Aurena.UI.Common;
-using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
 
 namespace Albums.Plugin.Tools.DurationFix;
 
@@ -18,7 +16,8 @@ internal partial class FixDurationsDialog : WindowDialog
 
     public static async Task ShowAsync(
         FixDurationsViewModel vm,
-        Func<IProgress<DurationFixProgress>, CancellationToken, Task<DurationFixResult>> run)
+        Func<IProgress<DurationFixProgress>, CancellationToken, Task<DurationFixResult>> run,
+        ILogger logger)
     {
         var dialog = new FixDurationsDialog
         {
@@ -28,32 +27,9 @@ internal partial class FixDurationsDialog : WindowDialog
         vm.CloseCommand.Subscribe(_ => dialog.Close());
 
         // Start work in background before showing the dialog so it's running while the
-        // dialog is open. Progress callbacks dispatch back to the UI thread.
-        _ = Task.Run(async () =>
-        {
-            var progress = new Progress<DurationFixProgress>(p => Dispatcher.UIThread.Post(() =>
-            {
-                vm.ProcessedCount = p.Current;
-                vm.TotalCount = p.Total;
-                vm.CurrentTrackName = p.TrackName;
-            }));
+        // dialog is open.
+        _ = vm.RunAsync(run, logger);
 
-            var result = await run(progress, vm.CancellationToken);
-
-            Dispatcher.UIThread.Post(() => vm.Complete(result.Fixed, result.Unchanged, result.Failed));
-        });
-
-        var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
-        if (owner is not null)
-        {
-            await dialog.ShowDialog(owner);
-        }
-        else
-        {
-            var tcs = new TaskCompletionSource();
-            dialog.Closed += (_, _) => tcs.TrySetResult();
-            dialog.Show();
-            await tcs.Task;
-        }
+        await dialog.ShowModalAsync();
     }
 }

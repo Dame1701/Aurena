@@ -4,6 +4,7 @@
 // -
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Threading;
 
@@ -67,10 +68,30 @@ public class WindowDialog : Window
         });
     }
 
+    // The application's main window, or null when there is none (headless, or before start-up has finished).
+    public static Window? MainWindow
+        => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+
     public double HeightFraction
     {
         get => GetValue(HeightFractionProperty);
         set => SetValue(HeightFractionProperty, value);
+    }
+
+    // Shows this dialog modally over the main window and completes when it closes. With no main window to own
+    // it, shows it free-standing instead, so a prompt is never silently dropped.
+    public async Task ShowModalAsync()
+    {
+        if (MainWindow is { } owner)
+        {
+            await ShowDialog(owner);
+            return;
+        }
+
+        var closed = new TaskCompletionSource();
+        Closed += (_, _) => closed.TrySetResult();
+        Show();
+        await closed.Task;
     }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)

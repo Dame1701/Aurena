@@ -7,15 +7,17 @@ using Albums.Plugin.Data.Models;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Albums.Plugin.Data.Repository;
 
-internal interface IAlbumRepository
+// Answering questions about the library. Every read here is untracked: the entities that come back are
+// snapshots, safe to hand across threads and never written back by a later SaveChanges.
+internal interface IAlbumReader
 {
-    Task AddOrUpdateAsync(Album album);
-    Task<Album?> GetAlbumByIdAsync(AlbumId id);
-    Task<Guid?> GetAlbumVersionAsync(AlbumId id);
     Task<Album?> GetAlbumByIdReadOnlyAsync(AlbumId id);
+    Task<Album?> FindAlbumByLocationReadOnlyAsync(MediaPoolId poolId, string directoryPath);
+    Task<Guid?> GetAlbumVersionAsync(AlbumId id);
     Task<List<AlbumId>> GetAllAlbumIdsAsync();
     Task<List<Album>> GetAlbumsByIdsWithTracksAsync(IReadOnlyCollection<AlbumId> ids);
     Task<List<Album>> GetAlbumsInPoolsWithTracksAsync(IReadOnlyCollection<MediaPoolId> poolIds);
@@ -25,19 +27,32 @@ internal interface IAlbumRepository
     Task<List<Album>> GetAllAlbumsAsync();
     IAsyncEnumerable<Album> GetAllAlbumSummariesAsyncEnumerable(AlbumSortMode mode, bool descending);
     IAsyncEnumerable<Album> GetAllAlbumsWithTracksAsyncEnumerable();
+}
+
+// Changing the library: loads an album so it can be edited, then stages the change. Staged only -- the
+// caller that owns the scope commits once through the unit of work.
+internal interface IAlbumWriter
+{
+    Task<Album?> GetTrackedAlbumByIdAsync(AlbumId id);
+    Task<Album?> FindTrackedAlbumByLocationAsync(MediaPoolId poolId, string directoryPath);
+    Task AddOrUpdateAsync(Album album);
+
+    // AddOrUpdateAsync for an edit made against a version the caller loaded earlier: the save is rejected
+    // (DbUpdateConcurrencyException) if another writer has moved the album on since.
+    Task StageEditAsync(Album album, Guid expectedVersion);
+
+    // Lets go of an album whose commit is done, so a long scan does not pile the whole library into memory.
+    void Release(Album album);
+
     Task BackfillGenreIndexAsync();
-    void ExpectVersion(Album album, Guid expectedVersion);
-    Task<Album?> FindAlbumByLocationAsync(MediaPoolId poolId, string directoryPath);
-    void Detach(Album album);
     Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId, HashSet<string> currentRelativePaths);
     Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber, string? mbRecordingId);
     Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration);
     Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths);
     Task<IReadOnlyList<TrackId>> DeleteAlbumAsync(AlbumId id);
-    Task<Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId);
 }
 
-internal class AlbumRepository(AlbumContext context) : IAlbumRepository
+internal class AlbumRepository(AlbumContext context) : IAlbumReader, IAlbumWriter
 {
     private readonly DbSet<Album> _dbSet = context.Set<Album>();
 
@@ -60,27 +75,19 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
 
         await SyncGenreIndexAsync(album);
 
-        // Bump the concurrency token only when the album graph actually changed (a new album, a track
-        // or metadata edit, a genre change) — never for a no-op re-scan. This keeps the token meaningful
-        // (any real change invalidates a version another writer holds; EF's WHERE clause uses the
-        // OriginalValue, which a concurrency-checked caller overrides via ExpectVersion), avoids
-        // rewriting every row on a full-library re-scan, and lets the scan tell a real change from an
-        // unchanged re-seen album — SaveChanges returns 0 — so it only reports genuine updates.
-        if (HasPendingContentChanges())
-        {
-            album.Version = Guid.NewGuid();
-        }
+        StampVersionIfChanged(album);
     }
 
-    // Makes the next save check against the version the caller loaded (not the value re-read from the
-    // database moments ago), so a change committed during the caller's edit session is detected as a
+    // Makes the save check against the version the caller loaded (not the value re-read from the database
+    // moments ago), so a change committed during the caller's edit session is detected as a
     // DbUpdateConcurrencyException. The album must be tracked by this repository's context.
-    public void ExpectVersion(Album album, Guid expectedVersion)
+    public async Task StageEditAsync(Album album, Guid expectedVersion)
     {
+        await AddOrUpdateAsync(album);
         context.Entry(album).Property(a => a.Version).OriginalValue = expectedVersion;
     }
 
-    public Task<Album?> GetAlbumByIdAsync(AlbumId id)
+    public Task<Album?> GetTrackedAlbumByIdAsync(AlbumId id)
     {
         return FindAlbumAsync(a => a.Id == id);
     }
@@ -189,10 +196,10 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         }
     }
 
-    // Reconciles the genre index with album.Genres (the source of truth). Runs at startup: populates
-    // albums saved before the index existed, and drops any orphaned rows. Idempotent — steady-state
-    // writes/deletes keep the index in sync, so this is just a safety net that makes the index
-    // self-healing on each launch.
+    // Startup catch-up for the genre index (album.Genres is the source of truth): indexes albums that have
+    // no index rows at all (saved before the index existed) and drops rows whose album is gone. It does NOT
+    // refresh an album that already has some index rows -- steady-state writes (SyncGenreIndexAsync) keep
+    // those in step. Idempotent.
     public async Task BackfillGenreIndexAsync()
     {
         var genreSet = context.Set<AlbumGenre>();
@@ -233,12 +240,19 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         }
     }
 
-    public Task<Album?> FindAlbumByLocationAsync(MediaPoolId poolId, string directoryPath)
+    public Task<Album?> FindTrackedAlbumByLocationAsync(MediaPoolId poolId, string directoryPath)
     {
         return FindAlbumAsync(a => a.MediaPoolId == poolId && a.DirectoryPath == directoryPath);
     }
 
-    public void Detach(Album album)
+    public Task<Album?> FindAlbumByLocationReadOnlyAsync(MediaPoolId poolId, string directoryPath)
+    {
+        return AlbumsWithIncludes()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.MediaPoolId == poolId && a.DirectoryPath == directoryPath);
+    }
+
+    public void Release(Album album)
     {
         foreach (var track in album.Tracks)
         {
@@ -323,22 +337,36 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         return removedTrackIds;
     }
 
-    public Task<Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId)
-    {
-        return FindAlbumAsync(a => a.MbReleaseGroupId == mbReleaseGroupId);
-    }
-
-    // Whether the tracked graph has any change other than the concurrency token itself: a new or
-    // removed row, or a modified property that isn't Version. The scan detaches each album after its
-    // commit, so the tracker holds only the current album's graph here.
-    private bool HasPendingContentChanges()
+    // Bumps the concurrency token only when this album's own rows changed (a new album, a track or metadata
+    // edit, a genre change) -- never for a no-op re-scan. That keeps the token meaningful (any real change
+    // invalidates a version another writer holds; EF's WHERE clause uses the OriginalValue, which a
+    // concurrency-checked caller overrides via ExpectVersion), avoids rewriting every row on a full-library
+    // re-scan, and lets the scan tell a real change from an unchanged re-seen album -- SaveChanges returns 0
+    // -- so it only reports genuine updates. Other albums staged on the same context do not count.
+    private void StampVersionIfChanged(Album album)
     {
         context.ChangeTracker.DetectChanges();
-        return context.ChangeTracker.Entries().Any(e =>
-            e.State is EntityState.Added or EntityState.Deleted ||
-            e.State == EntityState.Modified &&
-            e.Properties.Any(p => p.IsModified && p.Metadata.Name != nameof(Album.Version)));
+        if (context.ChangeTracker.Entries().Any(e => BelongsTo(e, album.Id) && HasContentChange(e)))
+        {
+            album.Version = Guid.NewGuid();
+        }
     }
+
+    // The album's own rows: itself, its tracks and its genre-index rows. Tracks and genres are matched on
+    // the foreign key, not the Tracks collection, so a track staged for removal still counts.
+    private static bool BelongsTo(EntityEntry entry, AlbumId albumId) => entry.Entity switch
+    {
+        Album a => a.Id == albumId,
+        AlbumTrack t => t.AlbumId == albumId,
+        AlbumGenre g => g.AlbumId == albumId,
+        _ => false
+    };
+
+    // A new or removed row, or a modified property that isn't the concurrency token itself.
+    private static bool HasContentChange(EntityEntry entry) =>
+        entry.State is EntityState.Added or EntityState.Deleted ||
+        entry.State == EntityState.Modified &&
+        entry.Properties.Any(p => p.IsModified && p.Metadata.Name != nameof(Album.Version));
 
     // Rebuilds the album's rows in the AlbumGenre index from album.Genres (the source of truth). Works
     // for both a brand-new album (no existing rows) and an edited one (genres may have changed): delete
@@ -399,25 +427,34 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         return artist;
     }
 
+    // The order itself is AlbumSortRules'; this only says how to read each field from an Album row.
     private static IQueryable<Album> OrderAlbums(IQueryable<Album> query, AlbumSortMode mode,
         bool descending)
     {
-        return mode switch
+        IOrderedQueryable<Album>? ordered = null;
+        foreach (var step in AlbumSortRules.For(mode))
         {
-            AlbumSortMode.Artist => descending
-                ? query.OrderByDescending(a => a.ArtistRef!.SortName).ThenBy(a => a.Year).ThenBy(a => a.SortName)
-                : query.OrderBy(a => a.ArtistRef!.SortName).ThenBy(a => a.Year).ThenBy(a => a.SortName),
-            AlbumSortMode.Year => descending
-                ? query.OrderByDescending(a => a.Year)
-                : query.OrderBy(a => a.Year),
-            AlbumSortMode.DateAdded => descending
-                ? query.OrderByDescending(a => a.DateAdded)
-                : query.OrderBy(a => a.DateAdded),
-            _ => descending
-                ? query.OrderByDescending(a => a.SortName).ThenBy(a => a.Year)
-                : query.OrderBy(a => a.SortName).ThenBy(a => a.Year)
-        };
+            var key = KeyOf(step.Field);
+            var reversed = step.FollowsDirection && descending;
+            ordered = (ordered, reversed) switch
+            {
+                (null, true) => query.OrderByDescending(key),
+                (null, false) => query.OrderBy(key),
+                (not null, true) => ordered.ThenByDescending(key),
+                (not null, false) => ordered.ThenBy(key)
+            };
+        }
+
+        return ordered ?? query;
     }
+
+    private static Expression<Func<Album, object>> KeyOf(AlbumSortField field) => field switch
+    {
+        AlbumSortField.ArtistSortName => a => a.ArtistRef!.SortName,
+        AlbumSortField.SortName => a => a.SortName,
+        AlbumSortField.Year => a => a.Year,
+        _ => a => a.DateAdded
+    };
 
     private IQueryable<Album> AlbumsWithIncludes()
     {

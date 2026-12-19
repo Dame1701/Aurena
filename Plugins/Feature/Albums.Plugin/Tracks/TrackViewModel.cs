@@ -13,21 +13,22 @@ using ReactiveUI;
 
 namespace Albums.Plugin.Tracks;
 
-internal enum TrackFingerprintStatus
+internal class TrackViewModel : ReactiveObject, ILoudnessTrackRowViewModel
 {
-    None,
-    Running,
-    Matched,
-    LowConfidence,
-    NoMatch,
-    Failed
-}
-
-internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ILoudnessTrackRowViewModel
-{
+    private readonly TrackRowCommands _commands;
     private bool _isEditMode;
 
-    public AlbumTrack Track { get; } = track;
+    // commands is handed the row being built, because the buttons act on it.
+    public TrackViewModel(AlbumTrack track, Func<TrackViewModel, TrackRowCommands>? commands = null)
+    {
+        Track = track;
+        Rating = track.Rating;
+        Loudness = track.Loudness;
+        Edit = new TrackEditBuffer(track);
+        _commands = commands?.Invoke(this) ?? TrackRowCommands.None;
+    }
+
+    public AlbumTrack Track { get; }
 
     // The row contract wants the shared ITrack; the concrete AlbumTrack is what the album view binds to.
     ITrack ITrackRowViewModel.Track => Track;
@@ -54,7 +55,7 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ILoudnessTrack
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = track.Rating;
+    }
 
     // The track's favourite ("love") state. Like Rating, the source of truth is the cross-cutting
     // IFavouriteService (Aud_TrackFavourite); the list VM hydrates this and writes edits back through it.
@@ -70,7 +71,7 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ILoudnessTrack
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = track.Loudness;
+    }
 
     // Lit by the running analysis the moment this track is measured, ahead of its group's commit — the
     // badge shows the work as done while the stored value (and its figures) follow. Display only; a
@@ -81,86 +82,17 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ILoudnessTrack
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public string EditName
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = track.Name;
+    // The edit boxes' text while the album is being edited.
+    public TrackEditBuffer Edit { get; }
 
-    public string EditIndex
-    {
-        get;
-        set
-        {
-            if (int.TryParse(value, out var n))
-            {
-                value = Math.Clamp(n, 1, 99).ToString();
-            }
+    public ICommand MoveUpCommand => _commands.MoveUp;
 
-            this.RaiseAndSetIfChanged(ref field, value);
-        }
-    } = Math.Clamp(track.Index, 1, 99).ToString();
-
-    public string EditDiscNumber
-    {
-        get;
-        set
-        {
-            if (int.TryParse(value, out var n))
-            {
-                value = Math.Clamp(n, 1, 99).ToString();
-            }
-
-            this.RaiseAndSetIfChanged(ref field, value);
-        }
-    } = Math.Clamp(track.DiscNumber, 1, 99).ToString();
-
-    public ICommand MoveUpCommand
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = ReactiveCommand.Create(() => { });
-
-    public ICommand MoveDownCommand
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = ReactiveCommand.Create(() => { });
+    public ICommand MoveDownCommand => _commands.MoveDown;
 
     public bool IsFingerprinted => !string.IsNullOrEmpty(Track.MbRecordingId);
 
-    public TrackFingerprintStatus FingerprintStatus
-    {
-        get;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(ShowFingerprintMatched));
-            this.RaisePropertyChanged(nameof(ShowFingerprintLowConfidence));
-            this.RaisePropertyChanged(nameof(ShowFingerprintFailed));
-        }
-    }
-
-    public bool IsFingerprintScanning
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public bool IsScanRunning
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public string FingerprintTooltip
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
-
-    public MusicBrainzRecording? FingerprintRecording { get; set; }
-    public ReleaseCandidate? ChosenRelease { get; set; }
+    // The fingerprint scan's result for this row, bound as Fingerprint.*.
+    public TrackFingerprintState Fingerprint { get; } = new();
 
     public TrackSidecar? OriginalSidecar
     {
@@ -192,49 +124,18 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ILoudnessTrack
 
     public bool ShowTrackSidecarEditor => _isEditMode && HasSidecar;
 
-    public bool HasSidecarChanges
-    {
-        get
-        {
-            if (ProposedSidecar is null)
-            {
-                return false;
-            }
-
-            if (OriginalSidecar is null)
-            {
-                return true;
-            }
-
-            return ProposedSidecar.Title != OriginalSidecar.Title
-                   || ProposedSidecar.MbRecordingId != OriginalSidecar.MbRecordingId
-                   || ProposedSidecar.TrackNumber != OriginalSidecar.TrackNumber
-                   || ProposedSidecar.DiscNumber != OriginalSidecar.DiscNumber
-                   || !ProposedSidecar.Genres.SequenceEqual(OriginalSidecar.Genres, StringComparer.OrdinalIgnoreCase);
-        }
-    }
+    // A proposal nobody has confirmed yet: there is one, and it is new or says something the saved sidecar
+    // does not.
+    public bool HasSidecarChanges => ProposedSidecar is { } proposed
+                                     && (OriginalSidecar is not { } original || proposed.DiffersFrom(original));
 
     public string TrackSidecarEditorTooltip => HasSidecarChanges
         ? "Proposed metadata differs from saved — review and confirm changes"
         : "Review and edit the proposed details for this track";
 
-    public ICommand OpenTrackSidecarEditorCommand
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = ReactiveCommand.Create(() => { });
+    public ICommand OpenTrackSidecarEditorCommand => _commands.OpenSidecarEditor;
 
-    public ICommand ShowInfoCommand
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = ReactiveCommand.Create(() => { });
-
-    public bool ShowFingerprintMatched => FingerprintStatus == TrackFingerprintStatus.Matched;
-    public bool ShowFingerprintLowConfidence => FingerprintStatus == TrackFingerprintStatus.LowConfidence;
-
-    public bool ShowFingerprintFailed =>
-        FingerprintStatus is TrackFingerprintStatus.Failed or TrackFingerprintStatus.NoMatch;
+    public ICommand ShowInfoCommand => _commands.ShowInfo;
 
     public IReadOnlyList<TrackContextActionViewModel> ContextActions { get; init; } = [];
     public bool HasContextActions => ContextActions.Count > 0;
@@ -261,10 +162,14 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject, ILoudnessTrack
         this.RaisePropertyChanged(nameof(IsFingerprinted));
     }
 
-    public void ResetEditFields()
+    // The edit buffer, as the save has now committed it, written onto the track model so the row shows the
+    // saved values without the album being re-hydrated, with the recording id the sidecar resolved (for the
+    // view-mode badge).
+    public void ApplyEditToTrack()
     {
-        EditName = Track.Name ?? string.Empty;
-        EditIndex = Math.Clamp(Track.Index, 1, 99).ToString();
-        EditDiscNumber = Math.Clamp(Track.DiscNumber, 1, 99).ToString();
+        Edit.ApplyTo(Track);
+        ApplyMbRecordingId((ProposedSidecar ?? OriginalSidecar)?.MbRecordingId);
     }
+
+    public void ResetEditFields() => Edit.Reset(Track);
 }

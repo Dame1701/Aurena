@@ -3,7 +3,7 @@
 // ---------------------------------------------------------
 // -
 using System.Collections.Immutable;
-using System.Text.Json;
+using Albums.Plugin.Artwork.Sources;
 using Albums.Plugin.Data.Repository;
 using Albums.Plugin.Events;
 using Albums.Plugin.MediaScan;
@@ -13,7 +13,6 @@ using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
-using Aurena.Core.Services.RateLimiting;
 using Aurena.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -23,29 +22,25 @@ namespace Albums.Plugin.Artwork;
 
 internal sealed class ArtworkService : IArtworkService
 {
-    private readonly HttpClient _httpClient;
     private readonly ILogger<ArtworkService> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IRateLimiterRegistry _rateLimiters;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISidecarService _sidecarService;
+    private readonly IReadOnlyList<ICoverArtSource> _sources;
 
-    public ArtworkService(HttpClient httpClient,
+    // The sources are asked in the order given, so the most exact comes first and the album's own folder last.
+    public ArtworkService(IEnumerable<ICoverArtSource> sources,
         IServiceScopeFactory scopeFactory,
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
         ISidecarService sidecarService,
-        IRateLimiterRegistry rateLimiters,
         ILogger<ArtworkService> logger)
     {
-        _httpClient = httpClient;
-        _httpClient.DefaultRequestHeaders.Add("User-Agent", "Aurena/1.0");
+        _sources = [.. sources];
         _logger = logger;
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
-        _messageBus.SubscribeAsync<AlbumArtworkRequestEvent>(AlbumArtworkRequest);
-        _rateLimiters = rateLimiters;
         _scopeFactory = scopeFactory;
         _sidecarService = sidecarService;
     }
@@ -54,7 +49,7 @@ internal sealed class ArtworkService : IArtworkService
         IProgress<ArtworkScanProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         using var scope = _scopeFactory.CreateScope();
-        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumReader>();
 
         var poolMap = await BuildPoolMapAsync();
 
@@ -65,12 +60,12 @@ internal sealed class ArtworkService : IArtworkService
         var allAlbums = await albumRepository.GetAllAlbumsAsync();
         var pending = allAlbums
             .Where(a => poolFilter is null || poolFilter.Contains(a.MediaPoolId))
-            .Select(a => (album: a, poolRoot: ResolvePoolRootPath(a, poolMap)))
-            .Where(x => x.poolRoot is not null
+            .Select(a => (album: a, pool: poolMap.GetValueOrDefault(a.MediaPoolId)))
+            .Where(x => x.pool is not null
                         // Skip a stale album inside an excluded folder (a podcast download area), the same way the
                         // file scan does — a manual sweep runs without the scan that would otherwise prune it.
-                        && !AlbumFolderExclusion.IsInExcludedFolder(x.poolRoot!, x.album.DirectoryPath)
-                        && !File.Exists(FileTypes.GetArtworkStorePath(x.poolRoot!, x.album.Id)))
+                        && !MediaScanExclusion.IsExcluded(x.pool.RootPath, x.album.DirectoryPath)
+                        && !File.Exists(FileTypes.GetArtworkStorePath(x.pool.RootPath, x.album.Id)))
             // Grouped by pool so each pool's albums are contiguous — the sweep then announces one per-pool signal
             // as it crosses into each pool, which the Scan tab uses to breathe that pool's artwork toggle.
             .OrderBy(x => x.album.MediaPoolId.ToString(), StringComparer.Ordinal)
@@ -90,7 +85,7 @@ internal sealed class ArtworkService : IArtworkService
 
         var current = 0;
         MediaPoolId? activePool = null;
-        foreach (var (album, poolRootPath) in pending)
+        foreach (var (album, pool) in pending)
         {
             if (cancellationToken.IsCancellationRequested)
             {
@@ -108,25 +103,11 @@ internal sealed class ArtworkService : IArtworkService
 
             progress?.Report(new ArtworkScanProgress(++current, pending.Count, album.Artist, album.Name));
 
-            EnsureArtworkDirectory(poolRootPath!);
-            var artworkPath = FileTypes.GetArtworkStorePath(poolRootPath!, album.Id);
-
             try
             {
-                if (await GetArtworkCoreAsync(album, poolRootPath!, cancellationToken))
+                if (await FindArtworkAsync(album, pool!, cancellationToken))
                 {
-                    PrepareForEvent(album, poolRootPath!);
-                    _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
-                    AnnounceIllustrated(album);
-                    continue;
-                }
-
-                var folderJpg = FileTypes.CreateArtworkFilename(ResolveAbsoluteDir(album, poolRootPath!));
-                if (File.Exists(folderJpg))
-                {
-                    File.Copy(folderJpg, artworkPath);
-                    PrepareForEvent(album, poolRootPath!);
-                    _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
+                    Announce(album, pool!);
                     AnnounceIllustrated(album);
                 }
             }
@@ -141,157 +122,90 @@ internal sealed class ArtworkService : IArtworkService
     public async Task<bool> GetArtwork(Models.Album album, CancellationToken cancellationToken = default)
     {
         var poolMap = await BuildPoolMapAsync();
-        var poolRootPath = ResolvePoolRootPath(album, poolMap);
-        if (poolRootPath is null)
+        if (!poolMap.TryGetValue(album.MediaPoolId, out var pool))
         {
             return false;
         }
 
-        EnsureArtworkDirectory(poolRootPath);
-        if (!await GetArtworkCoreAsync(album, poolRootPath, cancellationToken))
+        if (!await FindArtworkAsync(album, pool, cancellationToken))
         {
             return false;
         }
 
-        PrepareForEvent(album, poolRootPath);
-        _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
+        Announce(album, pool);
         return true;
     }
 
-    private async Task<bool> GetArtworkCoreAsync(Models.Album album, string poolRootPath,
-        CancellationToken cancellationToken)
-    {
-        var outputFilename = FileTypes.GetArtworkStorePath(poolRootPath, album.Id);
-
-        var albumDir = ResolveAbsoluteDir(album, poolRootPath);
-        var albumSidecar = await _sidecarService.ReadAlbumAsync(albumDir);
-        var mbReleaseId = albumSidecar?.MbReleaseId is { Length: > 0 } id ? id : null;
-        if (mbReleaseId is not null &&
-            await GetArtworkFromCaaReleaseAsync(mbReleaseId, outputFilename, cancellationToken))
-        {
-            return true;
-        }
-
-        if (!string.IsNullOrEmpty(album.MbReleaseGroupId) &&
-            await GetArtworkFromCaaReleaseGroupAsync(album.MbReleaseGroupId, outputFilename, cancellationToken))
-        {
-            return true;
-        }
-
-        var albumCandidates = BuildNameVariants(album.Name);
-        var folderName = Path.GetFileName(ResolveAbsoluteDir(album, poolRootPath).TrimEnd(Path.DirectorySeparatorChar));
-        if (!string.Equals(folderName, album.Name, StringComparison.OrdinalIgnoreCase))
-        {
-            albumCandidates.AddRange(BuildNameVariants(folderName));
-        }
-
-        var artistCandidates = BuildNameVariants(album.Artist);
-
-        foreach (var albumVariant in albumCandidates)
-        {
-            foreach (var artistVariant in artistCandidates)
-            {
-                if (await TryAllServicesAsync(albumVariant, artistVariant, outputFilename, cancellationToken))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private async Task<bool> GetArtworkFromCaaReleaseAsync(
-        string mbReleaseId, string outputFilename, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var imageData = await _rateLimiters.Get(WellKnownRateLimits.CoverArtArchive.Key)
-                .ExecuteAsync(ct => _httpClient.GetByteArrayAsync(
-                    ArtworkUrls.GetCoverArtArchiveUrl(mbReleaseId), ct), cancellationToken);
-            await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
-            return true;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _logger.LogDebug(ex, "CAA release fetch failed for '{Id}'", mbReleaseId);
-            return false;
-        }
-    }
-
-    private async Task<bool> GetArtworkFromCaaReleaseGroupAsync(
-        string mbReleaseGroupId, string outputFilename, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var imageData = await _rateLimiters.Get(WellKnownRateLimits.CoverArtArchive.Key)
-                .ExecuteAsync(ct => _httpClient.GetByteArrayAsync(
-                    ArtworkUrls.GetCoverArtArchiveByReleaseGroupUrl(mbReleaseGroupId), ct), cancellationToken);
-            await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
-            return true;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _logger.LogDebug(ex, "CAA release-group fetch failed for '{Id}'", mbReleaseGroupId);
-            return false;
-        }
-    }
-
-    private async Task AlbumArtworkRequest(AlbumArtworkRequestEvent e)
+    public async Task ProvideArtworkAsync(AlbumId albumId, bool replaceExisting)
     {
         using var scope = _scopeFactory.CreateScope();
-        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumReader>();
 
-        var album = await albumRepository.GetAlbumByIdAsync(e.Id);
+        var album = await albumRepository.GetAlbumByIdReadOnlyAsync(albumId);
         if (album is null)
         {
             return;
         }
 
         var poolMap = await BuildPoolMapAsync();
-        var poolRootPath = ResolvePoolRootPath(album, poolMap);
-        if (poolRootPath is null)
+        if (!poolMap.TryGetValue(album.MediaPoolId, out var pool))
         {
             return;
         }
 
-        EnsureArtworkDirectory(poolRootPath);
-        var artworkPath = FileTypes.GetArtworkStorePath(poolRootPath, album.Id);
-
-        if (File.Exists(artworkPath) && !e.ForceReplace)
+        // Already illustrated and not asked to redo it: just re-announce so any view that lost it repaints.
+        if (File.Exists(FileTypes.GetArtworkStorePath(pool.RootPath, album.Id)) && !replaceExisting)
         {
-            _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
+            Announce(album, pool);
             return;
         }
 
-        if (await GetArtworkCoreAsync(album, poolRootPath, CancellationToken.None))
+        if (await FindArtworkAsync(album, pool, CancellationToken.None))
         {
-            PrepareForEvent(album, poolRootPath);
-            _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
+            Announce(album, pool);
         }
     }
 
-    private async Task<Dictionary<MediaPoolId, string>> BuildPoolMapAsync()
+    // Asks each cover-art source in turn (online first, the album's own folder last) and stores the first image
+    // it is given in the pool's artwork store. Every entry point goes through here, so they cannot disagree about
+    // where art may come from.
+    private async Task<bool> FindArtworkAsync(Models.Album album, MediaPool pool, CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(Path.Combine(pool.RootPath, FileTypes.ArtworkStoreName));
+
+        var query = await BuildQueryAsync(album, ResolveAbsoluteDir(album, pool.RootPath));
+        foreach (var source in _sources)
+        {
+            if (await source.FindAsync(query, cancellationToken) is { } image)
+            {
+                await File.WriteAllBytesAsync(FileTypes.GetArtworkStorePath(pool.RootPath, album.Id), image,
+                    cancellationToken);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task<CoverArtQuery> BuildQueryAsync(Models.Album album, string albumDirectory)
+    {
+        var sidecar = await _sidecarService.ReadAlbumAsync(albumDirectory);
+        return CoverArtQuery.For(album.Name, album.Artist, albumDirectory, sidecar?.MbReleaseId,
+            album.MbReleaseGroupId);
+    }
+
+    // Announces the album's new art. Attaches the pool the album already lives in (its track FilePaths stay
+    // pool-relative) so the snapshot's ArtworkPath resolves.
+    private void Announce(Models.Album album, MediaPool pool)
+    {
+        album.MediaPool = pool;
+        _messageBus.Publish(new AlbumUpdatedEvent(Models.AlbumSnapshot.From(album)));
+    }
+
+    private async Task<Dictionary<MediaPoolId, MediaPool>> BuildPoolMapAsync()
     {
         var pools = await _mediaPoolService.GetAllAsync();
-        return pools.ToDictionary(p => p.Id, p => p.RootPath);
-    }
-
-    private static string? ResolvePoolRootPath(Models.Album album, Dictionary<MediaPoolId, string> poolMap)
-        => poolMap.TryGetValue(album.MediaPoolId, out var root) ? root : null;
-
-    private static void PrepareForEvent(Models.Album album, string poolRootPath)
-    {
-        // Attach the pool reference for consumers; track FilePaths stay pool-relative.
-        album.MediaPool = new MediaPool
-        {
-            RootPath = poolRootPath
-        };
-    }
-
-    private static void EnsureArtworkDirectory(string poolRootPath)
-    {
-        Directory.CreateDirectory(Path.Combine(poolRootPath, FileTypes.ArtworkStoreName));
+        return pools.ToDictionary(p => p.Id);
     }
 
     private static string ResolveAbsoluteDir(Models.Album album, string poolRootPath)
@@ -302,157 +216,5 @@ internal sealed class ArtworkService : IArtworkService
         }
 
         return FileUtilities.ToAbsolutePath(poolRootPath, album.DirectoryPath);
-    }
-
-    private async Task<bool> TryAllServicesAsync(string albumName, string artist, string outputFilename,
-        CancellationToken cancellationToken)
-        => await GetArtworkFromITunes(albumName, artist, outputFilename, cancellationToken)
-           || await GetArtworkFromMusicBrainz(albumName, artist, outputFilename, cancellationToken)
-           || await GetArtworkFromDeezer(albumName, artist, outputFilename, cancellationToken);
-
-    private static List<string> BuildNameVariants(string name)
-    {
-        var alternate = SwapAmpersand(name);
-        return string.Equals(name, alternate, StringComparison.OrdinalIgnoreCase)
-            ? [name]
-            : [name, alternate];
-    }
-
-    private static string SwapAmpersand(string s)
-        => s.Contains(" & ")
-            ? s.Replace(" & ", " and ")
-            : s.Replace(" and ", " & ", StringComparison.OrdinalIgnoreCase);
-
-    private static bool NamesMatch(string? a, string b)
-        => a is not null &&
-           (string.Equals(a, b, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(SwapAmpersand(a), b, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(a, SwapAmpersand(b), StringComparison.OrdinalIgnoreCase));
-
-    private async Task<bool> GetArtworkFromITunes(string albumName, string artist, string outputFilename,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            albumName = albumName.SanatiseName();
-            var response = await _rateLimiters.Get(WellKnownRateLimits.ITunes.Key)
-                .ExecuteAsync(ct => _httpClient.GetAsync(ArtworkUrls.GetItunesUrl(albumName, 10), ct),
-                    cancellationToken);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogWarning("iTunes returned {Status} for album '{Album}'", response.StatusCode, albumName);
-                return false;
-            }
-
-            var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
-            var searchResponse =
-                JsonSerializer.Deserialize(jsonResponse, AlbumJsonContext.Default.AppleITunesSearchResponseDto);
-
-            var results = searchResponse?.Results ?? [];
-            var foundArtwork = results.FirstOrDefault(a => NamesMatch(a.ArtistName, artist))
-                               ?? (results.Count == 1 ? results[0] : null);
-            if (foundArtwork is null || string.IsNullOrEmpty(foundArtwork.ArtworkUrl600))
-            {
-                return false;
-            }
-
-            var imageData = await _httpClient.GetByteArrayAsync(foundArtwork.ArtworkUrl600, cancellationToken);
-            await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
-            return true;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _logger.LogWarning(ex, "iTunes artwork fetch failed for album '{Album}'", albumName);
-            return false;
-        }
-    }
-
-    private async Task<bool> GetArtworkFromMusicBrainz(string albumName, string artist, string outputFilename,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            albumName = albumName.SanatiseName();
-            artist = artist.SanatiseName();
-
-            // Shares the "musicbrainz" limiter with the metadata client, so all callers respect the
-            // single 1 req/sec budget MusicBrainz enforces per IP.
-            var response = await _rateLimiters.Get(WellKnownRateLimits.MusicBrainz.Key)
-                .ExecuteAsync(ct => _httpClient.GetAsync(
-                    ArtworkUrls.GetMusicBrainzUrl(albumName, artist, 5), ct), cancellationToken);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogWarning("MusicBrainz returned {Status} for album '{Album}'", response.StatusCode,
-                    albumName);
-                return false;
-            }
-
-            var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
-            var searchResponse =
-                JsonSerializer.Deserialize(jsonResponse, AlbumJsonContext.Default.MusicBrainzSearchResponseDto);
-
-            var releases = searchResponse?.Releases ?? [];
-            var release = releases.FirstOrDefault(r =>
-                              r.ArtistCredit.Any(ac => NamesMatch(ac.Artist?.Name, artist)))
-                          ?? (releases.Count == 1 ? releases[0] : null);
-            if (release is null)
-            {
-                return false;
-            }
-
-            var imageData = await _rateLimiters.Get(WellKnownRateLimits.CoverArtArchive.Key)
-                .ExecuteAsync(ct => _httpClient.GetByteArrayAsync(
-                    ArtworkUrls.GetCoverArtArchiveUrl(release.Id), ct), cancellationToken);
-            await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
-            return true;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _logger.LogWarning(ex, "MusicBrainz artwork fetch failed for album '{Album}'", albumName);
-            return false;
-        }
-    }
-
-    private async Task<bool> GetArtworkFromDeezer(string albumName, string artist, string outputFilename,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            albumName = albumName.SanatiseName();
-            artist = artist.SanatiseName();
-
-            var response = await _rateLimiters.Get(WellKnownRateLimits.Deezer.Key)
-                .ExecuteAsync(ct => _httpClient.GetAsync(
-                    ArtworkUrls.GetDeezerUrl(albumName, artist, 10), ct), cancellationToken);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                _logger.LogWarning("Deezer returned {Status} for album '{Album}'", response.StatusCode, albumName);
-                return false;
-            }
-
-            var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
-            var searchResponse =
-                JsonSerializer.Deserialize(jsonResponse, AlbumJsonContext.Default.DeezerSearchResponseDto);
-
-            var data = searchResponse?.Data ?? [];
-            var foundAlbum = data.FirstOrDefault(a => NamesMatch(a.Artist?.Name, artist))
-                             ?? (data.Count == 1 ? data[0] : null);
-            if (foundAlbum is null || string.IsNullOrEmpty(foundAlbum.CoverXl))
-            {
-                return false;
-            }
-
-            var imageData = await _httpClient.GetByteArrayAsync(foundAlbum.CoverXl, cancellationToken);
-            await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
-            return true;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _logger.LogWarning(ex, "Deezer artwork fetch failed for album '{Album}'", albumName);
-            return false;
-        }
     }
 }

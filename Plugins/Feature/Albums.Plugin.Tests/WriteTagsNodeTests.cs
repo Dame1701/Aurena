@@ -24,7 +24,7 @@ namespace Albums.Plugin.Tests;
 public sealed class WriteTagsNodeTests
 {
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
-    private readonly IAlbumRepository _repository = Substitute.For<IAlbumRepository>();
+    private readonly IAlbumStoreDouble _repository = Substitute.For<IAlbumStoreDouble>();
     private readonly ISidecarService _sidecars = Substitute.For<ISidecarService>();
     private readonly ISidecarTagWriter _writer = Substitute.For<ISidecarTagWriter>();
 
@@ -59,8 +59,8 @@ public sealed class WriteTagsNodeTests
 
         _repository.GetAlbumByIdReadOnlyAsync(album.Id).Returns(album);
         _mediaPool.Resolve(poolId, "Artist/Album").Returns("/pool/Artist/Album");
-        _sidecars.ReadAlbumAsync(Arg.Any<string>()).Returns(new Models.AlbumSidecar());
-        _sidecars.ReadAsync(Arg.Any<string>()).Returns(_ => new Models.TrackSidecar
+        _sidecars.ReadAlbumAsync(Arg.Any<string>()).Returns(new AlbumSidecar());
+        _sidecars.ReadAsync(Arg.Any<string>()).Returns(_ => new TrackSidecar
         {
             Title = "x"
         });
@@ -72,11 +72,11 @@ public sealed class WriteTagsNodeTests
         // Assert — the writer is driven with both tracks resolved to "<album dir>/<file name>".
         Assert.Equal(WorkflowOutcome.Succeeded, outcome);
         await _writer.Received(1).WriteTagsFromSidecarsAsync(
-            Arg.Is<IReadOnlyList<(string AbsPath, string TrackName, Models.TrackSidecar? Sidecar)>>(items =>
+            Arg.Is<IReadOnlyList<(string AbsPath, string TrackName, TrackSidecar? Sidecar)>>(items =>
                 items.Count == 2
                 && items[0].AbsPath == Path.Combine("/pool/Artist/Album", "01.flac")
                 && items[1].AbsPath == Path.Combine("/pool/Artist/Album", "02.flac")),
-            Arg.Any<Models.AlbumSidecar?>(), Arg.Any<IProgress<(int, string)>>(), Arg.Any<CancellationToken>());
+            Arg.Any<AlbumSidecar?>(), Arg.Any<IProgress<(int, string)>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class WriteTagsNodeTests
         // Assert — terminal fault (it will never reappear), and nothing written.
         Assert.Equal(WorkflowOutcome.Faulted, outcome);
         await _writer.DidNotReceive().WriteTagsFromSidecarsAsync(
-            Arg.Any<IReadOnlyList<(string, string, Models.TrackSidecar?)>>(),
-            Arg.Any<Models.AlbumSidecar?>(), Arg.Any<IProgress<(int, string)>>(), Arg.Any<CancellationToken>());
+            Arg.Any<IReadOnlyList<(string, string, TrackSidecar?)>>(),
+            Arg.Any<AlbumSidecar?>(), Arg.Any<IProgress<(int, string)>>(), Arg.Any<CancellationToken>());
     }
 }

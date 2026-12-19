@@ -108,4 +108,58 @@ internal sealed class Album : TrackCollection, IGenredCollection, IReleasedColle
     }
 
     public uint Year { get; set; }
+
+    // The header the editor saved, shown on the live album at once rather than after the next load.
+    internal void Retitle(string name, string artist, uint year)
+    {
+        Name = name;
+        Artist = artist;
+        Year = year;
+    }
+
+    // Takes the descriptive fields another writer committed (a save, a rescan, a MusicBrainz scan filling in
+    // genres) from the snapshot published for them, in place. The live album stays the one the track rows and
+    // any in-flight playback hold, so it is updated rather than replaced. The version moves too, so the next
+    // save checks against the latest row — essential after a conflict reload, or the editor would conflict
+    // forever.
+    internal void AdoptFrom(AlbumSnapshot snapshot)
+    {
+        Name = snapshot.Name;
+        Artist = snapshot.Artist;
+        Year = snapshot.Year;
+        Version = snapshot.Version;
+        Genres = [..snapshot.Genres];
+    }
+
+    internal bool GenresDifferFrom(AlbumSnapshot snapshot)
+        => !Genres.SequenceEqual(snapshot.Genres, StringComparer.OrdinalIgnoreCase);
+
+    // Whether the snapshot puts the album's folder or any of its track files somewhere else. A metadata-only
+    // update carries identical paths and moves nothing.
+    internal bool IsRelocatedBy(AlbumSnapshot snapshot)
+        => DirectoryPath != snapshot.DirectoryPath
+           || snapshot.OrderedTracks.OfType<IFileTrack>().Any(file =>
+               Tracks.FirstOrDefault(t => t.Id == file.Id) is { } live
+               && (live.FilePath != file.FilePath || live.MediaPoolId != file.MediaPoolId));
+
+    // Mirrors a relocation's committed on-disk locations from a fresh snapshot, in place. A rename moves the
+    // album's folder and every track file to a new folder (and deletes the old one), so an open track list
+    // still holding the pre-move album would otherwise resolve its tracks — and its own folder, for a
+    // subsequent move — to paths that no longer exist. Matching by TrackId and mutating the existing tracks
+    // (rather than swapping in the snapshot) keeps the live collection, its track view models and any
+    // in-flight playback intact; only the relative paths, invalidated by the move, change.
+    internal void AdoptLocationsFrom(AlbumSnapshot snapshot)
+    {
+        DirectoryPath = snapshot.DirectoryPath;
+
+        var liveById = Tracks.ToDictionary(t => t.Id);
+        foreach (var file in snapshot.OrderedTracks.OfType<IFileTrack>())
+        {
+            if (liveById.TryGetValue(file.Id, out var live))
+            {
+                live.FilePath = file.FilePath;
+                live.MediaPoolId = file.MediaPoolId;
+            }
+        }
+    }
 }

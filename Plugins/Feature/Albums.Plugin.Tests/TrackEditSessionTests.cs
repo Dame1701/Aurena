@@ -2,10 +2,14 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Metadata;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using Albums.Plugin.Data.Models;
 using Albums.Plugin.Tracks;
+using Aurena.Core.TypedIds;
+using AlbumEntity = Albums.Plugin.Data.Models.Album;
+using TrackEntity = Albums.Plugin.Data.Models.AlbumTrack;
 
 namespace Albums.Plugin.Tests;
 
@@ -53,8 +57,7 @@ public class TrackEditSessionTests
     {
         // Arrange
         var (session, tracks) = NewSession(Track("a"));
-        session.CaptureOriginals(string.Empty, string.Empty, string.Empty);
-        session.IsActive = true;
+        session.Begin(string.Empty, string.Empty, string.Empty);
 
         // Act
         tracks.Add(Track("b"));
@@ -71,7 +74,7 @@ public class TrackEditSessionTests
         var session = ActiveSession(track);
 
         // Act
-        track.EditName = "renamed";
+        track.Edit.Name = "renamed";
 
         // Assert
         Assert.True(session.HasUnsavedChanges);
@@ -84,7 +87,7 @@ public class TrackEditSessionTests
         var session = ActiveSession(Track("a"));
 
         // Act
-        session.FolderSyncPending = true;
+        session.RequestFolderSync();
 
         // Assert
         Assert.True(session.HasUnsavedChanges);
@@ -176,6 +179,7 @@ public class TrackEditSessionTests
     {
         // Arrange
         var track = Track("a");
+        var session = ActiveSession(track);
         track.OriginalSidecar = new TrackSidecar
         {
             Title = "a"
@@ -184,7 +188,6 @@ public class TrackEditSessionTests
         {
             Title = "b"
         };
-        var session = ActiveSession(track);
 
         // Assert
         Assert.True(session.HasPendingSidecarChanges);
@@ -212,19 +215,19 @@ public class TrackEditSessionTests
     }
 
     [Fact]
-    public void SubscribeAll_TrackEditNameChange_UpdatesProposedSidecarTitle()
+    public void EditNameChange_UpdatesProposedSidecarTitle()
     {
         // Arrange
         var track = Track("a");
+        ActiveSession(track);
         track.OriginalSidecar = new TrackSidecar
         {
             Title = "a",
             TrackNumber = 1
         };
-        var sess111ion = ActiveSession(track);
 
         // Act
-        track.EditName = "renamed";
+        track.Edit.Name = "renamed";
 
         // Assert
         Assert.NotNull(track.ProposedSidecar);
@@ -251,15 +254,15 @@ public class TrackEditSessionTests
     }
 
     [Fact]
-    public void ResetSubscriptions_StopsTrackEditsFromAffectingDirtyState()
+    public void End_StopsTrackEditsFromAffectingDirtyState()
     {
         // Arrange
         var track = Track("a");
         var session = ActiveSession(track);
-        session.ResetSubscriptions();
+        session.End();
 
         // Act
-        track.EditName = "renamed";
+        track.Edit.Name = "renamed";
 
         // Assert — the snapshot still reflects the original name, so the comparison is dirty,
         // but no ProposedSidecar was produced because the subscription was torn down.
@@ -389,12 +392,7 @@ public class TrackEditSessionTests
         params TrackViewModel[] tracks)
     {
         var (session, collection) = NewSession(tracks);
-        session.EditCollectionName = "Album";
-        session.EditCollectionArtist = "Artist";
-        session.EditCollectionYear = "2000";
-        session.CaptureOriginals("Album", "Artist", "2000");
-        session.IsActive = true;
-        session.SubscribeAll();
+        session.Begin("Album", "Artist", "2000");
         return (session, collection);
     }
 
@@ -407,26 +405,19 @@ public class TrackEditSessionTests
     {
         foreach (var vm in tracks)
         {
-            vm.Track.Name = vm.EditName;
-            if (int.TryParse(vm.EditIndex, out var idx))
+            vm.Track.Name = vm.Edit.Name;
+            if (int.TryParse(vm.Edit.Index, out var idx))
             {
                 vm.Track.Index = idx;
             }
 
-            if (int.TryParse(vm.EditDiscNumber, out var disc) && disc >= 1)
+            if (int.TryParse(vm.Edit.DiscNumber, out var disc) && disc >= 1)
             {
                 vm.Track.DiscNumber = disc;
             }
         }
 
-        session.ResetSubscriptions();
-        foreach (var vm in tracks)
-        {
-            vm.ResetEditFields();
-        }
-
-        session.CaptureOriginals(name, artist, year);
-        session.SubscribeAll();
+        session.Rebaseline(name, artist, year, null);
     }
 
     [Fact]
@@ -435,7 +426,7 @@ public class TrackEditSessionTests
         // Arrange
         var track = Track("a");
         var (session, tracks) = ActiveSessionWith(track);
-        track.EditName = "renamed";
+        track.Edit.Name = "renamed";
 
         // Act
         SimulateSaveCycle(session, tracks, "Album", "Artist", "2000");
@@ -450,11 +441,11 @@ public class TrackEditSessionTests
         // Arrange
         var track = Track("a");
         var (session, tracks) = ActiveSessionWith(track);
-        track.EditName = "renamed";
+        track.Edit.Name = "renamed";
         SimulateSaveCycle(session, tracks, "Album", "Artist", "2000");
 
         // Act
-        track.EditName = "renamed again";
+        track.Edit.Name = "renamed again";
 
         // Assert
         Assert.True(session.HasUnsavedChanges);
@@ -478,7 +469,7 @@ public class TrackEditSessionTests
         };
 
         // Act
-        track.EditName = "edited once";
+        track.Edit.Name = "edited once";
 
         // Assert
         Assert.Equal(1, dirtyRaises);
@@ -489,24 +480,40 @@ public class TrackEditSessionTests
     {
         // Arrange
         var track = Track("a");
+        var (session, tracks) = ActiveSessionWith(track);
         track.OriginalSidecar = new TrackSidecar
         {
             Title = "a",
             TrackNumber = 1
         };
-        var (session, tracks) = ActiveSessionWith(track);
         SimulateSaveCycle(session, tracks, "Album", "Artist", "2000");
 
         // Act
-        track.EditName = "renamed";
+        track.Edit.Name = "renamed";
 
         // Assert
         Assert.NotNull(track.ProposedSidecar);
         Assert.Equal("renamed", track.ProposedSidecar.Title);
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(150, 120)]
+    public void HasUnsavedChanges_FalseOnEntry_ForTrackWhoseNumbersFallOutsideTheEditRange(int index, int disc)
+    {
+        // Arrange — an unindexed track (0) or an oversized one shows its number clamped to 1..99 in the
+        // edit fields; the baseline must be taken from those same fields or the editor opens dirty.
+        var track = Track("a", index, disc);
+
+        // Act
+        var session = ActiveSession(track);
+
+        // Assert
+        Assert.False(session.HasUnsavedChanges);
+    }
+
     [Fact]
-    public void RestoreOriginalOrder_PutsADiscardedReorderBack()
+    public void Discard_PutsADiscardedReorderBack()
     {
         // Arrange — the rows are reordered live as they are dragged, so leaving edit mode without
         // saving has to undo it; otherwise the list keeps an order the album never got.
@@ -514,12 +521,11 @@ public class TrackEditSessionTests
         var b = Track("b", path: "/pool/b.flac");
         var c = Track("c", path: "/pool/c.flac");
         var (session, tracks) = NewSession(a, b, c);
-        session.CaptureOriginals(string.Empty, string.Empty, string.Empty);
-        session.IsActive = true;
+        session.Begin(string.Empty, string.Empty, string.Empty);
         tracks.Move(2, 0);
 
         // Act
-        session.RestoreOriginalOrder();
+        session.Discard();
 
         // Assert
         Assert.Equal([a, b, c], tracks);
@@ -527,22 +533,251 @@ public class TrackEditSessionTests
     }
 
     [Fact]
-    public void RestoreOriginalOrder_KeepsRowsTheBaselineNeverSaw()
+    public void Discard_KeepsRowsTheBaselineNeverSaw()
     {
         // Arrange — a rescan can add a row mid-edit, and it has no captured position to go back to.
         var a = Track("a", path: "/pool/a.flac");
         var b = Track("b", path: "/pool/b.flac");
         var (session, tracks) = NewSession(a, b);
-        session.CaptureOriginals(string.Empty, string.Empty, string.Empty);
-        session.IsActive = true;
+        session.Begin(string.Empty, string.Empty, string.Empty);
         var added = Track("c", path: "/pool/c.flac");
         tracks.Insert(0, added);
 
         // Act
-        session.RestoreOriginalOrder();
+        session.Discard();
 
         // Assert — the captured rows lead in their original order, the newcomer trails
         Assert.Equal([a, b, added], tracks);
+    }
+
+    [Fact]
+    public void Begin_ActivatesACleanSession()
+    {
+        // Arrange
+        var (session, _) = NewSession(Track("a"));
+
+        // Act
+        session.Begin("Album", "Artist", "2000");
+
+        // Assert
+        Assert.True(session.IsActive);
+        Assert.False(session.HasUnsavedChanges);
+        Assert.Equal("Album", session.OriginalName);
+    }
+
+    [Fact]
+    public void Rebaseline_AfterEdits_ReadsCleanWithoutProposingSidecars()
+    {
+        // Arrange
+        var track = Track("a");
+        var (session, _) = NewSession(track);
+        session.Begin("Album", "Artist", "2000");
+        track.OriginalSidecar = new TrackSidecar
+        {
+            Title = "a",
+            TrackNumber = 1
+        };
+        session.EditCollectionName = "Renamed";
+        track.Edit.Name = "renamed";
+        track.Track.Name = "renamed";
+
+        // Act
+        session.Rebaseline("Renamed", "Artist", "2000", null);
+
+        // Assert
+        Assert.False(session.HasUnsavedChanges);
+        Assert.Null(track.ProposedSidecar);
+    }
+
+    [Fact]
+    public void Rebaseline_ClearsPendingFolderSync()
+    {
+        // Arrange
+        var (session, _) = NewSession(Track("a"));
+        session.Begin("Album", "Artist", "2000");
+        session.RequestFolderSync();
+
+        // Act
+        session.Rebaseline("Album", "Artist", "2000", null);
+
+        // Assert
+        Assert.False(session.FolderSyncPending);
+        Assert.False(session.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void RequestFolderSync_RaisesDirtyChangedWithoutAnyCallerRemembering()
+    {
+        // Arrange
+        var (session, _) = NewSession(Track("a"));
+        session.Begin("Album", "Artist", "2000");
+        var dirtyRaised = false;
+        session.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TrackEditSession.CanSave))
+            {
+                dirtyRaised = true;
+            }
+        };
+
+        // Act
+        session.RequestFolderSync();
+
+        // Assert
+        Assert.True(dirtyRaised);
+        Assert.True(session.CanSave);
+    }
+
+    [Fact]
+    public void FolderSyncRequired_OutOfSyncUntilTheUserRequestsIt()
+    {
+        // Arrange
+        var (session, _) = NewSession(Track("a"));
+        session.Begin("Album", "Artist", "2000");
+        session.FolderOutOfSync = true;
+        var offeredBefore = session.FolderSyncRequired;
+
+        // Act
+        session.RequestFolderSync();
+
+        // Assert
+        Assert.True(offeredBefore);
+        Assert.False(session.FolderSyncRequired);
+    }
+
+    [Fact]
+    public void End_DeactivatesAndLeavesTheRowsWhereTheyAre()
+    {
+        // Arrange
+        var a = Track("a", path: "/pool/a.flac");
+        var b = Track("b", path: "/pool/b.flac");
+        var (session, tracks) = NewSession(a, b);
+        session.Begin("Album", "Artist", "2000");
+        tracks.Move(1, 0);
+
+        // Act
+        session.End();
+
+        // Assert
+        Assert.False(session.IsActive);
+        Assert.False(a.IsEditMode);
+        Assert.Equal([b, a], tracks);
+    }
+
+    [Fact]
+    public void AdoptRelocation_AfterMove_DoesNotLeaveSessionFalselyDirty()
+    {
+        // Arrange — an album being edited, its baseline captured at the current (old) paths and clean.
+        var live = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = "Old Artist/Old Album",
+            Tracks =
+            {
+                Numbered("Old Artist/Old Album/1.flac")
+            }
+        };
+        var (session, _) = ActiveSessionOver(live);
+        Assert.False(session.HasUnsavedChanges);
+
+        var snapshot = RelocatedSnapshot(
+            live, "New Artist/New Album", [(live.Tracks[0].Id, "New Artist/New Album/1.flac")]);
+
+        // Act — the background relocation's committed paths arrive.
+        session.AdoptRelocation(live, snapshot);
+
+        // Assert — the paths moved on the live model, but the session is NOT reported as unsaved: the
+        // move re-baselined it rather than reading as a fresh edit.
+        Assert.Equal("New Artist/New Album/1.flac", live.Tracks[0].FilePath);
+        Assert.False(session.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void AdoptRelocation_PreservesGenuinePendingEdit()
+    {
+        // Arrange — the user has typed a new album name after saving (a genuine pending edit) while the
+        // relocation is still running.
+        var live = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = "Old",
+            Tracks =
+            {
+                Numbered("Old/1.flac")
+            }
+        };
+        var (session, _) = ActiveSessionOver(live);
+        session.EditCollectionName = "Renamed Again";
+        Assert.True(session.HasUnsavedChanges);
+
+        var snapshot = RelocatedSnapshot(live, "New", [(live.Tracks[0].Id, "New/1.flac")]);
+
+        // Act
+        session.AdoptRelocation(live, snapshot);
+
+        // Assert — adopting the move must not swallow the user's pending rename.
+        Assert.True(session.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void AdoptRelocation_MetadataOnlyUpdate_LeavesSessionUntouched()
+    {
+        // Arrange — a snapshot with identical paths (no move): nothing to adopt.
+        var live = new AlbumEntity("Album", "Artist", 2000)
+        {
+            DirectoryPath = "Artist/Album",
+            Tracks =
+            {
+                Numbered("Artist/Album/1.flac")
+            }
+        };
+        var (session, _) = ActiveSessionOver(live);
+        var snapshot = RelocatedSnapshot(
+            live, "Artist/Album", [(live.Tracks[0].Id, "Artist/Album/1.flac")]);
+
+        // Act
+        session.AdoptRelocation(live, snapshot);
+
+        // Assert
+        Assert.False(session.HasUnsavedChanges);
+    }
+
+    // A 1-based track entity (real tracks number from 1; the edit fields clamp to >= 1, so a 0 default
+    // would read as a spurious edit against the raw baseline).
+    private static TrackEntity Numbered(string path) => new(path)
+    {
+        Index = 1,
+        DiscNumber = 1
+    };
+
+    // A clean, active edit session over the album's own track instances, baseline captured at the album's
+    // current values — the state the editor is in immediately after a save commits.
+    private static (TrackEditSession Session, ObservableCollection<TrackViewModel> Tracks) ActiveSessionOver(
+        AlbumEntity album)
+    {
+        var tracks = new ObservableCollection<TrackViewModel>(
+            album.Tracks.Select(t => new TrackViewModel(t)));
+        var session = new TrackEditSession(tracks, tracks.Move);
+        session.Begin(album.Name, album.Artist, album.Year.ToString());
+        return (session, tracks);
+    }
+
+    // Freezes a snapshot of album as it would look after a relocation: a fresh album carrying the same
+    // track ids at their new folder/paths, then AlbumSnapshot.From (the same seam the pointer-flip uses).
+    private static AlbumSnapshot RelocatedSnapshot(
+        AlbumEntity album, string newDirectory, IReadOnlyList<(TrackId Id, string Path)> newTrackPaths)
+    {
+        var relocated = new AlbumEntity(album.Id, album.Name)
+        {
+            DirectoryPath = newDirectory
+        };
+        foreach (var (id, path) in newTrackPaths)
+        {
+            relocated.Tracks.Add(new TrackEntity(path)
+            {
+                Id = id
+            });
+        }
+
+        return AlbumSnapshot.From(relocated);
     }
 
     private static TrackViewModel Track(string name, int index = 1, int disc = 1, string path = "/pool/song.flac")
@@ -557,18 +792,13 @@ public class TrackEditSessionTests
         params TrackViewModel[] tracks)
     {
         var collection = new ObservableCollection<TrackViewModel>(tracks);
-        return (new TrackEditSession(collection), collection);
+        return (new TrackEditSession(collection, collection.Move), collection);
     }
 
     private static TrackEditSession ActiveSession(params TrackViewModel[] tracks)
     {
         var (session, _) = NewSession(tracks);
-        session.EditCollectionName = "Album";
-        session.EditCollectionArtist = "Artist";
-        session.EditCollectionYear = "2000";
-        session.CaptureOriginals("Album", "Artist", "2000");
-        session.IsActive = true;
-        session.SubscribeAll();
+        session.Begin("Album", "Artist", "2000");
         return session;
     }
 }

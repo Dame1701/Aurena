@@ -48,9 +48,7 @@ internal sealed class ThemeTransitionService(Func<IEnumerable<Window>> openWindo
         }
 
         // Capture the current look before anything changes; if nothing could be snapshotted, skip the fade.
-        _probe = System.Diagnostics.Stopwatch.StartNew(); // PROBE
         var snapshots = CaptureSnapshots();
-        Probe("captured"); // PROBE
         if (snapshots.Count == 0)
         {
             apply();
@@ -78,17 +76,8 @@ internal sealed class ThemeTransitionService(Func<IEnumerable<Window>> openWindo
             }
 
             apply();
-            Probe("applied"); // PROBE
-            TopLevel.GetTopLevel(snapshots[0].Content)?.RequestAnimationFrame(_ => Probe("first frame after apply")); // PROBE
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-            Probe("background wait done, fade starting"); // PROBE
-            var first = true; // PROBE
-            snapshots[0].Image.PropertyChanged += (_, e) => // PROBE
-            { // PROBE
-                if (e.Property == Visual.OpacityProperty && first && snapshots[0].Image.Opacity < 0.99) { first = false; Probe($"snapshot visibly fading ({snapshots[0].Image.Opacity:F3})"); } // PROBE
-            }; // PROBE
             await CrossFadeAsync(snapshots);
-            Probe("fade done"); // PROBE
         }
         finally
         {
@@ -102,11 +91,6 @@ internal sealed class ThemeTransitionService(Func<IEnumerable<Window>> openWindo
             _running = false;
         }
     }
-
-    private static System.Diagnostics.Stopwatch _probe = new(); // PROBE
-
-    private static void Probe(string step) => // PROBE
-        File.AppendAllText("/private/tmp/claude-501/-Users-damien-AzureProjects-aurena-build-scripts-macos/25509215-8a3f-41d9-bee2-0b571e6173d5/scratchpad/theme-timing.log", $"{DateTime.Now:HH:mm:ss.fff} {_probe.ElapsedMilliseconds,5} ms  {step}\n"); // PROBE
 
     private static async Task CrossFadeAsync(IReadOnlyList<Snapshot> snapshots)
     {

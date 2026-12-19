@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Data.Repository;
+using System.Collections.Immutable;
 using Albums.Plugin.Albums;
 using Albums.Plugin.Artwork;
 using Albums.Plugin.Events;
@@ -17,7 +19,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using AlbumContext = Albums.Plugin.Data.Repository.AlbumContext;
-using IAlbumRepository = Albums.Plugin.Data.Repository.IAlbumRepository;
 using Models = Albums.Plugin.Data.Models;
 
 namespace Albums.Plugin.Tests;
@@ -38,19 +39,19 @@ public sealed class AlbumCommandHandlerTests : IDisposable
 
     private readonly AlbumCommandHandler _handler;
     private readonly IMediaPoolService _pools = Substitute.For<IMediaPoolService>();
-    private readonly IAlbumRepository _repository = Substitute.For<IAlbumRepository>();
+    private readonly IAlbumStoreDouble _repository = Substitute.For<IAlbumStoreDouble>();
     private readonly ITrackScanService _scanner = Substitute.For<ITrackScanService>();
     private readonly IServiceScope _scope = Substitute.For<IServiceScope>();
     private readonly IServiceScopeFactory _scopeFactory = Substitute.For<IServiceScopeFactory>();
-    private readonly ISearchService _search = Substitute.For<ISearchService>();
-    private readonly IAlbumTagWriter _tagWriter = Substitute.For<IAlbumTagWriter>();
+    private readonly IAlbumSearchIndex _search = Substitute.For<IAlbumSearchIndex>();
     private readonly string _tempRoot = Path.Combine(Path.GetTempPath(), "aurena-cmdhandler-" + Guid.NewGuid());
     private readonly IUnitOfWork<AlbumContext> _unitOfWork = Substitute.For<IUnitOfWork<AlbumContext>>();
 
     public AlbumCommandHandlerTests()
     {
         var provider = Substitute.For<IServiceProvider>();
-        provider.GetService(typeof(IAlbumRepository)).Returns(_repository);
+        provider.GetService(typeof(IAlbumReader)).Returns(_repository);
+        provider.GetService(typeof(IAlbumWriter)).Returns(_repository);
         provider.GetService(typeof(IUnitOfWork<AlbumContext>)).Returns(_unitOfWork);
         _scope.ServiceProvider.Returns(provider);
         _scopeFactory.CreateScope().Returns(_scope);
@@ -59,7 +60,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
 
         _handler = new AlbumCommandHandler(
             _scopeFactory, _bus, _artwork, _search, _scanner,
-            _tagWriter, _pools, _folderContentRemover, _cache, NullLogger<AlbumCommandHandler>.Instance);
+            _pools, _folderContentRemover, _cache, NullLogger<AlbumCommandHandler>.Instance);
     }
 
     public void Dispose()
@@ -94,7 +95,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
             DirectoryPath = "Pink Floyd/Animals"
         };
         // The scan adds nothing — the row already exists — which is exactly the case that used to be skipped.
-        _repository.FindAlbumByLocationAsync(pool.Id, Arg.Any<string>()).Returns(claimed);
+        _repository.FindAlbumByLocationReadOnlyAsync(pool.Id, Arg.Any<string>()).Returns(claimed);
 
         await _handler.OnAlbumRipCompletedAsync(new AlbumRipCompletedEvent(albumDir, pool.Id));
 
@@ -105,14 +106,14 @@ public sealed class AlbumCommandHandlerTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteAlbum_RemovesFromCacheAndIndex_AndPublishesRemoved()
+    public async Task DeleteAlbum_PublishesAlbumAndTracksRemoved()
     {
         // Arrange
         var album = new Models.Album(AlbumId.Generate(), "Doomed")
         {
             MediaPool = new MediaPool()
         };
-        _cache.Cache(Models.AlbumSnapshot.From(album));
+        _cache.Upsert(Models.AlbumSnapshot.From(album));
         var removedTrackIds = new List<TrackId>
         {
             TrackId.Generate(),
@@ -124,12 +125,39 @@ public sealed class AlbumCommandHandlerTests : IDisposable
         // Act
         await _handler.DeleteAlbumAsync(new DeleteAlbumRequestEvent(album.Id, FileDeletionScope.None));
 
+        // Assert — the lane's OnAlbumRemoved / OnTracksRemoved handlers do the cache and index work.
+        Assert.Contains(_bus.Published, e => e is AlbumRemovedEvent removed && removed.Id == album.Id);
+        Assert.Contains(_bus.Published,
+            e => e is TracksRemovedEvent removed && removed.TrackIds.SequenceEqual(removedTrackIds));
+    }
+
+    [Fact]
+    public void OnAlbumRemoved_DropsTheAlbumFromCacheAndIndex()
+    {
+        // Arrange
+        var album = new Models.Album(AlbumId.Generate(), "Doomed") { MediaPool = new MediaPool() };
+        _cache.Upsert(Models.AlbumSnapshot.From(album));
+
+        // Act
+        _handler.OnAlbumRemoved(new AlbumRemovedEvent(album.Id));
+
         // Assert
         Assert.False(_cache.TryGet(album.Id, out _));
         _search.Received(1).RemoveAlbumsFromSearchIndex(Arg.Is<List<AlbumId>>(a => a.Contains(album.Id)));
+    }
+
+    [Fact]
+    public void OnTracksRemoved_DropsTheTracksFromTheIndex()
+    {
+        // Arrange
+        var trackIds = ImmutableArray.Create(TrackId.Generate(), TrackId.Generate());
+
+        // Act
+        _handler.OnTracksRemoved(new TracksRemovedEvent(trackIds));
+
+        // Assert
         _search.Received(1).RemoveTracksFromSearchIndex(
-            Arg.Is<IEnumerable<TrackId>>(ids => ids.SequenceEqual(removedTrackIds)));
-        Assert.Contains(_bus.Published, e => e is AlbumRemovedEvent removed && removed.Id == album.Id);
+            Arg.Is<IEnumerable<TrackId>>(ids => ids.SequenceEqual(trackIds)));
     }
 
     [Fact]
@@ -155,7 +183,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
         {
             MediaPool = new MediaPool()
         };
-        _cache.Cache(Models.AlbumSnapshot.From(album));
+        _cache.Upsert(Models.AlbumSnapshot.From(album));
         _repository.DeleteAlbumAsync(album.Id).Returns(new List<TrackId>());
         _pools.Resolve(album.MediaPoolId, album.DirectoryPath).Returns(Path.Combine("relative", "dir"));
 
@@ -163,7 +191,6 @@ public sealed class AlbumCommandHandlerTests : IDisposable
         await _handler.DeleteAlbumAsync(new DeleteAlbumRequestEvent(album.Id, FileDeletionScope.EntireFolder));
 
         // Assert — library removal still happened, but no failed-delete was reported (nothing was attempted)
-        Assert.False(_cache.TryGet(album.Id, out _));
         Assert.Contains(_bus.Published, e => e is AlbumRemovedEvent);
         Assert.DoesNotContain(_bus.Published, e => e is AlbumDeleteFailedEvent);
     }
@@ -260,7 +287,7 @@ public sealed class AlbumCommandHandlerTests : IDisposable
 
         _pools.Resolve(poolId, folderName).Returns(albumDir);
         _pools.Resolve(poolId, relativeTrackPath).Returns(Path.Combine(albumDir, trackFileName));
-        _cache.Cache(Models.AlbumSnapshot.From(album));
+        _cache.Upsert(Models.AlbumSnapshot.From(album));
         _repository.GetAlbumByIdReadOnlyAsync(album.Id).Returns(album);
         _repository.DeleteAlbumAsync(album.Id).Returns(new List<TrackId>());
         return (album, albumDir);
@@ -288,14 +315,14 @@ public sealed class AlbumCommandHandlerTests : IDisposable
             DirectoryPath = "Album",
             MediaPool = pool
         };
-        _cache.Cache(Models.AlbumSnapshot.From(resident));
+        _cache.Upsert(Models.AlbumSnapshot.From(resident));
 
         var full = new Models.Album(resident.Id, "Resident")
         {
             MediaPoolId = poolId
         };
         full.Tracks.Add(new Models.AlbumTrack(Path.Combine("Album", "01.flac")));
-        _repository.GetAlbumByIdAsync(resident.Id).Returns(full);
+        _repository.GetAlbumByIdReadOnlyAsync(resident.Id).Returns(full);
 
         var staleTrackIds = new List<TrackId>
         {
@@ -306,16 +333,14 @@ public sealed class AlbumCommandHandlerTests : IDisposable
         // Act
         await _handler.RescanAlbumAsync(new RescanAlbumRequestEvent(resident.Id));
 
-        // Assert — scan runs before the stale-track prune, and the removed tracks reach the index + bus
+        // Assert — scan runs before the stale-track prune, and the removed tracks are announced
         Received.InOrder(() =>
         {
             _scanner.ScanDirectoryAsync(
-                Arg.Any<IAlbumRepository>(), Arg.Any<IUnitOfWork<AlbumContext>>(), pool,
+                Arg.Any<IAlbumWriter>(), Arg.Any<IUnitOfWork<AlbumContext>>(), pool,
                 Arg.Any<string>(), Arg.Any<List<Models.Album>>(), Arg.Any<List<string>>());
             _repository.RemoveStaleTracksAsync(resident.Id, Arg.Any<HashSet<string>>());
         });
-        _search.Received(1).RemoveTracksFromSearchIndex(
-            Arg.Is<IEnumerable<TrackId>>(ids => ids.SequenceEqual(staleTrackIds)));
         Assert.Contains(_bus.Published,
             e => e is TracksRemovedEvent removed && removed.TrackIds.SequenceEqual(staleTrackIds));
         Assert.Contains(_bus.Published,
@@ -347,21 +372,21 @@ public sealed class AlbumCommandHandlerTests : IDisposable
             DirectoryPath = "Emptied",
             MediaPool = pool
         };
-        _cache.Cache(Models.AlbumSnapshot.From(resident));
+        _cache.Upsert(Models.AlbumSnapshot.From(resident));
 
         var emptied = new Models.Album(resident.Id, "Emptied")
         {
             MediaPoolId = poolId,
             DirectoryPath = "Emptied"
         };
-        _repository.GetAlbumByIdAsync(resident.Id).Returns(emptied);
+        _repository.GetAlbumByIdReadOnlyAsync(resident.Id).Returns(emptied);
 
         // Act
         await _handler.RescanAlbumAsync(new RescanAlbumRequestEvent(resident.Id));
 
         // Assert
         await _scanner.Received(1).ScanDirectoryAsync(
-            Arg.Any<IAlbumRepository>(), Arg.Any<IUnitOfWork<AlbumContext>>(), pool,
+            Arg.Any<IAlbumWriter>(), Arg.Any<IUnitOfWork<AlbumContext>>(), pool,
             albumDir, Arg.Any<List<Models.Album>>(), Arg.Any<List<string>>());
     }
 
@@ -391,14 +416,14 @@ public sealed class AlbumCommandHandlerTests : IDisposable
             DirectoryPath = "Pruned",
             MediaPool = pool
         };
-        _cache.Cache(Models.AlbumSnapshot.From(resident));
+        _cache.Upsert(Models.AlbumSnapshot.From(resident));
 
         var full = new Models.Album(resident.Id, "Pruned")
         {
             MediaPoolId = poolId
         };
         full.Tracks.Add(new Models.AlbumTrack(Path.Combine("Pruned", "01.flac")));
-        _repository.GetAlbumByIdAsync(resident.Id).Returns(full);
+        _repository.GetAlbumByIdReadOnlyAsync(resident.Id).Returns(full);
         _repository.RemoveStaleTracksAsync(resident.Id, Arg.Any<HashSet<string>>())
             .Returns([TrackId.Generate()]);
 
@@ -433,14 +458,14 @@ public sealed class AlbumCommandHandlerTests : IDisposable
             DirectoryPath = "Album",
             MediaPool = pool
         };
-        _cache.Cache(Models.AlbumSnapshot.From(resident));
+        _cache.Upsert(Models.AlbumSnapshot.From(resident));
 
         var full = new Models.Album(resident.Id, "Resident")
         {
             MediaPoolId = poolId
         };
         full.Tracks.Add(new Models.AlbumTrack(Path.Combine("Album", "01.flac")));
-        _repository.GetAlbumByIdAsync(resident.Id).Returns(full);
+        _repository.GetAlbumByIdReadOnlyAsync(resident.Id).Returns(full);
 
         // Nothing pruned — the no-op case.
         _repository.RemoveStaleTracksAsync(resident.Id, Arg.Any<HashSet<string>>()).Returns(new List<TrackId>());

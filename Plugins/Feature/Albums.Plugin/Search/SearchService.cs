@@ -13,16 +13,16 @@ namespace Albums.Plugin.Search;
 // Album-typed search service over two LuceneTextIndex instances (albums, tracks). The two-index
 // search/diff/clear/dispose plumbing lives in EntitySearchService; this only adds the album staging
 // (mapping album/track entities into index docs) and the album-named search aliases.
-internal sealed class SearchService : EntitySearchService<AlbumId, TrackId>, ISearchService
+internal sealed class SearchService : EntitySearchService<AlbumId, TrackId>, IAlbumSearchIndex, IAlbumSearch
 {
     private static readonly EntitySearchConfig<AlbumId, TrackId> Config = new(
         "albums",
         "AlbumId",
-        ["Name", "Artist"],
+        [AlbumSearchFields.Name, AlbumSearchFields.Artist],
         AlbumId.Parse,
         "tracks",
         "TrackId",
-        ["Name", "Album", "Artist"],
+        [AlbumSearchFields.Name, AlbumSearchFields.Album, AlbumSearchFields.Artist],
         TrackId.Parse);
 
     public SearchService() : this(AurenaPaths.SearchIndexDirectory)
@@ -38,7 +38,10 @@ internal sealed class SearchService : EntitySearchService<AlbumId, TrackId>, ISe
     public IReadOnlySet<AlbumId> GetIndexedAlbumIds(IReadOnlyCollection<AlbumId> candidates)
         => GetIndexedCollectionIds(candidates);
 
-    public List<AlbumId> SearchAlbums(string searchTerms) => SearchCollections(searchTerms);
+    public IReadOnlyList<AlbumId> SearchAlbums(string searchTerms) => SearchCollections(searchTerms);
+
+    IReadOnlyList<(TrackId TrackId, AlbumId CollectionId)> IAlbumSearch.SearchTracks(string searchTerms, int max)
+        => SearchTracks(searchTerms, max);
 
     public void AddAlbumsToSearchIndex(params List<Models.AlbumSnapshot> albums)
     {
@@ -46,11 +49,11 @@ internal sealed class SearchService : EntitySearchService<AlbumId, TrackId>, ISe
         {
             var fields = new List<LuceneField>
             {
-                new("Name", album.Name, true)
+                new(AlbumSearchFields.Name, album.Name, true)
             };
             if (!string.IsNullOrEmpty(album.Artist))
             {
-                fields.Add(new LuceneField("Artist", album.Artist, true));
+                fields.Add(new LuceneField(AlbumSearchFields.Artist, album.Artist, true));
             }
 
             CollectionIndex.Upsert(CollectionIdField, album.Id.ToString(), fields);
@@ -82,17 +85,17 @@ internal sealed class SearchService : EntitySearchService<AlbumId, TrackId>, ISe
             var fields = new List<LuceneField>
             {
                 new(CollectionIdField, album.Id.ToString(), false),
-                new("Name", trackName, true)
+                new(AlbumSearchFields.Name, trackName, true)
             };
 
             if (!string.IsNullOrEmpty(album.Name))
             {
-                fields.Add(new LuceneField("Album", album.Name, true));
+                fields.Add(new LuceneField(AlbumSearchFields.Album, album.Name, true));
             }
 
             if (!string.IsNullOrEmpty(album.Artist))
             {
-                fields.Add(new LuceneField("Artist", album.Artist, true));
+                fields.Add(new LuceneField(AlbumSearchFields.Artist, album.Artist, true));
             }
 
             TrackIndex.Upsert(TrackIdField, track.Id.ToString(), fields);

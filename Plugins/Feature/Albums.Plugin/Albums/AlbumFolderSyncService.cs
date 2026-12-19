@@ -23,7 +23,9 @@ internal interface IAlbumFolderSyncService
     // Returns the new paths for the tracks that moved and any per-file failures to surface.
     FilenameSyncResult ExecuteFilenameSync(FilenameSyncPlan plan);
 
-    Task QueueFolderDeletionAsync(string path, string poolRoot);
+    // Deletes the folder now, queueing it for retry if it is locked, then prunes any ancestor folders left empty
+    // up to the pool root.
+    Task DeleteFolderAsync(string path, string poolRoot);
 }
 
 internal sealed record FilenameRename(
@@ -32,17 +34,21 @@ internal sealed record FilenameRename(
     string TargetAbsolutePath,
     string PoolRoot);
 
+// Locked files are named by absolute path: multi-disc albums routinely hold a same-named file on each disc,
+// so a bare file name would let one locked file suppress its namesakes. LockedFileNames is the display form.
 internal sealed record FilenameSyncPlan(
     IReadOnlyList<FilenameRename> Renames,
-    IReadOnlyList<string> LockedFileNames);
+    IReadOnlyList<string> LockedPaths)
+{
+    public IReadOnlyList<string> LockedFileNames => [.. LockedPaths.Select(p => Path.GetFileName(p))];
+}
 
 internal sealed record FilenameSyncResult(
     IReadOnlyDictionary<TrackId, string> NewRelativePaths,
-    IReadOnlyDictionary<TrackId, string> NewAbsolutePaths,
     IReadOnlyList<(string FileName, string Error)> Failures);
 
 internal sealed class AlbumFolderSyncService(
-    IPendingDeletesService pendingDeletes,
+    IPendingFolderDeletes pendingDeletes,
     ILogger<AlbumFolderSyncService> logger) : IAlbumFolderSyncService
 {
     public FilenameSyncPlan PlanFilenameSync(
@@ -51,7 +57,7 @@ internal sealed class AlbumFolderSyncService(
         var renames = ComputeRenames(tracks, poolLookup);
         var locked = renames
             .Where(r => IsFileLocked(r.CurrentAbsolutePath))
-            .Select(r => Path.GetFileName(r.CurrentAbsolutePath))
+            .Select(r => r.CurrentAbsolutePath)
             .ToList();
 
         return new FilenameSyncPlan(renames, locked);
@@ -59,14 +65,13 @@ internal sealed class AlbumFolderSyncService(
 
     public FilenameSyncResult ExecuteFilenameSync(FilenameSyncPlan plan)
     {
-        var lockedNames = plan.LockedFileNames.ToHashSet();
+        var lockedPaths = plan.LockedPaths.ToHashSet();
         var newRelativePaths = new Dictionary<TrackId, string>();
-        var newAbsolutePaths = new Dictionary<TrackId, string>();
         var failures = new List<(string FileName, string Error)>();
 
         foreach (var rename in plan.Renames)
         {
-            if (lockedNames.Contains(Path.GetFileName(rename.CurrentAbsolutePath)))
+            if (lockedPaths.Contains(rename.CurrentAbsolutePath))
             {
                 continue;
             }
@@ -82,14 +87,13 @@ internal sealed class AlbumFolderSyncService(
             }
 
             newRelativePaths[rename.TrackId] = FileUtilities.ToRelativePath(rename.PoolRoot, rename.TargetAbsolutePath);
-            newAbsolutePaths[rename.TrackId] = rename.TargetAbsolutePath;
             MoveSidecar(rename.CurrentAbsolutePath, rename.TargetAbsolutePath);
         }
 
-        return new FilenameSyncResult(newRelativePaths, newAbsolutePaths, failures);
+        return new FilenameSyncResult(newRelativePaths, failures);
     }
 
-    public async Task QueueFolderDeletionAsync(string path, string poolRoot)
+    public async Task DeleteFolderAsync(string path, string poolRoot)
     {
         await pendingDeletes.AddAsync(path);
         DeleteEmptyAncestors(Path.GetDirectoryName(path), poolRoot);
@@ -214,10 +218,12 @@ internal sealed class AlbumFolderSyncService(
     {
         try
         {
-            using var fs = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            // Read access is enough to ask "is anyone else holding this open": FileShare.None refuses if they
+            // are. Asking for write would report a read-only file (a NAS pool, say) as in use.
+            using var fs = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None);
             return false;
         }
-        catch
+        catch (IOException)
         {
             return true;
         }

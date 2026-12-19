@@ -43,7 +43,7 @@ internal sealed class DurationFixService(
         // One scope for the whole run; each fix is still committed individually so a cancel
         // mid-run keeps every duration corrected so far.
         using var scope = scopeFactory.CreateScope();
-        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var repo = scope.ServiceProvider.GetRequiredService<IAlbumWriter>();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
 
         for (var i = 0; i < tracks.Count; i++)
@@ -56,7 +56,21 @@ internal sealed class DurationFixService(
             var (id, path, stored, name) = tracks[i];
             progress.Report(new DurationFixProgress(i + 1, tracks.Count, name));
 
-            var probed = await Task.Run(() => ProbeFileDuration(path, ct), ct);
+            TimeSpan? probed;
+            try
+            {
+                probed = await Task.Run(() => ProbeFileDuration(path, ct), ct);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+
+            // A cancelled probe also returns null; stopping early is not a failed track.
+            if (ct.IsCancellationRequested)
+            {
+                break;
+            }
 
             if (probed is null)
             {
@@ -78,6 +92,10 @@ internal sealed class DurationFixService(
                 fixed_++;
                 logger.LogInformation("Fixed duration for {Name}: {Old} → {New}",
                     name, stored, probed.Value);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                break;
             }
             catch (Exception ex)
             {

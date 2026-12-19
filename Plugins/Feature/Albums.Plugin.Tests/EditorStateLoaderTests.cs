@@ -25,7 +25,7 @@ public sealed class EditorStateLoaderTests
     private EditorStateLoader CreateLoader()
         => new(_mediaPool, _sidecar, _fingerprint);
 
-    private static (AlbumEntity Album, TrackEditSession Session) AlbumWithFolder(string root, string directoryPath)
+    private static AlbumEntity AlbumWithFolder(string root, string directoryPath)
     {
         var pool = new MediaPool
         {
@@ -38,32 +38,31 @@ public sealed class EditorStateLoaderTests
             DirectoryPath = directoryPath,
             MediaPool = pool
         };
-        var session = new TrackEditSession(new ObservableCollection<TrackViewModel>());
-        return (album, session);
+        return album;
     }
 
     [Fact]
-    public async Task LoadSavedState_FolderMatchesMetadata_ReturnsFalse()
+    public void IsFolderOutOfSync_FolderMatchesMetadata_ReturnsFalse()
     {
         // Arrange — the folder on disk already matches "{Artist}/{Album}".
-        var (album, session) = AlbumWithFolder("/pool", Path.Combine("Artist", "Album"));
+        var album = AlbumWithFolder("/pool", Path.Combine("Artist", "Album"));
 
         // Act
-        var folderSyncRequired = await CreateLoader().LoadSavedStateAsync([], album, session);
+        var folderSyncRequired = CreateLoader().IsFolderOutOfSync(album);
 
         // Assert
         Assert.False(folderSyncRequired);
     }
 
     [Fact]
-    public async Task LoadSavedState_FolderInSubFolderMatchesMetadata_ReturnsFalse()
+    public void IsFolderOutOfSync_FolderInSubFolderMatchesMetadata_ReturnsFalse()
     {
         // Arrange — the album is filed under a sub-folder of the pool, and its "{Artist}/{Album}" tail
         // already matches its metadata.
-        var (album, session) = AlbumWithFolder("/pool", Path.Combine("Albums", "Artist", "Album"));
+        var album = AlbumWithFolder("/pool", Path.Combine("Albums", "Artist", "Album"));
 
         // Act
-        var folderSyncRequired = await CreateLoader().LoadSavedStateAsync([], album, session);
+        var folderSyncRequired = CreateLoader().IsFolderOutOfSync(album);
 
         // Assert — living in a sub-folder is not a mismatch; offering a sync here would hoist the album
         // out of that sub-folder.
@@ -71,56 +70,28 @@ public sealed class EditorStateLoaderTests
     }
 
     [Fact]
-    public async Task LoadSavedState_FolderDiffersFromMetadata_ReturnsTrue()
+    public void IsFolderOutOfSync_FolderDiffersFromMetadata_ReturnsTrue()
     {
         // Arrange — the folder no longer matches the album's name/artist, so a sync is offered.
-        var (album, session) = AlbumWithFolder("/pool", Path.Combine("Old Artist", "Old Album"));
+        var album = AlbumWithFolder("/pool", Path.Combine("Old Artist", "Old Album"));
 
         // Act
-        var folderSyncRequired = await CreateLoader().LoadSavedStateAsync([], album, session);
+        var folderSyncRequired = CreateLoader().IsFolderOutOfSync(album);
 
         // Assert
         Assert.True(folderSyncRequired);
     }
 
     [Fact]
-    public async Task LoadSavedState_EmptyDirectoryPath_ReturnsFalse()
+    public void IsFolderOutOfSync_EmptyDirectoryPath_ReturnsFalse()
     {
         // Arrange — an album with no recorded folder can't be out of sync.
-        var (album, session) = AlbumWithFolder("/pool", string.Empty);
+        var album = AlbumWithFolder("/pool", string.Empty);
 
         // Act
-        var folderSyncRequired = await CreateLoader().LoadSavedStateAsync([], album, session);
+        var folderSyncRequired = CreateLoader().IsFolderOutOfSync(album);
 
         // Assert
         Assert.False(folderSyncRequired);
-    }
-
-    [Fact]
-    public void ResolveAlbumDir_Resolvable_ReturnsAbsolutePath()
-    {
-        // Arrange
-        var album = new AlbumEntity("Album", "Artist", 2000)
-        {
-            DirectoryPath = "Artist/Album"
-        };
-        _mediaPool.Resolve(album.MediaPoolId, "Artist/Album").Returns("/pool/Artist/Album");
-
-        // Act / Assert
-        Assert.Equal("/pool/Artist/Album", CreateLoader().ResolveAlbumDir(album));
-    }
-
-    [Fact]
-    public void ResolveAlbumDir_Unresolvable_ReturnsNull()
-    {
-        // Arrange — an empty resolution (e.g. unknown pool) yields no usable directory.
-        var album = new AlbumEntity("Album", "Artist", 2000)
-        {
-            DirectoryPath = "Artist/Album"
-        };
-        _mediaPool.Resolve(album.MediaPoolId, "Artist/Album").Returns(string.Empty);
-
-        // Act / Assert
-        Assert.Null(CreateLoader().ResolveAlbumDir(album));
     }
 }

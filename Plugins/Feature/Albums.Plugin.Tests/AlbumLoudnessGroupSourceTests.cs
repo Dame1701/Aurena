@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Data;
 using Albums.Plugin.Data.Repository;
 using Albums.Plugin.LoudnessAnalysis;
 using Albums.Plugin.Tracks;
@@ -42,7 +43,7 @@ public sealed class AlbumLoudnessGroupSourceTests : IDisposable
 
         var services = new ServiceCollection();
         services.AddDbContext<AlbumContext>(o => o.UseSqlite(_connection));
-        services.AddScoped<IAlbumRepository, AlbumRepository>();
+        services.AddAlbumRepository();
         services.AddUnitOfWork<AlbumContext>();
         _provider = services.BuildServiceProvider();
 
@@ -158,16 +159,33 @@ public sealed class AlbumLoudnessGroupSourceTests : IDisposable
     }
 
     [Fact]
+    public async Task Scope_yields_nothing_when_the_albums_media_pool_is_gone()
+    {
+        // Without the pool root the track paths stay pool-relative, which the analyser cannot open; every track
+        // would then be recorded as terminally Failed and never resume. No group is the honest answer.
+        var album = await SeedAlbumAsync("Dreams", "01.flac");
+
+        var set = await Sut(poolPresent: false)
+            .BuildScopeGroupsAsync(new LoudnessAnalysisScope(album.Id.ToString(), true), default);
+
+        Assert.Empty(set.Groups);
+    }
+
+    [Fact]
     public void Source_id_is_the_albums_loudness_store_key()
     {
         // How the scoped node picks this source out of the registered ones.
         Assert.Equal(AlbumFacetMapper.Source, Sut().SourceId);
     }
 
-    private AlbumLoudnessGroupSource Sut()
+    private AlbumLoudnessGroupSource Sut(bool poolPresent = true)
     {
         var pools = Substitute.For<IMediaPoolService>();
-        pools.GetById(_pool.Id).Returns(_pool);
+        if (poolPresent)
+        {
+            pools.GetById(_pool.Id).Returns(_pool);
+        }
+
         return new AlbumLoudnessGroupSource(
             _provider.GetRequiredService<IServiceScopeFactory>(), pools, _loudness);
     }
@@ -195,7 +213,7 @@ public sealed class AlbumLoudnessGroupSourceTests : IDisposable
         }
 
         using var scope = _provider.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
+        await scope.ServiceProvider.GetRequiredService<IAlbumWriter>().AddOrUpdateAsync(album);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
         return album;
     }
@@ -219,7 +237,7 @@ public sealed class AlbumLoudnessGroupSourceTests : IDisposable
         }
 
         using var scope = _provider.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
+        await scope.ServiceProvider.GetRequiredService<IAlbumWriter>().AddOrUpdateAsync(album);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
         return album;
     }

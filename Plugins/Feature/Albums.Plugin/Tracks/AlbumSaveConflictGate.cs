@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Metadata;
+using Albums.Plugin.Albums;
 using System.Windows.Input;
 using Albums.Plugin.MediaScan;
 using ReactiveUI;
@@ -9,17 +11,19 @@ using Models = Albums.Plugin.Data.Models;
 
 namespace Albums.Plugin.Tracks;
 
-// The optimistic-concurrency guard shared by the metadata editor's write workflows (save and
+// The optimistic-concurrency guard shared by the metadata editor's write commands (save and
 // write-tags). Owns the pre-write version check, the dismissable "changed elsewhere" notice the view
-// shows, and the post-conflict message — so both workflows gate and report identically rather than each
+// shows, and the post-conflict message — so both commands gate and report identically rather than each
 // re-implementing the check and duplicating the notice text.
 internal sealed class AlbumSaveConflictGate : ReactiveObject
 {
-    private readonly ITrackIdentificationService _trackIdentificationService;
+    private readonly IEditorDialogs _dialogs;
+    private readonly IAlbumEditStore _albumEditStore;
 
-    public AlbumSaveConflictGate(ITrackIdentificationService trackIdentificationService)
+    public AlbumSaveConflictGate(IAlbumEditStore albumEditStore, IEditorDialogs dialogs)
     {
-        _trackIdentificationService = trackIdentificationService;
+        _albumEditStore = albumEditStore;
+        _dialogs = dialogs;
         DismissCommand = ReactiveCommand.Create(Clear);
     }
 
@@ -53,13 +57,12 @@ internal sealed class AlbumSaveConflictGate : ReactiveObject
     // the current version on "continue" lets the version-checked DB write through.
     public async Task<bool> ConfirmNoConflictAsync(Models.Album album)
     {
-        var current = await _trackIdentificationService.GetAlbumVersionAsync(album.Id);
-        if (current is not { } currentVersion || currentVersion == album.Version)
+        if (await FindChangedVersionAsync(album) is not { } changedVersion)
         {
             return true;
         }
 
-        var overwrite = await ConfirmDialog.ShowAsync(
+        var overwrite = await _dialogs.ConfirmAsync(
             "Album Changed Elsewhere",
             "This album was modified by another process since you opened it. Continuing will overwrite " +
             "those changes. Continue?",
@@ -70,7 +73,14 @@ internal sealed class AlbumSaveConflictGate : ReactiveObject
         }
 
         // The user accepted overwriting; adopt the current version so the save's concurrency check passes.
-        album.Version = currentVersion;
+        album.Version = changedVersion;
         return true;
     }
+
+    // The album's version in the database when it is not the one the editor loaded; null when it is unchanged
+    // or the album is not there to compare.
+    private async Task<Guid?> FindChangedVersionAsync(Models.Album album)
+        => await _albumEditStore.GetAlbumVersionAsync(album.Id) is { } current && current != album.Version
+            ? current
+            : null;
 }

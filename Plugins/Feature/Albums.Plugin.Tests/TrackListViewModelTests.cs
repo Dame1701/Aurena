@@ -2,6 +2,9 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Tracks;
+using Aurena.Core.Models;
+using NSubstitute;
 using Models = Albums.Plugin.Data.Models;
 
 namespace Albums.Plugin.Tests;
@@ -62,5 +65,44 @@ public sealed class TrackListViewModelTests
 
         // Assert — adopting the move must not swallow the user's pending edit.
         Assert.True(harness.Vm.Editor.EditSession.HasUnsavedChanges);
+    }
+
+    // The ListBox can lose its selection while the rows are rebuilt, so re-showing the open album must tell it
+    // the selected row again even though the index itself did not change.
+    [Fact]
+    public async Task ReShowingTheOpenAlbum_ReassertsTheSelectedRowEvenWhenItsIndexIsUnchanged()
+    {
+        // Arrange
+        using var harness = new TrackListViewModelHarness();
+        var album = await harness.SeedAndOpenAlbumAsync(2);
+        var focusTrackId = harness.Vm.Tracks[1].Track.Id;
+        harness.Vm.ShowCollection(album, focusTrackId);
+        var raised = new List<string?>();
+        harness.Vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        // Act
+        harness.Vm.ShowCollection(album, focusTrackId);
+
+        // Assert
+        Assert.Equal(1, harness.Vm.SelectedTrackIndex);
+        Assert.Contains(nameof(TrackListViewModel.SelectedItemIndex), raised);
+    }
+
+    [Fact]
+    public async Task ShowInfo_OpensTheTrackInfoDialogThroughThePort()
+    {
+        // Arrange
+        using var harness = new TrackListViewModelHarness();
+        await harness.SeedAndOpenAlbumAsync(1);
+        var row = harness.Vm.Tracks.Single();
+        harness.MediaPool.GetById(row.Track.MediaPoolId).Returns(new MediaPool());
+        harness.MediaPool.Resolve(row.Track.MediaPoolId, row.Track.FilePath).Returns("/pool/01.flac");
+
+        // Act
+        row.ShowInfoCommand.Execute(null);
+
+        // Assert
+        await harness.Dialogs.Received(1)
+            .ShowTrackInfoAsync("Track 1", "/pool/01.flac", null, "Old Album", "Old Artist");
     }
 }

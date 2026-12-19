@@ -160,7 +160,7 @@ public sealed class AlbumRepositoryTests : IDisposable
 
         // Act
         await using var context = NewContext();
-        var loaded = await new AlbumRepository(context).GetAlbumByIdAsync(album.Id);
+        var loaded = await new AlbumRepository(context).GetTrackedAlbumByIdAsync(album.Id);
 
         // Assert
         Assert.Equal("wall", loaded!.SortName);
@@ -186,7 +186,7 @@ public sealed class AlbumRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             var repo = new AlbumRepository(context);
-            var tracked = await repo.GetAlbumByIdAsync(album.Id);
+            var tracked = await repo.GetTrackedAlbumByIdAsync(album.Id);
             tracked!.Name = "Remix";
             tracked.Artist = "New Artist";
             tracked.Tracks.Add(new TrackEntity("Mix/new.flac")
@@ -220,7 +220,7 @@ public sealed class AlbumRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             var repo = new AlbumRepository(context);
-            var tracked = await repo.GetAlbumByIdAsync(album.Id);
+            var tracked = await repo.GetTrackedAlbumByIdAsync(album.Id);
             tracked!.Name = "Restamped";
             await repo.AddOrUpdateAsync(tracked);
             await context.SaveChangesAsync();
@@ -250,22 +250,6 @@ public sealed class AlbumRepositoryTests : IDisposable
     }
 
     // ── Lookups ──────────────────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task FindByReleaseGroupId_ReturnsMatch()
-    {
-        // Arrange
-        var album = Album("Tagged");
-        album.MbReleaseGroupId = "rg-123";
-        await SeedAsync(album, Album("Untagged"));
-
-        // Act
-        await using var context = NewContext();
-        var found = await new AlbumRepository(context).FindByReleaseGroupIdAsync("rg-123");
-
-        // Assert
-        Assert.Equal(album.Id, found!.Id);
-    }
 
     [Fact]
     public async Task GetAlbumsByIds_EmptyInput_ReturnsEmptyWithoutQuerying()
@@ -503,7 +487,7 @@ public sealed class AlbumRepositoryTests : IDisposable
 
         // Assert
         await using var verify = NewContext();
-        Assert.Null(await new AlbumRepository(verify).GetAlbumByIdAsync(album.Id));
+        Assert.Null(await new AlbumRepository(verify).GetTrackedAlbumByIdAsync(album.Id));
     }
 
     private AlbumContext NewContext()
@@ -567,7 +551,7 @@ public sealed class AlbumRepositoryTests : IDisposable
         Guid staleVersion;
         await using (var read = NewContext())
         {
-            staleVersion = (await new AlbumRepository(read).GetAlbumByIdAsync(album.Id))!.Version;
+            staleVersion = (await new AlbumRepository(read).GetTrackedAlbumByIdAsync(album.Id))!.Version;
         }
 
         Assert.NotEqual(Guid.Empty, staleVersion);
@@ -588,8 +572,7 @@ public sealed class AlbumRepositoryTests : IDisposable
             var repo = new AlbumRepository(context);
             var tracked = await context.Set<AlbumEntity>().FirstAsync(a => a.Id == album.Id);
             tracked.Artist = "Loser";
-            await repo.AddOrUpdateAsync(tracked);
-            repo.ExpectVersion(tracked, staleVersion);
+            await repo.StageEditAsync(tracked, staleVersion);
             await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync());
         }
     }
@@ -603,7 +586,7 @@ public sealed class AlbumRepositoryTests : IDisposable
         Guid loaded;
         await using (var read = NewContext())
         {
-            loaded = (await new AlbumRepository(read).GetAlbumByIdAsync(album.Id))!.Version;
+            loaded = (await new AlbumRepository(read).GetTrackedAlbumByIdAsync(album.Id))!.Version;
         }
 
         // Act — make a genuine change and save against the current version.
@@ -612,16 +595,44 @@ public sealed class AlbumRepositoryTests : IDisposable
             var repo = new AlbumRepository(context);
             var tracked = await context.Set<AlbumEntity>().FirstAsync(a => a.Id == album.Id);
             tracked.Year = 1999;
-            await repo.AddOrUpdateAsync(tracked);
-            repo.ExpectVersion(tracked, loaded);
+            await repo.StageEditAsync(tracked, loaded);
             await context.SaveChangesAsync();
         }
 
         // Assert — succeeded and the stored version moved on.
         await using var verify = NewContext();
-        var after = (await new AlbumRepository(verify).GetAlbumByIdAsync(album.Id))!.Version;
+        var after = (await new AlbumRepository(verify).GetTrackedAlbumByIdAsync(album.Id))!.Version;
         Assert.NotEqual(loaded, after);
         Assert.NotEqual(Guid.Empty, after);
+    }
+
+    [Fact]
+    public async Task AddOrUpdate_UnchangedAlbum_KeepsItsVersion_WhileAnotherAlbumHasStagedChanges()
+    {
+        // Arrange — two albums committed earlier; the second is then loaded again, unchanged.
+        var edited = Album("Edited");
+        var untouched = Album("Untouched");
+        await SeedAsync(edited);
+        await SeedAsync(untouched);
+        var versionBefore = untouched.Version;
+
+        // Act — one context stages a genuine edit to the first album, then re-stages the second as-is.
+        await using (var context = NewContext())
+        {
+            var repo = new AlbumRepository(context);
+            var first = (await repo.GetTrackedAlbumByIdAsync(edited.Id))!;
+            first.Year = 1999;
+            await repo.AddOrUpdateAsync(first);
+
+            var second = (await repo.GetTrackedAlbumByIdAsync(untouched.Id))!;
+            await repo.AddOrUpdateAsync(second);
+            await context.SaveChangesAsync();
+        }
+
+        // Assert — only the album that changed moves to a new version; the other holds the one writers loaded.
+        await using var verify = NewContext();
+        var after = (await new AlbumRepository(verify).GetTrackedAlbumByIdAsync(untouched.Id))!.Version;
+        Assert.Equal(versionBefore, after);
     }
 
     [Fact]

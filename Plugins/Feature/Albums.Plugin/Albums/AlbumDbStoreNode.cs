@@ -36,7 +36,8 @@ internal sealed class AlbumDbStoreNodeIdentity() : NodeIdentity(
 ///     </para>
 /// </summary>
 internal sealed class AlbumDbStoreNode(
-    IAlbumRepository albumRepository,
+    IAlbumReader albumReader,
+    IAlbumWriter albumWriter,
     IUnitOfWork<AlbumContext> unitOfWork,
     IMediaPoolService mediaPoolService,
     ISidecarService sidecarService,
@@ -60,7 +61,7 @@ internal sealed class AlbumDbStoreNode(
 
         // Sidecar first: the scan treats it as authoritative for album-level metadata, so it must be on disk
         // before the folder can possibly be walked.
-        await sidecarService.WriteAlbumAsync(absoluteDirectory, new Models.AlbumSidecar
+        await sidecarService.WriteAlbumAsync(absoluteDirectory, new AlbumSidecar
         {
             ReleaseName = Parameters.Name,
             ArtistName = Parameters.Artist,
@@ -74,7 +75,7 @@ internal sealed class AlbumDbStoreNode(
         // uses them to name tracks correctly instead of guessing from the not-yet-tagged file.
         foreach (var track in Parameters.Tracks)
         {
-            await sidecarService.WriteAsync(Path.Combine(absoluteDirectory, track.FileName), new Models.TrackSidecar
+            await sidecarService.WriteAsync(Path.Combine(absoluteDirectory, track.FileName), new TrackSidecar
             {
                 Title = track.Title,
                 TrackNumber = (uint)track.Number,
@@ -82,7 +83,7 @@ internal sealed class AlbumDbStoreNode(
             });
         }
 
-        var existing = await albumRepository.FindAlbumByLocationAsync(
+        var existing = await albumReader.FindAlbumByLocationReadOnlyAsync(
             Parameters.MediaPoolId, Parameters.DirectoryPath);
         if (existing is not null)
         {
@@ -116,9 +117,9 @@ internal sealed class AlbumDbStoreNode(
             });
         }
 
-        await albumRepository.AddOrUpdateAsync(album);
+        await albumWriter.AddOrUpdateAsync(album);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        albumRepository.Detach(album);
+        albumWriter.Release(album);
 
         // Announce on the bus so the cache and grid pick the placeholder up on their own lanes — the same
         // notification the scan publishes when it adds an album.
@@ -148,13 +149,13 @@ internal sealed class AlbumDbStoreNode(
             return;
         }
 
-        var album = await albumRepository.FindAlbumByLocationAsync(
+        var album = await albumReader.FindAlbumByLocationReadOnlyAsync(
             Parameters.MediaPoolId, Parameters.DirectoryPath);
         if (album is not null)
         {
-            await albumRepository.DeleteAlbumAsync(album.Id);
+            var removedTrackIds = await albumWriter.DeleteAlbumAsync(album.Id);
             await unitOfWork.SaveChangesAsync(cancellationToken);
-            messageBus.Publish(new AlbumRemovedEvent(album.Id));
+            messageBus.PublishAlbumsRemoved([album.Id], removedTrackIds);
         }
 
         TryDeleteDirectory(absoluteDirectory);

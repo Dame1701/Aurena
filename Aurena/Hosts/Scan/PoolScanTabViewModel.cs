@@ -27,7 +27,7 @@ internal sealed record ScannedItem(
 // Counts distinct *groups*, not rows: a scanner streams one found row per changed file, so tallying rows
 // would make "Albums: 12" mean twelve tracks and merely restate the found list's length. The group is the
 // directory holding the file, which is exactly how both libraries identify one — albums are looked up by
-// location (IAlbumRepository.FindAlbumByLocationAsync) and retro collections are keyed on (directory, pool)
+// location (IAlbumReader.FindAlbumByLocationReadOnlyAsync) and retro collections are keyed on (directory, pool)
 // (RetroScanService.GetOrCreateCollection) — so the count matches what the library actually stores, and two
 // same-named albums by different artists stay two.
 internal sealed class PoolSourceCount(string label) : ReactiveObject

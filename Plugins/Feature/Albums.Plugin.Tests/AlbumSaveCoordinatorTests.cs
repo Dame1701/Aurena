@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Albums;
 using Albums.Plugin.MediaScan;
 using Albums.Plugin.Metadata;
 using Albums.Plugin.Search;
@@ -14,8 +15,8 @@ using NSubstitute;
 using AlbumEntity = Albums.Plugin.Data.Models.Album;
 using AlbumSnapshot = Albums.Plugin.Data.Models.AlbumSnapshot;
 using TrackEntity = Albums.Plugin.Data.Models.AlbumTrack;
-using AlbumSidecar = Albums.Plugin.Data.Models.AlbumSidecar;
-using TrackSidecar = Albums.Plugin.Data.Models.TrackSidecar;
+using AlbumSidecar = Albums.Plugin.Metadata.AlbumSidecar;
+using TrackSidecar = Albums.Plugin.Metadata.TrackSidecar;
 
 namespace Albums.Plugin.Tests;
 
@@ -31,7 +32,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     private readonly string _root;
     private readonly SearchService _search;
     private readonly SidecarService _sidecar = new(NullLogger<SidecarService>.Instance);
-    private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
+    private readonly IAlbumEditStore _trackId = Substitute.For<IAlbumEditStore>();
 
     public AlbumSaveCoordinatorTests()
     {
@@ -67,7 +68,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
 
     // A snapshot for a track whose audio file lives under the pool at the given relative path.
     private TrackSaveSnapshot Snapshot(
-        string relativePath, string editName, string editIndex, TrackSidecar? sidecar)
+        string relativePath, string editName, int editIndex, TrackSidecar? sidecar)
     {
         var abs = Path.Combine(_root, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(abs)!);
@@ -84,7 +85,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         AlbumEntity? album = null,
         AlbumSidecar? proposed = null,
         AlbumSidecar? original = null)
-        => new(snapshots, name, artist, year, album, proposed, original);
+        => new(snapshots, name, artist, year, album?.Id, album?.Version ?? Guid.Empty, proposed, original);
 
     // ── Track sidecar writing ────────────────────────────────────────────────────
 
@@ -92,7 +93,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     public async Task Execute_WritesTrackSidecar_WithEditedTitleAndParsedTrackNumber()
     {
         // Arrange
-        var snap = Snapshot("Artist/Album/01.flac", "New Title", "7",
+        var snap = Snapshot("Artist/Album/01.flac", "New Title", 7,
             new TrackSidecar
             {
                 MbRecordingId = "rec-1",
@@ -113,31 +114,12 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     }
 
     [Fact]
-    public async Task Execute_NonNumericIndex_KeepsSidecarTrackNumber()
-    {
-        // Arrange — a non-numeric edit index falls back to the sidecar's existing track number.
-        var snap = Snapshot("Artist/Album/01.flac", "Title", "A-side",
-            new TrackSidecar
-            {
-                TrackNumber = 4,
-                DiscNumber = 1
-            });
-
-        // Act
-        await CreateCoordinator().ExecuteAsync(Request([snap]));
-
-        // Assert
-        var written = await _sidecar.ReadAsync(Path.Combine(_root, "Artist/Album/01.flac"));
-        Assert.Equal(4u, written!.TrackNumber);
-    }
-
-    [Fact]
     public async Task Execute_PassesSidecarRecordingId_ToTrackDetailsDbUpdate()
     {
         // The recording id from the sidecar must reach the DB track update — otherwise a fingerprinted
         // track reads back with a null MbRecordingId and the view-mode badge never shows.
         var album = new AlbumEntity("Album", "Artist", 2000);
-        var snap = Snapshot("Artist/Album/01.flac", "New Title", "1",
+        var snap = Snapshot("Artist/Album/01.flac", "New Title", 1,
             new TrackSidecar
             {
                 MbRecordingId = "rec-99",
@@ -161,7 +143,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     public async Task Execute_SkipsSnapshotsWithNoSidecar()
     {
         // Arrange — a snapshot with a null sidecar is not written.
-        var snap = Snapshot("Artist/Album/01.flac", "Title", "1", null);
+        var snap = Snapshot("Artist/Album/01.flac", "Title", 1, null);
 
         // Act
         await CreateCoordinator().ExecuteAsync(Request([snap]));
@@ -176,7 +158,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     public async Task Execute_WritesAlbumSidecar_WithCollectionDetails_AndReturnsIt()
     {
         // Arrange
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
+        var snap = Snapshot("Artist/Album/01.flac", "T", 1, new TrackSidecar
         {
             DiscNumber = 1
         });
@@ -198,7 +180,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     public async Task Execute_PrefersProposedAlbumSidecar_OverOriginal()
     {
         // Arrange — the proposed sidecar's MB ids should carry through (proposed wins over original).
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
+        var snap = Snapshot("Artist/Album/01.flac", "T", 1, new TrackSidecar
         {
             DiscNumber = 1
         });
@@ -222,7 +204,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     public async Task Execute_YearZero_LeavesReleaseDateUnchanged()
     {
         // Arrange — a 0 year must not overwrite an existing release date with "0".
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
+        var snap = Snapshot("Artist/Album/01.flac", "T", 1, new TrackSidecar
         {
             DiscNumber = 1
         });
@@ -243,7 +225,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     {
         // Arrange — a snapshot whose pool is unknown yields no album directory, so nothing is written.
         var snap = new TrackSaveSnapshot(
-            TrackId.Generate(), MediaPoolId.Generate(), "x/01.flac", 1, "T", "1",
+            TrackId.Generate(), MediaPoolId.Generate(), "x/01.flac", 1, "T", 1,
             new TrackSidecar
             {
                 DiscNumber = 1
@@ -274,7 +256,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         _search.AddTracksToSearchIndex([(track, AlbumSnapshot.From(album))]);
 
         var snap = new TrackSaveSnapshot(track.Id, _pool.Id, "Prodigy/Jilted/02.flac", 1,
-            "No Good (Start the Dance)", "2", new TrackSidecar
+            "No Good (Start the Dance)", 2, new TrackSidecar
             {
                 DiscNumber = 1
             });
@@ -294,7 +276,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         // Arrange — an album renamed in the editor must become findable under its new name.
         var album = new AlbumEntity("Untitled Bootleg", "Artist", 2000);
         _search.AddAlbumsToSearchIndex(AlbumSnapshot.From(album));
-        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar
+        var snap = Snapshot("Artist/Album/01.flac", "T", 1, new TrackSidecar
         {
             DiscNumber = 1
         });
@@ -305,5 +287,72 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         // Assert — found under the new name; the distinctive old word no longer matches.
         Assert.Contains(album.Id, _search.SearchAlbums("Definitely Maybe"));
         Assert.DoesNotContain(album.Id, _search.SearchAlbums("Bootleg"));
+    }
+
+    // ── Failed commit ────────────────────────────────────────────────────────────
+
+    [Fact]
+    public Task Execute_CommitFailed_ReportsFailed_AndDoesNotReindex()
+        => AssertFailedAndNotReindexedWhenCommitReturns(AlbumUpdateOutcome.Failed);
+
+    [Fact]
+    public Task Execute_AlbumVanishedDuringCommit_ReportsFailed_AndDoesNotReindex()
+        => AssertFailedAndNotReindexedWhenCommitReturns(AlbumUpdateOutcome.NotFound);
+
+    // The outcome enum is internal, so a helper keeps it out of the public test signatures.
+    private async Task AssertFailedAndNotReindexedWhenCommitReturns(AlbumUpdateOutcome outcome)
+    {
+        // Arrange — the DB write failed (or the album vanished), so the edited name must not reach search.
+        var album = new AlbumEntity("Untitled Bootleg", "Artist", 2000);
+        _search.AddAlbumsToSearchIndex(AlbumSnapshot.From(album));
+        var snap = Snapshot("Artist/Album/01.flac", "T", 1, new TrackSidecar
+        {
+            DiscNumber = 1
+        });
+        _trackId.SaveAlbumEditAsync(
+                Arg.Any<AlbumId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<uint>(),
+                Arg.Any<IReadOnlyList<string>>(), Arg.Any<IReadOnlyList<TrackDetailUpdate>>(),
+                Arg.Any<IReadOnlyDictionary<TrackId, string>?>(), Arg.Any<Guid>(), Arg.Any<string?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(outcome);
+
+        // Act
+        var result = await CreateCoordinator().ExecuteAsync(Request([snap], "Definitely Maybe", album: album));
+
+        // Assert
+        Assert.Equal(AlbumSaveStatus.Failed, result.Status);
+        Assert.DoesNotContain(album.Id, _search.SearchAlbums("Definitely Maybe"));
+    }
+
+    [Fact]
+    public Task Execute_CommitFailed_LeavesNoSidecarsOnDisk()
+        => AssertNoSidecarsWhenCommitReturns(AlbumUpdateOutcome.Failed);
+
+    [Fact]
+    public Task Execute_CommitConflicted_LeavesNoSidecarsOnDisk()
+        => AssertNoSidecarsWhenCommitReturns(AlbumUpdateOutcome.Conflict);
+
+    private async Task AssertNoSidecarsWhenCommitReturns(AlbumUpdateOutcome outcome)
+    {
+        // Arrange — the database write is rejected, so the edit never happened: the sidecars beside the
+        // audio must not carry it either, or they would disagree with the database until the next rescan.
+        var album = new AlbumEntity("Album", "Artist", 2000);
+        var snap = Snapshot("Artist/Album/01.flac", "Edited", 1, new TrackSidecar
+        {
+            DiscNumber = 1
+        });
+        _trackId.SaveAlbumEditAsync(
+                Arg.Any<AlbumId>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<uint>(),
+                Arg.Any<IReadOnlyList<string>>(), Arg.Any<IReadOnlyList<TrackDetailUpdate>>(),
+                Arg.Any<IReadOnlyDictionary<TrackId, string>?>(), Arg.Any<Guid>(), Arg.Any<string?>(),
+                Arg.Any<CancellationToken>())
+            .Returns(outcome);
+
+        // Act
+        await CreateCoordinator().ExecuteAsync(Request([snap], "Renamed", album: album));
+
+        // Assert
+        Assert.Null(await _sidecar.ReadAsync(Path.Combine(_root, "Artist/Album/01.flac")));
+        Assert.Null(await _sidecar.ReadAlbumAsync(Path.Combine(_root, "Artist/Album")));
     }
 }

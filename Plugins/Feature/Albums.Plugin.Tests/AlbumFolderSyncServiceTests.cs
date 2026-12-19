@@ -19,7 +19,7 @@ namespace Albums.Plugin.Tests;
 // failure capture), and the empty-ancestor pruning on deletion.
 public sealed class AlbumFolderSyncServiceTests : IDisposable
 {
-    private readonly IPendingDeletesService _pendingDeletes = Substitute.For<IPendingDeletesService>();
+    private readonly IPendingFolderDeletes _pendingFolderDeletes = Substitute.For<IPendingFolderDeletes>();
     private readonly string _root;
 
     public AlbumFolderSyncServiceTests()
@@ -37,7 +37,7 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
     }
 
     private AlbumFolderSyncService CreateService()
-        => new(_pendingDeletes, NullLogger<AlbumFolderSyncService>.Instance);
+        => new(_pendingFolderDeletes, NullLogger<AlbumFolderSyncService>.Instance);
 
     private MediaPool Pool()
         => new()
@@ -190,7 +190,7 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         // Assert
         Assert.True(File.Exists(target));
         Assert.False(File.Exists(current));
-        Assert.Equal(target, result.NewAbsolutePaths[trackId]);
+        Assert.Equal(Path.Combine("Artist", "Album", "01 - One.flac"), result.NewRelativePaths[trackId]);
         Assert.Empty(result.Failures);
     }
 
@@ -204,7 +204,7 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         var target = Path.Combine(dir, "01 - One.flac");
         File.WriteAllText(current, "audio");
         var plan = new FilenameSyncPlan(
-            [new FilenameRename(TrackId.Generate(), current, target, _root)], ["track.flac"]);
+            [new FilenameRename(TrackId.Generate(), current, target, _root)], [current]);
 
         // Act
         var result = CreateService().ExecuteFilenameSync(plan);
@@ -212,8 +212,62 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         // Assert
         Assert.True(File.Exists(current));
         Assert.False(File.Exists(target));
-        Assert.Empty(result.NewAbsolutePaths);
+        Assert.Empty(result.NewRelativePaths);
     }
+
+    [Fact]
+    public void PlanThenExecute_LockedFileOnOneDisc_DoesNotBlockSameNamedFileOnAnother()
+    {
+        // Arrange — two discs each hold "01 Intro.flac"; the one on disc 1 is open elsewhere.
+        var lockedTrack = TrackOnDisc("CD1");
+        var freeTrack = TrackOnDisc("CD2");
+        var lookup = new Dictionary<MediaPoolId, string> { [lockedTrack.MediaPoolId] = _root };
+        using var held = File.Open(AbsolutePath(lockedTrack), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var service = CreateService();
+
+        // Act
+        var plan = service.PlanFilenameSync([lockedTrack, freeTrack], lookup);
+        var result = service.ExecuteFilenameSync(plan);
+
+        // Assert
+        Assert.Single(plan.LockedFileNames);
+        Assert.False(result.NewRelativePaths.ContainsKey(lockedTrack.Id));
+        Assert.True(result.NewRelativePaths.ContainsKey(freeTrack.Id));
+    }
+
+    [Fact]
+    public void PlanFilenameSync_ReadOnlyFile_IsNotReportedLocked()
+    {
+        // Arrange — a read-only file (e.g. on a NAS pool) is renameable; only a file in use is not.
+        var track = TrackOnDisc("CD1");
+        var lookup = new Dictionary<MediaPoolId, string> { [track.MediaPoolId] = _root };
+        File.SetAttributes(AbsolutePath(track), FileAttributes.ReadOnly);
+
+        // Act
+        var plan = CreateService().PlanFilenameSync([track], lookup);
+
+        // Assert
+        Assert.Empty(plan.LockedFileNames);
+        File.SetAttributes(AbsolutePath(track), FileAttributes.Normal);
+    }
+
+    private readonly MediaPoolId _poolId = MediaPoolId.Generate();
+
+    private TrackEntity TrackOnDisc(string disc)
+    {
+        var relative = Path.Combine("Artist", "Album", disc, "01 Intro.flac");
+        var absolute = Path.Combine(_root, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(absolute)!);
+        File.WriteAllText(absolute, "audio");
+        return new TrackEntity(relative.Replace('\\', '/'))
+        {
+            Name = "Intro",
+            Index = 2,
+            MediaPoolId = _poolId
+        };
+    }
+
+    private string AbsolutePath(TrackEntity track) => Path.Combine(_root, track.FilePath);
 
     [Fact]
     public void ExecuteFilenameSync_MovesSidecarAlongsideAudio()
@@ -254,18 +308,18 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         Assert.Equal("track.flac", result.Failures[0].FileName);
     }
 
-    // ── QueueFolderDeletionAsync: empty-ancestor pruning ─────────────────────────
+    // ── DeleteFolderAsync: empty-ancestor pruning ─────────────────────────
 
-    // Mirrors the real PendingDeletesService: queuing a path recursively deletes it. Lets these tests
-    // assert the post-delete ancestor pruning against a real temp tree.
+    // Mirrors the real PendingFolderDeletes: queuing a path deletes what that album folder owns. Lets these
+    // tests assert the post-delete ancestor pruning against a real temp tree.
     private void StubPendingDeletesToDelete()
     {
-        _pendingDeletes.AddAsync(Arg.Any<string>()).Returns(Task.CompletedTask).AndDoes(ci =>
+        _pendingFolderDeletes.AddAsync(Arg.Any<string>()).Returns(Task.CompletedTask).AndDoes(ci =>
         {
             var path = ci.Arg<string>();
             if (Directory.Exists(path))
             {
-                Directory.Delete(path, true);
+                AlbumFolder.DeleteOwned(path);
             }
         });
     }
@@ -280,7 +334,7 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         File.WriteAllText(Path.Combine(oldAlbumDir, "01.flac"), "audio");
 
         // Act
-        await CreateService().QueueFolderDeletionAsync(oldAlbumDir, _root);
+        await CreateService().DeleteFolderAsync(oldAlbumDir, _root);
 
         // Assert — both the album folder and its now-empty artist parent are gone.
         Assert.False(Directory.Exists(oldAlbumDir));
@@ -301,7 +355,7 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         File.WriteAllText(Path.Combine(artistDir, ".DS_Store"), "junk");
 
         // Act
-        await CreateService().QueueFolderDeletionAsync(oldAlbumDir, _root);
+        await CreateService().DeleteFolderAsync(oldAlbumDir, _root);
 
         // Assert — the album folder and its junk-only artist parent are both gone.
         Assert.False(Directory.Exists(oldAlbumDir));
@@ -321,7 +375,7 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         File.WriteAllText(Path.Combine(artistDir, "notes.txt"), "keep me");
 
         // Act
-        await CreateService().QueueFolderDeletionAsync(oldAlbumDir, _root);
+        await CreateService().DeleteFolderAsync(oldAlbumDir, _root);
 
         // Assert — the album folder is gone, the parent with the real file survives.
         Assert.False(Directory.Exists(oldAlbumDir));
@@ -342,7 +396,7 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         File.WriteAllText(Path.Combine(newAlbumDir, "01.flac"), "audio");
 
         // Act
-        await CreateService().QueueFolderDeletionAsync(oldAlbumDir, _root);
+        await CreateService().DeleteFolderAsync(oldAlbumDir, _root);
 
         // Assert — the old album folder is gone, the still-populated artist folder remains.
         Assert.False(Directory.Exists(oldAlbumDir));
@@ -359,7 +413,7 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         File.WriteAllText(Path.Combine(oldAlbumDir, "01.flac"), "audio");
 
         // Act
-        await CreateService().QueueFolderDeletionAsync(oldAlbumDir, _root);
+        await CreateService().DeleteFolderAsync(oldAlbumDir, _root);
 
         // Assert — ancestors below the root were pruned, but the pool root itself is left intact.
         Assert.False(Directory.Exists(Path.Combine(_root, "Artist")));

@@ -11,7 +11,8 @@ namespace Albums.Plugin.Metadata;
 
 internal interface IFpcalcService
 {
-    bool IsAvailable { get; }
+    // Null when fpcalc ran but could not fingerprint the file. Throws FpcalcNotInstalledException when there
+    // is no fpcalc to run, so "missing tool" and "bad file" are told apart by the answer itself.
     Task<FpcalcResult?> GetFingerprintAsync(string filePath, CancellationToken ct = default);
 }
 
@@ -23,8 +24,6 @@ internal class FpcalcService(ILogger<FpcalcService> logger, FingerprintingSettin
     // ResolveFpcalcPath and INSTALL.md.
     private readonly string _fpcalcPath =
         string.IsNullOrWhiteSpace(settings.FpcalcPath) ? ResolveFpcalcPath() : settings.FpcalcPath;
-
-    public bool IsAvailable { get; private set; } = true;
 
     public async Task<FpcalcResult?> GetFingerprintAsync(string filePath, CancellationToken ct = default)
     {
@@ -49,12 +48,16 @@ internal class FpcalcService(ILogger<FpcalcService> logger, FingerprintingSettin
         {
             process.Start();
 
-            var json = await process.StandardOutput.ReadToEndAsync(ct);
+            // Both pipes are drained together: a process that fills one while the other is being read to the
+            // end would otherwise block on its write and never exit.
+            var reading = process.StandardOutput.ReadToEndAsync(ct);
+            var readingErrors = process.StandardError.ReadToEndAsync(ct);
             await process.WaitForExitAsync(ct);
+            var json = await reading;
+            var error = await readingErrors;
 
             if (process.ExitCode != 0)
             {
-                var error = await process.StandardError.ReadToEndAsync(ct);
                 logger.LogWarning(
                     "fpcalc exited with code {Code} for '{File}': {Error}", process.ExitCode, filePath, error);
 
@@ -83,13 +86,12 @@ internal class FpcalcService(ILogger<FpcalcService> logger, FingerprintingSettin
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 2)
         {
-            IsAvailable = false;
             logger.LogError(
                 "fpcalc not found (tried '{Path}') — install Chromaprint (macOS: 'brew install "
                 + "chromaprint'; Debian/Ubuntu: 'sudo apt install libchromaprint-tools')", _fpcalcPath);
-            return null;
+            throw new FpcalcNotInstalledException(_fpcalcPath, ex);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not FpcalcNotInstalledException)
         {
             logger.LogError(ex, "Failed to fingerprint '{File}'", filePath);
             return null;

@@ -223,6 +223,17 @@ public sealed class MusicBrainzClientTests
         Assert.Null(recording);
     }
 
+    [Fact]
+    public async Task GetRecordingAsync_serverError_throwsUnavailableRatherThanReportingNoSuchRecording()
+    {
+        // Arrange
+        _handler.Configure(HttpStatusCode.ServiceUnavailable, "try later");
+        var client = CreateClient();
+
+        // Act / Assert
+        await Assert.ThrowsAsync<MusicBrainzUnavailableException>(() => client.GetRecordingAsync("rec-1", 0.5));
+    }
+
     private sealed class StringResponseHandler(HttpStatusCode status, string body) : HttpMessageHandler
     {
         private string _body = body;

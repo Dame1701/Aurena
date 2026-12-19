@@ -46,23 +46,17 @@ public sealed class MergeAlbumServiceTests : IDisposable
         return dir;
     }
 
-    private static MergeTrackViewModel SourceTrack(string dir, string fileName, int trackNumber, string title)
-        => new(Path.Combine(dir, fileName), true)
-        {
-            TrackNumber = trackNumber,
-            DiscNumber = 1,
-            TrackName = title
-        };
+    private static MergeTrackPlan SourceTrack(string dir, string fileName, int trackNumber, string title)
+        => new(Path.Combine(dir, fileName), fileName, (uint)trackNumber, 1, title);
 
-    private static MergeTrackViewModel AddedTrack(
+    private static MergeTrackPlan AddedTrack(
         string dir, string originalFileName, string newFileName, int trackNumber, string title)
-        => new(Path.Combine(dir, originalFileName), false)
-        {
-            FileName = newFileName,
-            TrackNumber = trackNumber,
-            DiscNumber = 1,
-            TrackName = title
-        };
+        => new(Path.Combine(dir, originalFileName), newFileName, (uint)trackNumber, 1, title);
+
+    private static MergeRequest Request(
+        string source, IReadOnlyList<string> additionalDirs, IReadOnlyList<MergeTrackPlan> tracks,
+        string name, string artist, string year)
+        => new(source, additionalDirs, name, artist, year, tracks);
 
     // ── Publish location + atomic rename ─────────────────────────────────────────
 
@@ -77,7 +71,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
         };
 
         // Act
-        var finalDir = await _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000");
+        var finalDir = await _service.MergeAsync(Request(source, [], tracks, "Album", "Artist", "2000"));
 
         // Assert
         Assert.Equal(Path.Combine(_root, "Album_merged"), finalDir);
@@ -98,7 +92,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
         };
 
         // Act
-        var finalDir = await _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000");
+        var finalDir = await _service.MergeAsync(Request(source, [], tracks, "Album", "Artist", "2000"));
 
         // Assert
         Assert.Equal(Path.Combine(_root, "Album_merged_1"), finalDir);
@@ -119,7 +113,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
         };
 
         // Act
-        var finalDir = await _service.MergeAsync(source, [extra], tracks, "Album", "Artist", "2000");
+        var finalDir = await _service.MergeAsync(Request(source, [extra], tracks, "Album", "Artist", "2000"));
 
         // Assert
         Assert.True(File.Exists(Path.Combine(finalDir, "01.flac"))); // source name preserved
@@ -139,7 +133,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
         var progress = new RecordingProgress();
 
         // Act
-        await _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000", progress);
+        await _service.MergeAsync(Request(source, [], tracks, "Album", "Artist", "2000"), progress);
 
         // Assert
         Assert.Equal(2, progress.Reports.Count);
@@ -160,7 +154,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
         };
 
         // Act
-        var finalDir = await _service.MergeAsync(source, [], tracks, "Greatest Hits", "The Band", "1999");
+        var finalDir = await _service.MergeAsync(Request(source, [], tracks, "Greatest Hits", "The Band", "1999"));
 
         // Assert
         var albumSidecar = await new SidecarService(NullLogger<SidecarService>.Instance).ReadAlbumAsync(finalDir);
@@ -182,7 +176,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
         };
 
         // Act
-        var finalDir = await _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000");
+        var finalDir = await _service.MergeAsync(Request(source, [], tracks, "Album", "Artist", "2000"));
 
         // Assert
         var trackSidecar = await new SidecarService(NullLogger<SidecarService>.Instance).ReadAsync(Path.Combine(finalDir, "01.flac"));
@@ -211,7 +205,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
         };
 
         // Act
-        var finalDir = await _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000");
+        var finalDir = await _service.MergeAsync(Request(source, [], tracks, "Album", "Artist", "2000"));
 
         // Assert
         var sidecar = await new SidecarService(NullLogger<SidecarService>.Instance).ReadAsync(Path.Combine(finalDir, "01.flac"));
@@ -235,7 +229,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
         };
 
         // Act
-        var finalDir = await _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000");
+        var finalDir = await _service.MergeAsync(Request(source, [], tracks, "Album", "Artist", "2000"));
 
         // Assert
         Assert.True(File.Exists(FileTypes.CreateArtworkFilename(finalDir)));
@@ -255,7 +249,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
         };
 
         // Act
-        var finalDir = await _service.MergeAsync(source, [extra], tracks, "Album", "Artist", "2000");
+        var finalDir = await _service.MergeAsync(Request(source, [extra], tracks, "Album", "Artist", "2000"));
 
         // Assert
         Assert.True(File.Exists(FileTypes.CreateArtworkFilename(finalDir)));
@@ -276,7 +270,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
 
         // Act / Assert
         await Assert.ThrowsAsync<FileNotFoundException>(() =>
-            _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000"));
+            _service.MergeAsync(Request(source, [], tracks, "Album", "Artist", "2000")));
         // No staging dir and no published dir are left behind.
         Assert.DoesNotContain(Directory.GetDirectories(_root), d => Path.GetFileName(d).Contains("_merge_tmp_"));
         Assert.False(Directory.Exists(Path.Combine(_root, "Album_merged")));

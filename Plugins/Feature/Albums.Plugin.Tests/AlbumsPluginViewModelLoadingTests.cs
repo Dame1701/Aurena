@@ -22,7 +22,7 @@ public sealed class AlbumsPluginViewModelLoadingTests
         Assert.True(harness.Vm.IsLibraryLoading);
 
         // The first batch (even an empty one) is the load settling.
-        harness.Bus.PublishSync(new AlbumsAddedEvent(
+        harness.Bus.PublishSync(new AlbumGridBatchLoadedEvent(
             ImmutableArray<AlbumSnapshot>.Empty, true, true));
 
         Assert.False(harness.Vm.IsLibraryLoading);

@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Albums.Plugin.Data.Models;
 using Albums.Plugin.Metadata;
 using Aurena.Core;
 
@@ -10,27 +9,14 @@ namespace Albums.Plugin.Tools.MergeAlbum;
 
 internal interface IMergeAlbumService
 {
-    Task<string> MergeAsync(
-        string sourceAbsoluteDir,
-        IReadOnlyList<string> additionalDirs,
-        IReadOnlyList<MergeTrackViewModel> tracks,
-        string albumName,
-        string artist,
-        string year,
-        IProgress<MergeProgressReport>? progress = null);
+    Task<string> MergeAsync(MergeRequest request, IProgress<MergeProgressReport>? progress = null);
 }
 
 internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMergeAlbumService
 {
-    public async Task<string> MergeAsync(
-        string sourceAbsoluteDir,
-        IReadOnlyList<string> additionalDirs,
-        IReadOnlyList<MergeTrackViewModel> tracks,
-        string albumName,
-        string artist,
-        string year,
-        IProgress<MergeProgressReport>? progress = null)
+    public async Task<string> MergeAsync(MergeRequest request, IProgress<MergeProgressReport>? progress = null)
     {
+        var sourceAbsoluteDir = request.SourceDirectory;
         var parentDir = Path.GetDirectoryName(sourceAbsoluteDir) ?? sourceAbsoluteDir;
         var sourceDirName = Path.GetFileName(sourceAbsoluteDir);
 
@@ -41,8 +27,7 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
 
         try
         {
-            await BuildMergedDirectoryAsync(
-                stagingDir, sourceAbsoluteDir, additionalDirs, tracks, albumName, artist, year, progress);
+            await BuildMergedDirectoryAsync(stagingDir, request, progress);
 
             var finalDir = ResolveNewDirectoryPath(parentDir, sourceDirName);
             Directory.Move(stagingDir, finalDir);
@@ -56,67 +41,43 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
     }
 
     private async Task BuildMergedDirectoryAsync(
-        string targetDir,
-        string sourceAbsoluteDir,
-        IReadOnlyList<string> additionalDirs,
-        IReadOnlyList<MergeTrackViewModel> tracks,
-        string albumName,
-        string artist,
-        string year,
-        IProgress<MergeProgressReport>? progress)
+        string targetDir, MergeRequest request, IProgress<MergeProgressReport>? progress)
     {
         Directory.CreateDirectory(targetDir);
 
         var metaDir = SidecarPaths.StoreIn(targetDir);
         Directory.CreateDirectory(metaDir);
 
-        var totalFiles = tracks.Count;
         var copied = 0;
-
-        foreach (var track in tracks.Where(t => t.IsFromSource))
+        foreach (var track in request.Tracks)
         {
-            var fileName = Path.GetFileName(track.OriginalFilePath);
-            File.Copy(track.OriginalFilePath, Path.Combine(targetDir, fileName));
+            File.Copy(track.OriginalFilePath, Path.Combine(targetDir, track.TargetFileName));
 
             var sidecarSrc = SidecarPaths.ForTrack(track.OriginalFilePath);
             if (File.Exists(sidecarSrc))
             {
-                File.Copy(sidecarSrc, Path.Combine(metaDir, $"{fileName}.json"), true);
+                File.Copy(sidecarSrc, Path.Combine(metaDir, $"{track.TargetFileName}.json"), true);
             }
 
-            progress?.Report(new MergeProgressReport(++copied, totalFiles, fileName));
+            progress?.Report(new MergeProgressReport(++copied, request.Tracks.Count, track.TargetFileName));
         }
 
-        foreach (var track in tracks.Where(t => !t.IsFromSource))
-        {
-            File.Copy(track.OriginalFilePath, Path.Combine(targetDir, track.FileName));
+        CopyArtwork(request.SourceDirectory, request.AdditionalDirectories, targetDir);
 
-            var sidecarSrc = SidecarPaths.ForTrack(track.OriginalFilePath);
-            if (File.Exists(sidecarSrc))
-            {
-                File.Copy(sidecarSrc, Path.Combine(metaDir, $"{track.FileName}.json"), true);
-            }
-
-            progress?.Report(new MergeProgressReport(++copied, totalFiles, track.FileName));
-        }
-
-        CopyArtwork(sourceAbsoluteDir, additionalDirs, targetDir);
-
-        var albumSidecar = await sidecarService.ReadAlbumAsync(sourceAbsoluteDir) ?? new AlbumSidecar();
-        albumSidecar.ReleaseName = albumName;
-        albumSidecar.ArtistName = artist;
-        albumSidecar.ReleaseDate = year;
-        albumSidecar.TotalTracks = tracks.Count;
+        var albumSidecar = await sidecarService.ReadAlbumAsync(request.SourceDirectory) ?? new AlbumSidecar();
+        albumSidecar.ReleaseName = request.AlbumName;
+        albumSidecar.ArtistName = request.Artist;
+        albumSidecar.ReleaseDate = request.Year;
+        albumSidecar.TotalTracks = request.Tracks.Count;
         await sidecarService.WriteAlbumAsync(targetDir, albumSidecar);
 
-        foreach (var track in tracks)
+        foreach (var track in request.Tracks)
         {
-            var newFileName = track.IsFromSource ? Path.GetFileName(track.OriginalFilePath) : track.FileName;
-            var newTrackPath = Path.Combine(targetDir, newFileName);
+            var newTrackPath = Path.Combine(targetDir, track.TargetFileName);
 
             var existing = await sidecarService.ReadAsync(newTrackPath) ?? new TrackSidecar();
-            existing.TrackNumber = (uint)(track.TrackNumber ?? 0);
-            existing.DiscNumber = (uint)(track.DiscNumber ?? 1);
+            existing.TrackNumber = track.TrackNumber;
+            existing.DiscNumber = track.DiscNumber;
             existing.Title = track.TrackName;
             await sidecarService.WriteAsync(newTrackPath, existing);
         }

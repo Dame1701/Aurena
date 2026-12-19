@@ -5,7 +5,6 @@
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Windows.Input;
-using Albums.Plugin.Data.Repository;
 using Albums.Plugin.Events;
 using Albums.Plugin.Tracks;
 using Aurena.Core;
@@ -23,20 +22,17 @@ namespace Albums.Plugin.Albums;
 internal class AlbumGridItemViewModel : ViewModelBase
 {
 
-    // Where an app-wide collection action (e.g. Export) sits in the album menu — the album's policy is that
-    // these collection-wide actions lead the menu, above the album's own items. They carry no album order of
-    // their own (they speak TrackCollection, not album), so the album assigns this slot.
-    private const int CollectionActionOrder = 10;
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IReadOnlyList<ICollectionContextAction> _collectionActions;
     private readonly IReadOnlyList<IAlbumContextAction> _contextActions;
-    private readonly IFolderContentRemover _folderContentRemover;
+    private readonly AlbumContentReader _content;
+    private readonly AlbumArtworkImporter _artworkImporter;
+    private readonly AlbumLoudnessRequests _loudnessRequests;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IServiceScopeFactory _scopeFactory;
-    private readonly IWorkflowEngine _workflowEngine;
 
     private Models.AlbumSnapshot _album;
+    private bool _hasArtwork;
 
     public AlbumGridItemViewModel(
         IAlbumArtworkCacheService albumArtworkCache,
@@ -50,12 +46,12 @@ internal class AlbumGridItemViewModel : ViewModelBase
         Models.AlbumSnapshot album)
     {
         _mediaPoolService = mediaPoolService;
-        _folderContentRemover = folderContentRemover;
+        _content = new AlbumContentReader(scopeFactory, folderContentRemover, mediaPoolService);
+        _artworkImporter = new AlbumArtworkImporter(mediaPoolService);
+        _loudnessRequests = new AlbumLoudnessRequests(workflowEngine);
         _albumArtworkCache = albumArtworkCache;
         _contextActions = contextActions.ToList();
         _collectionActions = collectionActions.ToList();
-        _scopeFactory = scopeFactory;
-        _workflowEngine = workflowEngine;
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, album.Id);
 
         _messageBus = messageBus;
@@ -68,6 +64,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
         ImportArtworkCommand = ReactiveCommand.CreateFromTask(ImportArtworkAsync);
 
         _album = album;
+        _hasArtwork = CoverFileExists();
     }
 
     public Models.AlbumSnapshot Album
@@ -76,6 +73,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
         set
         {
             _album = value;
+            _hasArtwork = CoverFileExists();
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(Name));
             this.RaisePropertyChanged(nameof(Artist));
@@ -88,14 +86,16 @@ internal class AlbumGridItemViewModel : ViewModelBase
     ///     Everything contributed to this album's menu, from both extension points. The collection-level ones
     ///     are tested against the grid's own track-less snapshot, which is all their contract promises them.
     /// </summary>
-    public IReadOnlyList<AlbumContextActionViewModel> ContextActions =>
+    public IReadOnlyList<AlbumContextActionViewModel> ContextActions => BuildContextActions(ToContextInfo());
+
+    private List<AlbumContextActionViewModel> BuildContextActions(AlbumContextInfo info) =>
     [
         .._contextActions
-            .Where(a => a.CanExecute(ToContextInfo()))
-            .Select(a => AlbumContextActionViewModel.For(a, ToContextInfo())),
+            .Where(a => a.CanExecute(info))
+            .Select(a => AlbumContextActionViewModel.For(a, info)),
         .._collectionActions
             .Where(a => a.CanExecute(Album))
-            .Select(a => AlbumContextActionViewModel.For(a, CollectionActionOrder, HydrateForContextActionAsync))
+            .Select(a => AlbumContextActionViewModel.For(a, AlbumMenuOrder.CollectionActions, HydrateForContextActionAsync))
     ];
 
     // Resolved from the snapshot's MediaPoolId at read time rather than a freeze-time value, so the path is
@@ -104,7 +104,9 @@ internal class AlbumGridItemViewModel : ViewModelBase
         ? FileTypes.GetArtworkStorePath(root, Album.Id)
         : null;
 
-    public bool HasArtwork => ArtworkPath is not null;
+    // Whether a cover file exists, not whether the pool resolved (ArtworkPath is non-null for every album in a
+    // mounted pool). Looked up when the album or its artwork changes rather than on every binding read.
+    public bool HasArtwork => _hasArtwork;
 
     public string Name => Album.Name;
 
@@ -167,11 +169,14 @@ internal class AlbumGridItemViewModel : ViewModelBase
             _albumArtworkCache.PreloadArtwork(Album.Id, artworkPath);
         }
 
+        _hasArtwork = CoverFileExists();
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, Album.Id);
         this.RaisePropertyChanged(nameof(AlbumIdAndService));
         this.RaisePropertyChanged(nameof(ArtworkPath));
         this.RaisePropertyChanged(nameof(HasArtwork));
     }
+
+    private bool CoverFileExists() => ArtworkPath is { } path && File.Exists(path);
 
     private void AlbumSelected()
     {
@@ -200,19 +205,11 @@ internal class AlbumGridItemViewModel : ViewModelBase
 
     public async Task ApplyImportedArtworkAsync(string sourcePath)
     {
-        var pool = _mediaPoolService.GetById(Album.MediaPoolId);
-        if (pool is null)
+        // The snapshot's MediaPoolId already resolves ArtworkPath to the copy; just refresh the view.
+        if (await _artworkImporter.ImportAsync(Album, sourcePath))
         {
-            return;
+            ArtworkUpdated();
         }
-
-        Directory.CreateDirectory(Path.Combine(pool.RootPath, FileTypes.ArtworkStoreName));
-        var destPath = FileTypes.GetArtworkStorePath(pool.RootPath, Album.Id);
-
-        await Task.Run(() => File.Copy(sourcePath, destPath, true));
-
-        // The snapshot's MediaPoolId already resolves ArtworkPath to destPath; just refresh the view.
-        ArtworkUpdated();
     }
 
     private void RescanAlbum()
@@ -220,29 +217,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
         _messageBus.Publish(new RescanAlbumRequestEvent(Album.Id));
     }
 
-    // Deep-measure this one album, from its own menu — the same engine node the Scan tab's per-pool sweep
-    // runs, scoped to this album and forced: an explicit request means "measure it now", where a sweep skips
-    // what it has already done. Only the album id crosses into the workflow; the node re-derives the tracks
-    // when it runs, so a replay after a restart still measures what the album holds then.
-    //
-    // Deliberately NOT on the media-library scan lane: the point of the action is a quick answer for one album
-    // while the long library scan grinds on behind it, and claiming that lane would queue it behind the very
-    // scan the user is stepping around. It takes a scan slot and runs alongside instead — the two analyses
-    // measure different tracks, and the loudness store serialises its own writes, so overlapping costs only
-    // CPU. The key it does take is this album's own, so a double-click can't measure it twice at once.
-    //
-    // Nothing here refreshes the UI: each measurement publishes TrackLoudnessChangedEvent and the open track
-    // list updates the row in place.
-    private async Task AnalyseLoudnessAsync() =>
-        await _workflowEngine.SubmitAsync(new WorkflowDefinition(
-            $"Analyse loudness — {Name}",
-            [
-                new WorkflowNodeDefinition(
-                    ScopedLoudnessAnalysisNodeParameters.NodeName,
-                    new ScopedLoudnessAnalysisNodeParameters(
-                        AlbumFacetMapper.Source, Album.Id.ToString(), true))
-            ],
-            new WorkflowResourceKey($"analyse-loudness:{Album.Id}")));
+    private Task AnalyseLoudnessAsync() => _loudnessRequests.RequestAsync(Album);
 
     private void RevealLocation()
     {
@@ -258,9 +233,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
     /// </summary>
     private async Task<CollectionContextInfo?> HydrateForContextActionAsync()
     {
-        using var scope = _scopeFactory.CreateScope();
-        var hydrated = await scope.ServiceProvider.GetRequiredService<IAlbumRepository>()
-            .GetAlbumByIdReadOnlyAsync(Album.Id);
+        var hydrated = await _content.LoadAsync(Album.Id);
 
         return hydrated is null
             ? null
@@ -285,7 +258,7 @@ internal class AlbumGridItemViewModel : ViewModelBase
         DeleteCollectionOptions options;
         if (ConfirmDeleteAlbum is not null)
         {
-            var result = await ConfirmDeleteAlbum(await InspectFolderAsync());
+            var result = await ConfirmDeleteAlbum(await _content.InspectFolderAsync(Album));
             if (result is null)
             {
                 return;
@@ -303,23 +276,6 @@ internal class AlbumGridItemViewModel : ViewModelBase
         _messageBus.Publish(new DeleteAlbumRequestEvent(Album.Id, options.Scope));
     }
 
-    // What the album's folder holds that the album does not own, for the confirmation to warn about. The grid
-    // holds a track-less snapshot, so the album is re-read with its tracks to work out what is ours.
-    private async Task<FolderContentReport> InspectFolderAsync()
-    {
-        using var scope = _scopeFactory.CreateScope();
-        var album = await scope.ServiceProvider.GetRequiredService<IAlbumRepository>()
-            .GetAlbumByIdReadOnlyAsync(Album.Id);
-        if (album is null)
-        {
-            return FolderContentReport.Empty;
-        }
-
-        return await _folderContentRemover.InspectAsync(
-            _mediaPoolService.Resolve(Album.MediaPoolId, Album.DirectoryPath),
-            AlbumFileInventory.OwnedPaths(album, _mediaPoolService));
-    }
-
-    private Models.AlbumContextInfo ToContextInfo()
+    private AlbumContextInfo ToContextInfo()
         => new(Album.Id, Album.Name, Album.Artist, Album.DirectoryPath, Album.MediaPoolId);
 }

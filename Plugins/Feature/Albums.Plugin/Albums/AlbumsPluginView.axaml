@@ -75,9 +75,9 @@
                           cancel take its place). The workflow itself is watched on the Workflows tab too.  -->
                     <Button
                         Background="Transparent"
-                        Command="{CompiledBinding ScanArtworkCommand}"
+                        Command="{CompiledBinding ArtworkSweep.ScanCommand}"
                         Height="{StaticResource StandardControlHeight}"
-                        IsVisible="{CompiledBinding !ArtworkScanActive}"
+                        IsVisible="{CompiledBinding !ArtworkSweep.IsActive}"
                         Margin="0,0,2,0"
                         Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>
@@ -94,9 +94,9 @@
                           library scan's artwork stage, which this tab shows but does not own.  -->
                     <Button
                         Background="Transparent"
-                        Command="{CompiledBinding CancelArtworkScanCommand}"
+                        Command="{CompiledBinding ArtworkSweep.CancelCommand}"
                         Height="{StaticResource StandardControlHeight}"
-                        IsVisible="{CompiledBinding ArtworkScanCancellable}"
+                        IsVisible="{CompiledBinding ArtworkSweep.IsCancellable}"
                         Margin="0,0,2,0"
                         Width="{StaticResource StandardControlHeight}">
                         <ToolTip.Tip>
@@ -159,7 +159,7 @@
                           with the album count.  -->
                     <StackPanel
                         HorizontalAlignment="Stretch"
-                        Opacity="{CompiledBinding ArtworkScanActive,
+                        Opacity="{CompiledBinding ArtworkSweep.IsActive,
                                               Converter={StaticResource BooleanToOpacityConverter}}"
                         Orientation="Vertical"
                         Spacing="4"
@@ -172,14 +172,14 @@
                         <TextBlock
                             Classes="subtle"
                             HorizontalAlignment="Center"
-                            Text="{CompiledBinding ArtworkStatusMessage}"
+                            Text="{CompiledBinding ArtworkSweep.StatusMessage}"
                             TextTrimming="CharacterEllipsis" />
                         <ProgressBar
                             HorizontalAlignment="Stretch"
                             Height="6"
                             Maximum="1"
                             Minimum="0"
-                            Value="{CompiledBinding ArtworkProgress}" />
+                            Value="{CompiledBinding ArtworkSweep.Progress}" />
                     </StackPanel>
                 </Grid>
                 <TextBlock

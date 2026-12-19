@@ -13,22 +13,30 @@ namespace Albums.Plugin.Tracks;
 // The album metadata-editing half of the track list, split out of TrackListViewModel: the IsEditMode
 // lifecycle, the edit session, and the sidecar-editor overlays. Reaches the underlying track list
 // through IAlbumEditorHost; the list, selection, playback and navigation stay on TrackListViewModel.
-// The fingerprint scan and the write workflows (save, write-tags, filename/folder sync) live on the
+// The fingerprint scan and the write commands (save, write-tags, filename/folder sync) live on the
 // Fingerprint and Persistence child view models, which share this editor's EditSession.
 internal sealed class AlbumMetadataEditorViewModel : ViewModelBase
 {
+    private readonly IEditorDialogs _dialogs;
     private readonly IAlbumEditorHost _host;
+    private readonly EditorStateLoader _stateLoader;
 
     public AlbumMetadataEditorViewModel(
         IAlbumEditorHost host,
         Func<IAlbumEditorHost, TrackEditSession, TrackFingerprintViewModel> fingerprintFactory,
-        Func<IAlbumEditorHost, TrackEditSession, AlbumPersistenceViewModel> persistenceFactory)
+        Func<IAlbumEditorHost, TrackEditSession, AlbumPersistenceViewModel> persistenceFactory,
+        IEditorDialogs dialogs,
+        EditorStateLoader stateLoader)
     {
+        _dialogs = dialogs;
         _host = host;
+        _stateLoader = stateLoader;
 
-        EditSession = new TrackEditSession(host.Tracks);
+        EditSession = new TrackEditSession(host.Tracks, host.MoveTrack);
         Fingerprint = fingerprintFactory(host, EditSession);
         Persistence = persistenceFactory(host, EditSession);
+
+        EditSession.WhenAnyValue(x => x.IsActive).Subscribe(_ => this.RaisePropertyChanged(nameof(IsActive)));
 
         EnterCommand = ReactiveCommand.CreateFromTask(EnterEditModeAsync);
         ExitEditCommand = ReactiveCommand.CreateFromTask(ExitEditAsync);
@@ -42,7 +50,7 @@ internal sealed class AlbumMetadataEditorViewModel : ViewModelBase
     // while running. The view binds to it through Editor.Fingerprint.
     public TrackFingerprintViewModel Fingerprint { get; }
 
-    // The write workflows (save, write-tags, filename/folder sync) and the concurrency gate. The view
+    // The write commands (save, write-tags, filename/folder sync) and the concurrency gate. The view
     // binds to them through Editor.Persistence.
     public AlbumPersistenceViewModel Persistence { get; }
 
@@ -52,15 +60,7 @@ internal sealed class AlbumMetadataEditorViewModel : ViewModelBase
 
     public ICommand OpenAlbumSidecarEditorCommand { get; }
 
-    public bool IsActive
-    {
-        get;
-        private set
-        {
-            this.RaiseAndSetIfChanged(ref field, value);
-            EditSession.IsActive = value;
-        }
-    }
+    public bool IsActive => EditSession.IsActive;
 
     public TrackSidecarEditorViewModel? ActiveTrackSidecarEditor
     {
@@ -88,13 +88,31 @@ internal sealed class AlbumMetadataEditorViewModel : ViewModelBase
     // album's tracks have already replaced the editable set).
     public void Deactivate()
     {
-        IsActive = false;
+        EditSession.End();
     }
 
     // Per-track sidecar editor launcher, invoked from the track row's command (wired by the host).
     public void OpenTrackSidecarEditor(TrackViewModel vm)
     {
-        ActiveTrackSidecarEditor = new TrackSidecarEditorViewModel(vm, () => ActiveTrackSidecarEditor = null);
+        ActiveTrackSidecarEditor = new TrackSidecarEditorViewModel(
+            vm.OriginalSidecar, vm.ProposedSidecar, vm.Edit.Index, vm.Edit.Name, vm.Track.Duration,
+            saved =>
+            {
+                vm.ProposedSidecar = saved;
+                vm.OriginalSidecar = saved.Clone();
+
+                if (!string.IsNullOrEmpty(saved.Title))
+                {
+                    vm.Edit.Name = saved.Title;
+                }
+
+                if (saved.TrackNumber > 0)
+                {
+                    vm.Edit.Index = saved.TrackNumber.ToString();
+                }
+            },
+            () => ActiveTrackSidecarEditor = null,
+            _dialogs);
     }
 
     private void OpenAlbumSidecarEditor()
@@ -107,15 +125,15 @@ internal sealed class AlbumMetadataEditorViewModel : ViewModelBase
                 EditSession.OriginalAlbumSidecar = sidecar.Clone();
                 EditSession.EditCollectionName = sidecar.ReleaseName;
                 EditSession.EditCollectionArtist = sidecar.ArtistName;
-                var yearStr = sidecar.ReleaseDate;
-                if (yearStr.Length >= 4 && uint.TryParse(yearStr[..4], out var y))
+                if (ReleaseDate.YearOf(sidecar.ReleaseDate) is > 0 and var year)
                 {
-                    EditSession.EditCollectionYear = y.ToString();
+                    EditSession.EditCollectionYear = year.ToString();
                 }
 
                 EditSession.ProposedAlbumSidecar = sidecar.Clone();
             },
-            () => ActiveAlbumSidecarEditor = null);
+            () => ActiveAlbumSidecarEditor = null,
+            _dialogs);
     }
 
     private async Task EnterEditModeAsync()
@@ -126,46 +144,22 @@ internal sealed class AlbumMetadataEditorViewModel : ViewModelBase
             return;
         }
 
-        Persistence.ResetFolderSync();
-
-        EditSession.EditCollectionName = collection.Name;
-        EditSession.EditCollectionArtist = (collection as Models.Album)?.Artist ?? string.Empty;
-        var collectionYear = (collection as Models.Album)?.Year ?? 0;
-        EditSession.EditCollectionYear = collectionYear > 0 ? collectionYear.ToString() : string.Empty;
-
-        EditSession.OriginalAlbumSidecar = null;
-        EditSession.ProposedAlbumSidecar = null;
-
-        foreach (var vm in _host.Tracks)
-        {
-            vm.ResetEditFields();
-            vm.IsEditMode = true;
-            vm.OriginalSidecar = null;
-            vm.ProposedSidecar = null;
-            vm.FingerprintStatus = TrackFingerprintStatus.None;
-            vm.FingerprintTooltip = string.Empty;
-        }
-
-        EditSession.CaptureOriginals(
-            EditSession.EditCollectionName,
-            EditSession.EditCollectionArtist,
-            EditSession.EditCollectionYear);
-
-        EditSession.ResetSubscriptions();
-        EditSession.SubscribeAll();
-
-        IsActive = true;
+        var album = collection as Models.Album;
+        var year = album?.Year ?? 0;
+        EditSession.Begin(collection.Name, album?.Artist ?? string.Empty, year > 0 ? year.ToString() : string.Empty);
 
         // Load the saved sidecar/folder state in the background — edit mode is already active so the UI
         // is responsive.
-        await Persistence.LoadSavedStateAsync(collection);
+        await Task.WhenAll(_host.Tracks.Select(_stateLoader.LoadTrackStatusAsync));
+        EditSession.OriginalAlbumSidecar = await _stateLoader.LoadAlbumSidecarAsync(_host.Tracks);
+        EditSession.FolderOutOfSync = _stateLoader.IsFolderOutOfSync(collection);
     }
 
     private async Task ExitEditAsync()
     {
         if (EditSession.HasUnsavedChanges)
         {
-            var leave = await UnsavedChangesDialog.ShowAsync();
+            var leave = await _dialogs.ConfirmLeaveAsync();
             if (!leave)
             {
                 return;
@@ -173,22 +167,8 @@ internal sealed class AlbumMetadataEditorViewModel : ViewModelBase
         }
 
         Fingerprint.Cancel();
-        Persistence.ResetFolderSync();
         ActiveAlbumSidecarEditor = null;
-        EditSession.OriginalAlbumSidecar = null;
-        EditSession.ProposedAlbumSidecar = null;
-        EditSession.ResetSubscriptions();
-
-        // Leaving without saving discards the reordering too — the rows moved live as they were
-        // dragged, so they have to go back to the order the album is actually stored in.
-        EditSession.RestoreOriginalOrder();
-
-        foreach (var vm in _host.Tracks)
-        {
-            vm.IsEditMode = false;
-        }
-
-        IsActive = false;
-        _host.RebuildItems();
+        EditSession.Discard();
+        _host.RefreshAfterEditEnds();
     }
 }

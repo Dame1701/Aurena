@@ -52,7 +52,7 @@ internal static class SubsonicSearchEndpoints
     {
         var library = ctx.ScopedLibrary();
         var q = ctx.Request.Query;
-        var query = q["query"].FirstOrDefault() ?? string.Empty;
+        var query = NormaliseQuery(q["query"].FirstOrDefault());
 
         var artists = await library.SearchArtistsAsync(query,
             ParseInt(q["artistCount"], 20), ParseInt(q["artistOffset"], 0));
@@ -66,4 +66,10 @@ internal static class SubsonicSearchEndpoints
             albums.Select(MapAlbum).ToArray(),
             songs.Select(MapSong).ToArray());
     }
+
+    // Subsonic clients enumerate the whole library by "searching for everything": Symfonium sends query=""
+    // (literally two double-quote characters, URL-encoded as %22%22), others send an empty string or "*". The
+    // library sources know only that an empty query means all, so the client's idiom is settled here.
+    internal static string NormaliseQuery(string? query)
+        => (query ?? string.Empty).Trim().Trim('"', '*').Trim();
 }

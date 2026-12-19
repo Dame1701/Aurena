@@ -5,6 +5,7 @@
 using System.Collections.Immutable;
 using Albums.Plugin.Data.Repository;
 using Albums.Plugin.MediaScan;
+using Aurena.Core.MediaLibrary;
 using Albums.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.TypedIds;
@@ -43,7 +44,7 @@ internal sealed class AlbumLoudnessGroupSource(
         List<AlbumEntity> found;
         using (var serviceScope = scopeFactory.CreateScope())
         {
-            found = await serviceScope.ServiceProvider.GetRequiredService<IAlbumRepository>()
+            found = await serviceScope.ServiceProvider.GetRequiredService<IAlbumReader>()
                 .GetAlbumsByIdsWithTracksAsync([albumId]);
         }
 
@@ -53,21 +54,18 @@ internal sealed class AlbumLoudnessGroupSource(
             return LoudnessGroupSet.Empty;
         }
 
+        if (mediaPoolService.GetById(album.MediaPoolId)?.RootPath is not { } poolRoot)
+        {
+            return LoudnessGroupSet.Empty;
+        }
+
         var needsDeep = scope.Force
             ? _ => true
             : LoudnessResume.NeedsDeep(loudnessService);
 
-        var group = AlbumLoudnessGroups.ForAlbum(
-            album, mediaPoolService.GetById(album.MediaPoolId)?.RootPath, needsDeep);
-
-        return group is null
-            ? LoudnessGroupSet.Empty
-            : new LoudnessGroupSet([
-                group with
-                {
-                    Label = null
-                }
-            ], album.Tracks.Count);
+        return AlbumLoudnessGroups.ForAlbum(album, poolRoot, needsDeep, includeLabel: false) is { } group
+            ? new LoudnessGroupSet([group], album.Tracks.Count)
+            : LoudnessGroupSet.Empty;
     }
 
     public async Task<LoudnessGroupSet> BuildGroupsAsync(
@@ -81,7 +79,7 @@ internal sealed class AlbumLoudnessGroupSource(
         List<AlbumEntity> inPool;
         using (var scope = scopeFactory.CreateScope())
         {
-            inPool = await scope.ServiceProvider.GetRequiredService<IAlbumRepository>()
+            inPool = await scope.ServiceProvider.GetRequiredService<IAlbumReader>()
                 .GetAlbumsInPoolsWithTracksAsync(pools);
         }
 
@@ -92,12 +90,11 @@ internal sealed class AlbumLoudnessGroupSource(
         // the file scan does — otherwise a stale album a past scan left behind would be re-measured every run.
         var analysable = inPool
             .Where(album => poolRootById.GetValueOrDefault(album.MediaPoolId) is { } root
-                            && !AlbumFolderExclusion.IsInExcludedFolder(root, album.DirectoryPath))
+                            && !MediaScanExclusion.IsExcluded(root, album.DirectoryPath))
             .ToList();
 
         var groups = analysable
-            .Select(album => AlbumLoudnessGroups.ForAlbum(
-                album, poolRootById.GetValueOrDefault(album.MediaPoolId), needsDeep))
+            .Select(album => AlbumLoudnessGroups.ForAlbum(album, poolRootById[album.MediaPoolId], needsDeep))
             .OfType<LoudnessAnalysisGroup>()
             .ToImmutableArray();
 

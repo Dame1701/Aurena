@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
+using Albums.Plugin.Events;
 using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;

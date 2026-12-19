@@ -13,7 +13,7 @@ namespace Albums.Plugin.Tests;
 // kept in JSON rather than the OS credential store.
 public sealed class AcoustIdSettingsPersistenceTests
 {
-    private static readonly MediaScanSettingsChangedEvent SampleEvent = new("abc123", 0.8);
+    private static readonly AcoustIdSettingsChangedEvent SampleEvent = new("abc123", 0.8);
 
     [Fact]
     public void SettingsEvent_WritesTheApiKeyAndConfidenceToTheAcoustIdSection()

@@ -29,6 +29,8 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Aurena.Tests"/>
+        <!-- The album plugin tests open their database through the same connection interceptor the app does. -->
+        <InternalsVisibleTo Include="Albums.Plugin.Tests"/>
         <!-- Lets NSubstitute/Castle proxy internal interfaces in tests. -->
         <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
     </ItemGroup>

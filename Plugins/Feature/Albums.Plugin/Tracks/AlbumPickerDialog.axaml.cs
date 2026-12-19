@@ -2,10 +2,8 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using Albums.Plugin.Data.Models;
+using Albums.Plugin.Metadata;
 using Aurena.UI.Common;
-using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Albums.Plugin.Tracks;
 
@@ -34,18 +32,7 @@ internal partial class AlbumPickerDialog : WindowDialog
         });
         vm.CancelCommand.Subscribe(_ => dialog.Close());
 
-        var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
-        if (owner is not null)
-        {
-            await dialog.ShowDialog(owner);
-        }
-        else
-        {
-            var tcs = new TaskCompletionSource();
-            dialog.Closed += (_, _) => tcs.TrySetResult();
-            dialog.Show();
-            await tcs.Task;
-        }
+        await dialog.ShowModalAsync();
 
         return result;
     }

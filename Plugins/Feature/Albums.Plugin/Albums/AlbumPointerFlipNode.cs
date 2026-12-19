@@ -18,16 +18,16 @@ internal sealed class AlbumPointerFlipNodeIdentity() : NodeIdentity(
 /// <summary>
 ///     The relocation's commit / linearisation point (§12.2): after the copy has landed every file at the new
 ///     folder, this makes the DB point there. It reuses the existing version-gated
-///     <see cref="ITrackIdentificationService.SaveAlbumEditAsync" /> — the same commit the synchronous save
+///     <see cref="IAlbumEditStore.SaveAlbumEditAsync" /> — the same commit the synchronous save
 ///     used — carrying the album's <i>current</i> name/artist/year (a relocation changes neither) plus the new
 ///     track paths and directory. The optimistic version check is the guard (§9/§12.1); a lost race returns
 ///     <c>Failed</c> so the engine re-runs against a fresh version. Until this succeeds the pointer matches the
 ///     old folder, so playback keeps working there.
 /// </summary>
 internal sealed class AlbumPointerFlipNode(
-    IAlbumRepository albumRepository,
+    IAlbumReader albumReader,
     IMediaPoolService mediaPoolService,
-    ITrackIdentificationService trackIdentificationService,
+    IAlbumEditStore albumEditStore,
     ILogger<AlbumPointerFlipNode> logger)
     : WorkflowNode<AlbumPointerFlipNodeIdentity, AlbumPointerFlipNodeParameters>
 {
@@ -35,7 +35,7 @@ internal sealed class AlbumPointerFlipNode(
     public override async Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)
     {
-        var album = await albumRepository.GetAlbumByIdReadOnlyAsync(Parameters.AlbumId);
+        var album = await albumReader.GetAlbumByIdReadOnlyAsync(Parameters.AlbumId);
         if (album is null)
         {
             logger.LogError("Relocation pointer-flip: album {AlbumId} not found; faulting", Parameters.AlbumId);
@@ -54,7 +54,7 @@ internal sealed class AlbumPointerFlipNode(
             newAbsolutePaths.Add(absolute);
         }
 
-        var outcome = await trackIdentificationService.SaveAlbumEditAsync(
+        var outcome = await albumEditStore.SaveAlbumEditAsync(
             album.Id, album.Name, album.Artist, album.Year, newAbsolutePaths, [],
             newRelativePaths, album.Version, Parameters.TargetDirRelative, cancellationToken);
 
@@ -63,7 +63,9 @@ internal sealed class AlbumPointerFlipNode(
             AlbumUpdateOutcome.Updated => WorkflowOutcome.Succeeded,
             // Another writer bumped the version mid-flight — re-run reloads a fresh version and retries.
             AlbumUpdateOutcome.Conflict => WorkflowOutcome.Failed,
-            _ => WorkflowOutcome.Faulted
+            // The commit threw, or the album was deleted mid-flight: a retry would not change that.
+            AlbumUpdateOutcome.Failed or AlbumUpdateOutcome.NotFound => WorkflowOutcome.Faulted,
+            _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, null)
         };
     }
 }

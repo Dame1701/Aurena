@@ -2,16 +2,10 @@
 // Copyright (c) 2026 Damien C Green. All rights reserved.
 // ---------------------------------------------------------
 // -
-using System.Reactive.Linq;
-using System.Windows.Input;
-using Albums.Plugin.Data.Models;
-using Albums.Plugin.Tracks;
-using Aurena.UI;
-using ReactiveUI;
 
 namespace Albums.Plugin.Metadata;
 
-internal class TrackSidecarEditorViewModel : ViewModelBase
+internal sealed class TrackSidecarEditorViewModel : SidecarEditorViewModelBase
 {
     private const string TitleField = "Title";
     private const string TrackNumberField = "TrackNumber";
@@ -20,113 +14,61 @@ internal class TrackSidecarEditorViewModel : ViewModelBase
     private const string GenresField = "Genres";
     private const string ConfidenceField = "Confidence";
     private const string FingerprintedAtField = "FingerprintedAt";
-    private readonly Action _navigateBack;
-    private readonly TrackViewModel _track;
+    private readonly Action<TrackSidecar> _onSave;
+    private readonly TrackSidecar _source;
 
-    public TrackSidecarEditorViewModel(TrackViewModel track, Action navigateBack)
+    // The track is described by what the editor shows (its index, name and length) and the sidecars it
+    // compares; a saved sidecar goes back through onSave, so the editor never touches the track's own model.
+    public TrackSidecarEditorViewModel(
+        TrackSidecar? original,
+        TrackSidecar? proposed,
+        string trackDisplayIndex,
+        string trackDisplayName,
+        TimeSpan trackDuration,
+        Action<TrackSidecar> onSave,
+        Action navigateBack,
+        IEditorDialogs dialogs)
+        : base(Rows(original, proposed ?? original), navigateBack, dialogs)
     {
-        _track = track;
-        _navigateBack = navigateBack;
+        _onSave = onSave;
+        _source = proposed ?? original ?? new TrackSidecar();
 
-        TrackDisplayIndex = track.EditIndex;
-        TrackDisplayName = track.EditName;
-        TrackDisplayDuration = FormatDuration(track.Track.Duration);
-
-        var orig = track.OriginalSidecar;
-        var prop = track.ProposedSidecar ?? track.OriginalSidecar;
-
-        Fields =
-        [
-            new SidecarFieldRowViewModel(TitleField, "Title", orig?.Title, prop?.Title),
-            new SidecarFieldRowViewModel(TrackNumberField, "Track Number", orig?.TrackNumber.ToString(),
-                prop?.TrackNumber.ToString()),
-            new SidecarFieldRowViewModel(DiscNumberField, "Disc Number", orig?.DiscNumber.ToString(),
-                prop?.DiscNumber.ToString()),
-            new SidecarFieldRowViewModel(MbRecordingIdField, "MusicBrainz Recording ID", orig?.MbRecordingId,
-                prop?.MbRecordingId),
-            new SidecarFieldRowViewModel(GenresField, "Genres",
-                GenresToString(orig?.Genres),
-                GenresToString(prop?.Genres)),
-            new SidecarFieldRowViewModel(ConfidenceField, "Confidence",
-                FormatConfidence(orig?.Confidence),
-                FormatConfidence(prop?.Confidence),
-                true),
-            new SidecarFieldRowViewModel(FingerprintedAtField, "Fingerprinted At",
-                FormatTimestamp(orig?.FingerprintedAt),
-                FormatTimestamp(prop?.FingerprintedAt),
-                true)
-        ];
-
-        Fields.Select(f => f.WhenAnyValue(x => x.ProposedValue))
-            .Merge()
-            .Subscribe(_ => this.RaisePropertyChanged(nameof(HasChanges)));
-
-        SaveCommand = ReactiveCommand.CreateFromTask(SaveAsync);
-        BackCommand = ReactiveCommand.CreateFromTask(GoBackAsync);
+        TrackDisplayIndex = trackDisplayIndex;
+        TrackDisplayName = trackDisplayName;
+        TrackDisplayDuration = FormatDuration(trackDuration);
     }
 
     public string TrackDisplayIndex { get; }
     public string TrackDisplayName { get; }
     public string TrackDisplayDuration { get; }
 
-    public IReadOnlyList<SidecarFieldRowViewModel> Fields { get; }
+    private static SidecarFieldRowViewModel[] Rows(TrackSidecar? orig, TrackSidecar? prop)
+        =>
+        [
+            new(TitleField, "Title", orig?.Title, prop?.Title),
+            new(TrackNumberField, "Track Number", orig?.TrackNumber.ToString(), prop?.TrackNumber.ToString()),
+            new(DiscNumberField, "Disc Number", orig?.DiscNumber.ToString(), prop?.DiscNumber.ToString()),
+            new(MbRecordingIdField, "MusicBrainz Recording ID", orig?.MbRecordingId, prop?.MbRecordingId),
+            new(GenresField, "Genres", GenresToString(orig?.Genres), GenresToString(prop?.Genres)),
+            new(ConfidenceField, "Confidence",
+                FormatConfidence(orig?.Confidence), FormatConfidence(prop?.Confidence), true),
+            new(FingerprintedAtField, "Fingerprinted At",
+                FormatTimestamp(orig?.FingerprintedAt), FormatTimestamp(prop?.FingerprintedAt), true)
+        ];
 
-    public ICommand SaveCommand { get; }
-    public ICommand BackCommand { get; }
-
-    public bool HasChanges => Fields.Any(f => f.ProposedValue != f.CurrentValue);
-
-    private bool HasEdits => Fields.Any(f => f.IsDirty);
-
-    private Task SaveAsync()
+    protected override void Save()
     {
-        var source = _track.ProposedSidecar ?? _track.OriginalSidecar ?? new TrackSidecar();
-
-        var saved = new TrackSidecar
+        // A title or number the user cleared or garbled keeps the sidecar's own value rather than blanking the track.
+        _onSave(new TrackSidecar
         {
-            Title = GetField(TitleField) is { Length: > 0 } t ? t : source.Title,
+            Title = GetField(TitleField) is { Length: > 0 } t ? t : _source.Title,
             MbRecordingId = GetField(MbRecordingIdField),
-            TrackNumber = uint.TryParse(GetField(TrackNumberField), out var tn) ? tn : source.TrackNumber,
-            DiscNumber = uint.TryParse(GetField(DiscNumberField), out var dn) ? dn : source.DiscNumber,
-            Confidence = source.Confidence,
-            FingerprintedAt = source.FingerprintedAt,
+            TrackNumber = uint.TryParse(GetField(TrackNumberField), out var tn) ? tn : _source.TrackNumber,
+            DiscNumber = uint.TryParse(GetField(DiscNumberField), out var dn) ? dn : _source.DiscNumber,
+            Confidence = _source.Confidence,
+            FingerprintedAt = _source.FingerprintedAt,
             Genres = ParseGenres(GetField(GenresField))
-        };
-
-        _track.ProposedSidecar = saved;
-        _track.OriginalSidecar = saved.Clone();
-
-        if (!string.IsNullOrEmpty(saved.Title))
-        {
-            _track.EditName = saved.Title;
-        }
-
-        if (saved.TrackNumber > 0)
-        {
-            _track.EditIndex = saved.TrackNumber.ToString();
-        }
-
-        _navigateBack();
-        return Task.CompletedTask;
-    }
-
-    private async Task GoBackAsync()
-    {
-        if (HasEdits)
-        {
-            var leave = await UnsavedChangesDialog.ShowAsync();
-            if (!leave)
-            {
-                return;
-            }
-        }
-
-        _navigateBack();
-    }
-
-    private string GetField(string name)
-    {
-        return Fields.FirstOrDefault(f => f.FieldName == name)?.ProposedValue ?? string.Empty;
+        });
     }
 
     private static string FormatDuration(TimeSpan duration)
@@ -139,11 +81,4 @@ internal class TrackSidecarEditorViewModel : ViewModelBase
 
     private static string FormatTimestamp(DateTimeOffset? ts)
         => ts is null or { Ticks: 0 } ? string.Empty : ts.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
-
-    private static string GenresToString(IEnumerable<string>? genres)
-        => genres is null ? string.Empty : string.Join(", ", genres);
-
-    private static List<string> ParseGenres(string value)
-        => value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .ToList();
 }

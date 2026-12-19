@@ -3,6 +3,7 @@
 // ---------------------------------------------------------
 // -
 using System.Collections.Immutable;
+using Albums.Plugin.Albums;
 using Albums.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.TypedIds;
@@ -21,9 +22,11 @@ internal static class AlbumLoudnessGroups
     // album: album gain is a function of every track, so an album that still has any un-deep-analysed track is
     // measured in full (all its tracks), while an album already entirely deep-analysed (or failed) is skipped.
     // The needsDeepAnalysis predicate carries that per-track decision (from the loudness store); passing one
-    // that is always true reproduces a forced re-scan.
+    // that is always true reproduces a forced re-scan. The pool root is required: pool-relative paths are
+    // unopenable, so an album whose pool is gone has no group rather than one that would fail every track.
+    // The label feeds the Scan tab's found list; a caller that is not a scan leaves it off.
     public static LoudnessAnalysisGroup? ForAlbum(
-        AlbumEntity album, string? poolRoot, Func<TrackId, bool> needsDeepAnalysis)
+        AlbumEntity album, string poolRoot, Func<TrackId, bool> needsDeepAnalysis, bool includeLabel = true)
     {
         if (album.Tracks.Count == 0 || !album.Tracks.Any(t => needsDeepAnalysis(t.Id)))
         {
@@ -37,14 +40,15 @@ internal static class AlbumLoudnessGroups
             .OfType<AlbumTrackEntity>()
             .Select(t => new LoudnessAnalysisTrack(
                 t.Id,
-                poolRoot is not null ? FileUtilities.ToAbsolutePath(poolRoot, t.FilePath) : t.FilePath,
+                FileUtilities.ToAbsolutePath(poolRoot, t.FilePath),
                 t.Duration))
             .ToImmutableArray();
 
         // Display label so the Scan tab can show this album as an "Analysed" row — same title/artist/path the
         // album scanner uses for its found rows.
-        var label = new LoudnessGroupLabel(
-            album.MediaPoolId, "Albums", album.Name, album.Artist, album.DirectoryPath);
+        var label = includeLabel
+            ? new LoudnessGroupLabel(album.MediaPoolId, AlbumsTab.Name, album.Name, album.Artist, album.DirectoryPath)
+            : null;
 
         return new LoudnessAnalysisGroup(AlbumFacetMapper.Source, tracks, label);
     }

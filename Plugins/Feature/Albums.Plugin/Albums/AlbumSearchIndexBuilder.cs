@@ -16,7 +16,8 @@ namespace Albums.Plugin.Albums;
 // _scanLock/_isRebuilding/State exclusion that keeps a rebuild and a scan off each other's index stays
 // in AlbumMediaLibrary (RebuildAsync), which calls this after taking the gate. This class only walks
 // ids and indexes the missing ones.
-internal sealed class AlbumSearchIndexBuilder(ISearchService searchService,
+internal sealed class AlbumSearchIndexBuilder(IAlbumSearchIndex searchIndex,
+    IAlbumSearch search,
     IMemoryMessageBus messageBus,
     ILogger<AlbumSearchIndexBuilder> logger)
 {
@@ -27,13 +28,13 @@ internal sealed class AlbumSearchIndexBuilder(ISearchService searchService,
     // reported over the FULL album count from the first chunk — no slow whole-index scan up front —
     // so the splash shows a moving percentage immediately; an already-complete index flies through
     // (every chunk is a handful of fast term seeks) and reports 100% without re-indexing anything.
-    public async Task BuildAsync(IAlbumRepository albumRepository, CancellationToken cancellationToken)
+    public async Task BuildAsync(IAlbumReader albumReader, CancellationToken cancellationToken)
     {
         // Immediate feedback before the album-id query so the splash never looks frozen on the
         // previous "Starting…" message. Total == 0 means "preparing".
         messageBus.Publish(new LibraryIndexingProgressEvent(0, 0));
 
-        var dbIds = await albumRepository.GetAllAlbumIdsAsync();
+        var dbIds = await albumReader.GetAllAlbumIdsAsync();
         if (dbIds.Count == 0)
         {
             return;
@@ -48,13 +49,13 @@ internal sealed class AlbumSearchIndexBuilder(ISearchService searchService,
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var alreadyIndexed = searchService.GetIndexedAlbumIds(chunk);
+            var alreadyIndexed = search.GetIndexedAlbumIds(chunk);
             var toIndex = chunk.Where(id => !alreadyIndexed.Contains(id)).ToList();
 
             if (toIndex.Count > 0)
             {
-                var albums = await albumRepository.GetAlbumsByIdsWithTracksAsync(toIndex);
-                AlbumSearchIndexing.Index(searchService, albums.Select(Models.AlbumSnapshot.From));
+                var albums = await albumReader.GetAlbumsByIdsWithTracksAsync(toIndex);
+                searchIndex.IndexAlbums(albums.Select(Models.AlbumSnapshot.From));
                 indexedCount += albums.Count;
             }
 

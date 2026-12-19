@@ -33,18 +33,18 @@ internal sealed class AlbumLibraryQueryService
     private readonly ILogger<AlbumLibraryQueryService> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly ISearchService _searchService;
+    private readonly IAlbumSearch _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
 
     // Seeded from config at startup, then kept current by UpdateSortPreferences so empty-search ordering
     // never depends on appsettings.json reload timing (which lags the in-VM sort change by the file
     // watcher).
-    private volatile SortPreferences _sortPreferences;
+    private volatile AlbumSortPreferences _sortPreferences;
 
     public AlbumLibraryQueryService(
         IServiceScopeFactory serviceScopeFactory,
         IMemoryMessageBus messageBus,
-        ISearchService searchService,
+        IAlbumSearch searchService,
         IMediaPoolService mediaPoolService,
         AlbumCache cache,
         IConfiguration configuration,
@@ -56,9 +56,7 @@ internal sealed class AlbumLibraryQueryService
         _mediaPoolService = mediaPoolService;
         _cache = cache;
         _logger = logger;
-        _sortPreferences = new SortPreferences(
-            AlbumSortKey.ParseMode(configuration["Album.Plugin:SortMode"]),
-            bool.TryParse(configuration["Album.Plugin:SortDescending"], out var descending) && descending);
+        _sortPreferences = AlbumSortPreferences.From(configuration);
     }
 
     // Streams the track-less album summaries into the grid in batches. The search index is already built
@@ -69,17 +67,17 @@ internal sealed class AlbumLibraryQueryService
         var retrievedBatch = new List<Models.Album>();
         var firstBatch = true;
 
-        var (mode, descending) = ReadSortPreferences();
+        var (mode, descending) = _sortPreferences;
 
         try
         {
             using var scope = _serviceScopeFactory.CreateScope();
-            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            var albumReader = scope.ServiceProvider.GetRequiredService<IAlbumReader>();
 
             var pools = (await _mediaPoolService.GetAllAsync())
                 .ToDictionary(p => p.Id);
 
-            await foreach (var album in albumRepository.GetAllAlbumSummariesAsyncEnumerable(mode, descending))
+            await foreach (var album in albumReader.GetAllAlbumSummariesAsyncEnumerable(mode, descending))
             {
                 AttachPool(album, pools);
 
@@ -106,7 +104,14 @@ internal sealed class AlbumLibraryQueryService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to scan album media library");
+            _logger.LogError(ex, "Failed to load albums from the database");
+
+            // The initial batch is the grid's only "load settled" signal; without it a failure before the
+            // first flush leaves the tab on its loading spinner for the whole session.
+            if (firstBatch)
+            {
+                FlushBatch(retrievedBatch, isInitialBatch: true);
+            }
         }
     }
 
@@ -152,9 +157,9 @@ internal sealed class AlbumLibraryQueryService
         return new AlbumSearchResults(albumResults.ToImmutable(), trackResults.ToImmutable());
     }
 
-    public void UpdateSortPreferences(string sortMode, bool descending)
+    public void UpdateSortPreferences(AlbumSortMode mode, bool descending)
     {
-        _sortPreferences = new SortPreferences(AlbumSortKey.ParseMode(sortMode), descending);
+        _sortPreferences = new AlbumSortPreferences(mode, descending);
     }
 
     // Caches the summaries and streams them into the grid. The stream is already track-less and the index
@@ -165,13 +170,7 @@ internal sealed class AlbumLibraryQueryService
         // grid stream, so the live album never escapes the query service's lane.
         var snapshots = batch.Select(Models.AlbumSnapshot.From).ToImmutableArray();
         _cache.AddRange(snapshots);
-        _messageBus.Publish(new AlbumsAddedEvent(snapshots, true, isInitialBatch));
-    }
-
-    private (AlbumSortMode Mode, bool Descending) ReadSortPreferences()
-    {
-        var prefs = _sortPreferences;
-        return (prefs.Mode, prefs.Descending);
+        _messageBus.Publish(new AlbumGridBatchLoadedEvent(snapshots, PreSorted: true, IsInitialBatch: isInitialBatch));
     }
 
     // Track FilePaths stay pool-relative; only attach the pool reference so consumers can resolve to
@@ -184,14 +183,13 @@ internal sealed class AlbumLibraryQueryService
         }
     }
 
-    // Scopes an IAlbumRepository for one read, mirroring the write-through pattern in MediaPoolService.
+    // Scopes an IAlbumReader for one read, mirroring the write-through pattern in MediaPoolService.
     // The repository never escapes the action, so the scope is safe to dispose the moment it completes.
-    private async Task<T> WithRepositoryAsync<T>(Func<IAlbumRepository, Task<T>> action)
+    private async Task<T> WithRepositoryAsync<T>(Func<IAlbumReader, Task<T>> action)
     {
         using var scope = _serviceScopeFactory.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var repository = scope.ServiceProvider.GetRequiredService<IAlbumReader>();
         return await action(repository);
     }
 
-    private sealed record SortPreferences(AlbumSortMode Mode, bool Descending);
 }

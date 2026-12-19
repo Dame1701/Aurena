@@ -150,33 +150,6 @@ public class AlbumReleaseMatcherTests
     }
 
     [Fact]
-    public void FindAssignedRelease_ReturnsCandidateMatchingWinnerReleaseId()
-    {
-        // Arrange
-        var winner = Candidate("win");
-        var other = Candidate("other");
-        var recording = Recording(other, winner);
-
-        // Act
-        var assigned = _matcher.FindAssignedRelease(recording, winner);
-
-        // Assert
-        Assert.NotNull(assigned);
-        Assert.Equal("win", assigned.MbReleaseId);
-    }
-
-    [Fact]
-    public void FindAssignedRelease_ReturnsNullWhenWinnerAbsent()
-    {
-        // Arrange
-        var winner = Candidate("win");
-        var recording = Recording(Candidate("other"));
-
-        // Act & Assert
-        Assert.Null(_matcher.FindAssignedRelease(recording, winner));
-    }
-
-    [Fact]
     public void ResolveYear_PrefersFetchedDateWhenUsable()
     {
         // Arrange

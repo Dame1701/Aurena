@@ -24,16 +24,15 @@ internal static class ServiceCollectionExtensions
         services.AddPluginSettings<AcoustIdSettings>(AcoustIdSettings.SectionName);
         services.AddPluginSettings<FingerprintingSettings>(FingerprintingSettings.SectionName);
 
-        // Per-host request pacing shared across every caller (metadata + artwork) hitting these APIs.
+        // Per-host request pacing shared across every caller (metadata + artwork) hitting these APIs. MusicBrainz
+        // is shared with artwork; the artwork-only hosts are registered by the artwork services.
         services.AddRateLimiter(WellKnownRateLimits.MusicBrainz);
         services.AddRateLimiter(WellKnownRateLimits.AcoustId);
-        services.AddRateLimiter(WellKnownRateLimits.ITunes);
-        services.AddRateLimiter(WellKnownRateLimits.Deezer);
-        services.AddRateLimiter(WellKnownRateLimits.CoverArtArchive);
 
         services.AddSingleton<IFpcalcService, FpcalcService>();
         services.AddSingleton<IAcoustIdClient, AcoustIdClient>();
         services.AddSingleton<IMusicBrainzClient, MusicBrainzClient>();
+        services.AddSingleton<ITagReader, TagLibTagReader>();
         services.AddSingleton<ISidecarService, SidecarService>();
         services.AddSingleton<IMetadataManagementService, MetadataManagementService>();
 

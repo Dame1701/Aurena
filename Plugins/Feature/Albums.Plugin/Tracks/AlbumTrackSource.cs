@@ -12,7 +12,7 @@ using Models = Albums.Plugin.Data.Models;
 
 namespace Albums.Plugin.Tracks;
 
-internal class AlbumTrackSource(IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService) : ITrackSource
+internal sealed class AlbumTrackSource(IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService) : ITrackSource
 {
     // SQLite caps host parameters (~999), so a many-id resolve queries in chunks rather than one IN list.
     private const int ResolveChunkSize = 500;
@@ -31,15 +31,7 @@ internal class AlbumTrackSource(IServiceScopeFactory scopeFactory, IMediaPoolSer
     // a renamed album/artist shows correctly on the next resolve.
     public async Task<IReadOnlyList<ITrack>> ResolveManyAsync(IReadOnlyList<string> trackIds)
     {
-        var ids = new List<TrackId>(trackIds.Count);
-        foreach (var raw in trackIds)
-        {
-            if (TrackId.TryParse(raw, out var id))
-            {
-                ids.Add(id);
-            }
-        }
-
+        var ids = ParseIds(trackIds);
         if (ids.Count == 0)
         {
             return [];
@@ -66,19 +58,14 @@ internal class AlbumTrackSource(IServiceScopeFactory scopeFactory, IMediaPoolSer
 
             foreach (var row in rows)
             {
-                var track = row.Track;
-                track.AlbumName = row.AlbumName;
-                track.ArtistName = row.ArtistName;
-
                 // Resolve the pool-relative path to absolute via the track's own MediaPoolId. Works for any
                 // track regardless of whether its album has been hydrated/opened (the old route through
                 // ITrackStore only resolved albums already in the hydration index).
-                if (!Path.IsPathRooted(track.FilePath))
-                {
-                    track.FilePath = mediaPoolService.ResolvePath(track);
-                }
+                var filePath = Path.IsPathRooted(row.Track.FilePath)
+                    ? row.Track.FilePath
+                    : mediaPoolService.ResolvePath(row.Track);
 
-                resolved.Add(track);
+                resolved.Add(row.Track.Resolved(row.AlbumName, row.ArtistName, filePath));
             }
         }
 
@@ -90,15 +77,7 @@ internal class AlbumTrackSource(IServiceScopeFactory scopeFactory, IMediaPoolSer
     public async Task<IReadOnlySet<string>> FilterExistingAsync(
         IReadOnlyList<string> trackIds, CancellationToken cancellationToken = default)
     {
-        var ids = new List<TrackId>(trackIds.Count);
-        foreach (var raw in trackIds)
-        {
-            if (TrackId.TryParse(raw, out var id))
-            {
-                ids.Add(id);
-            }
-        }
-
+        var ids = ParseIds(trackIds);
         if (ids.Count == 0)
         {
             return new HashSet<string>();
@@ -119,5 +98,20 @@ internal class AlbumTrackSource(IServiceScopeFactory scopeFactory, IMediaPoolSer
         }
 
         return existing;
+    }
+
+    // Ids that do not parse cannot name a track, so they are dropped rather than failing the batch.
+    private static List<TrackId> ParseIds(IReadOnlyList<string> trackIds)
+    {
+        var ids = new List<TrackId>(trackIds.Count);
+        foreach (var raw in trackIds)
+        {
+            if (TrackId.TryParse(raw, out var id))
+            {
+                ids.Add(id);
+            }
+        }
+
+        return ids;
     }
 }
