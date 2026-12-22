@@ -217,14 +217,23 @@ jobs:
           G_DEBUG: fatal-criticals
         run: |
           crashes=0
-          for i in $(seq 1 25); do
+          for i in $(seq 1 6); do
             out=$(dotnet test Plugins/Feature/Albums.Plugin.Tests/Albums.Plugin.Tests.csproj --configuration Release --no-build \
-              --filter "FullyQualifiedName~AlbumEngineFailureTests|FullyQualifiedName~AlbumPcmProviderSourceFormatTests|FullyQualifiedName~AlbumEngineExtensionsTests" 2>&1)
+              --blame-crash --blame-crash-dump-type mini --results-directory "$RUNNER_TEMP/uaf-dumps/$i" 2>&1)
             if echo "$out" | grep -q "Test host process crashed\|Fatal error\|Failed!"; then
-              crashes=$((crashes+1)); echo "=== iteration $i"; echo "$out" | grep -v "^\s*$" | grep -iv "skipped\|warning MTP" | head -80
+              crashes=$((crashes+1)); echo "=== iteration $i"; echo "$out" | grep -v "^\s*$" | grep -iv "skipped\|warning MTP" | grep -v "^\s*Passed " | head -150
             fi
           done
-          echo "diagnostic: $crashes of 25 iterations crashed or failed"
+          echo "diagnostic: $crashes of 6 iterations crashed or failed"
+
+      - name: Upload use-after-free dumps (Windows, temporary)
+        if: runner.os == 'Windows' && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uaf-dumps
+          path: ${{ runner.temp }}/uaf-dumps/**/*.dmp
+          if-no-files-found: ignore
+          retention-days: 7
 
       # A test host silent for three minutes is hung: --blame-hang kills it and names the test.
       - name: Test
