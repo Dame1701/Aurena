@@ -30,12 +30,13 @@ public sealed unsafe class GstAppSink
     // The callback runs on the streaming thread. Its delegate is rooted by a GCHandle that GStreamer itself
     // frees (through the destroy notify) when the callbacks are replaced or the element is finalised, so the
     // delegate lives exactly as long as GStreamer can call it -- no closure bookkeeping on our side.
-    public void SetNewSampleCallback(Func<GstAppSink, GstFlowReturn> onNewSample)
+    public void SetNewSampleCallback(Func<GstAppSink, GstFlowReturn> onNewSample, Action? onEndOfStream = null)
     {
-        var state = GCHandle.Alloc(new CallbackState(new GstAppSink(_element), onNewSample));
+        var state = GCHandle.Alloc(new CallbackState(new GstAppSink(_element), onNewSample, onEndOfStream));
         var callbacks = new GstAppSinkCallbacks
         {
-            NewSample = (nint)(delegate* unmanaged[Cdecl]<nint, nint, GstFlowReturn>)&OnNewSample
+            NewSample = (nint)(delegate* unmanaged[Cdecl]<nint, nint, GstFlowReturn>)&OnNewSample,
+            Eos = onEndOfStream is null ? 0 : (nint)(delegate* unmanaged[Cdecl]<nint, nint, void>)&OnEndOfStream
         };
 
         gst_app_sink_set_callbacks(
@@ -62,9 +63,22 @@ public sealed unsafe class GstAppSink
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnEndOfStream(nint appSink, nint userData)
+    {
+        try
+        {
+            ((CallbackState)GCHandle.FromIntPtr(userData).Target!).EndOfStream?.Invoke();
+        }
+        catch
+        {
+            // Nothing to report it to on the streaming thread; the handler logs its own.
+        }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void FreeState(nint userData) => GCHandle.FromIntPtr(userData).Free();
 
-    private sealed record CallbackState(GstAppSink Sink, Func<GstAppSink, GstFlowReturn> Callback);
+    private sealed record CallbackState(GstAppSink Sink, Func<GstAppSink, GstFlowReturn> Callback, Action? EndOfStream);
 }
 
 public sealed unsafe class GstSample : IDisposable

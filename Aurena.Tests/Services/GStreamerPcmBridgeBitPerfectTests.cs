@@ -9,7 +9,7 @@ using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Testing;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.Logging.Abstractions;
 using Aurena.Audio;
 using DateTime = System.DateTime;
@@ -277,8 +277,8 @@ public sealed class GStreamerPcmBridgeBitPerfectTests
         return (provider.Sent, capture.Bytes);
     }
 
-    private static Bin Pipeline(GStreamerPcmBridge bridge)
-        => (Bin)typeof(GStreamerPcmBridge)
+    private static GstPipeline Pipeline(GStreamerPcmBridge bridge)
+        => (GstPipeline)typeof(GStreamerPcmBridge)
             .GetField("_pipeline", BindingFlags.Instance | BindingFlags.NonPublic)!
             .GetValue(bridge)!;
 
@@ -319,10 +319,9 @@ public sealed class GStreamerPcmBridgeBitPerfectTests
     {
         public bool SupportsExclusive => false;
 
-        public Element Create(string? deviceName, int exclusiveRate)
+        public GstElement Create(string? deviceName, int exclusiveRate)
         {
-            var sink = ElementFactory.Make("fakesink", GStreamerNames.Elements.Sink)
-                       ?? throw new InvalidOperationException("Failed to create fakesink element");
+            var sink = GstElement.MakeRequired("fakesink", GStreamerNames.Elements.Sink);
 
             // Free-running: a test should not wait out the real duration of the audio it pushed, and there
             // is no device here whose clock would mean anything.
@@ -338,15 +337,14 @@ public sealed class GStreamerPcmBridgeBitPerfectTests
     {
         private readonly List<byte> _bytes = [];
         private readonly Lock _lock = new();
-        private readonly Pad _pad;
-        private readonly PadProbeCallback _probe; // held so the GC cannot collect the native callback
-        private readonly ulong _probeId;
+        private readonly GstBufferProbe _probe;
 
-        private ByteCapture(Pad pad)
+        private ByteCapture(GstPad pad)
         {
-            _pad = pad;
-            _probe = OnBuffer;
-            _probeId = pad.AddProbe(PadProbeType.Buffer, _probe);
+            using (pad)
+            {
+                _probe = pad.AddBufferProbe(OnBuffer);
+            }
         }
 
         public IReadOnlyList<byte> Bytes
@@ -360,14 +358,14 @@ public sealed class GStreamerPcmBridgeBitPerfectTests
             }
         }
 
-        public void Dispose() => _pad.RemoveProbe(_probeId);
+        public void Dispose() => _probe.Dispose();
 
         // The bridge deliberately exposes no handle on its pipeline — nothing in production needs one — so
         // the test reaches for the field and then finds the sink by its own name through the normal API.
         public static ByteCapture Attach(GStreamerPcmBridge bridge)
         {
-            var pipeline = Pipeline(bridge);
-                return new ByteCapture(pipeline.GetByName(GStreamerNames.Elements.Sink).GetStaticPad("sink"));
+            var sink = Pipeline(bridge).Get(GStreamerNames.Elements.Sink)!;
+            return new ByteCapture(sink.GetStaticPad("sink")!);
         }
 
         public void WaitForAtLeast(int byteCount, TimeSpan patience)
@@ -387,34 +385,13 @@ public sealed class GStreamerPcmBridgeBitPerfectTests
             }
         }
 
-        // Runs on the GStreamer streaming thread; must never throw into the native frame.
-        private PadProbeReturn OnBuffer(Pad pad, PadProbeInfo info)
+        // Runs on the GStreamer streaming thread.
+        private void OnBuffer(GstProbedBuffer buffer)
         {
-            try
+            lock (_lock)
             {
-                // Disposed, not just dropped: an undisposed buffer wrapper is collected by
-                // ~MiniObject, which schedules a GLib timeout to unref it on the main loop rather than
-                // unrefing on the finalizer thread. At this rate that floods the loop the pipeline's bus
-                // is dispatched on, and the test host aborts inside gobject.
-                using var buffer = info.Buffer;
-                if (buffer is not null && buffer.Map(out var map, MapFlags.Read))
-                {
-                    var copy = new byte[map.Size];
-                    map.Data.CopyTo(copy, 0);
-                    buffer.Unmap(map);
-
-                    lock (_lock)
-                    {
-                        _bytes.AddRange(copy);
-                    }
-                }
+                _bytes.AddRange(buffer.Data);
             }
-            catch
-            {
-                /* a probe that trips must not take the pipeline down */
-            }
-
-            return PadProbeReturn.Ok;
         }
     }
 

@@ -72,11 +72,7 @@ public readonly ref struct GstTagListView
 
     private GstTagListView(nint tagList) => _tagList = tagList;
 
-    /// <summary>
-    ///     Reads a tag list the old gstreamer-sharp binding owns, through its raw handle. A bridge for the
-    ///     migration only: it goes once its callers' pipelines are on this binding.
-    /// </summary>
-    public static GstTagListView Borrow(nint tagList) => new(tagList);
+    internal static GstTagListView Borrow(nint tagList) => new(tagList);
 
     public bool TryGetString(string tag, out string? value)
     {

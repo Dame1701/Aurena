@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using static Aurena.Audio.GStreamer.Native.GstApi;
 
@@ -23,7 +24,57 @@ public sealed class GstAppSrc
     ///     Copies <paramref name="data" /> into a new buffer and queues it. With the element's "block" property
     ///     set, a full queue makes this wait, which is the backpressure that throttles whatever is producing.
     /// </summary>
-    public unsafe GstFlowReturn PushBuffer(ReadOnlySpan<byte> data)
+    public GstFlowReturn PushBuffer(ReadOnlySpan<byte> data) => gst_app_src_push_buffer(_element, NewBuffer(data));
+
+    /// <summary>As <see cref="PushBuffer" />, with the buffer stamped with its place on the timeline.</summary>
+    internal unsafe GstFlowReturn PushBuffer(ReadOnlySpan<byte> data, ulong pts, ulong duration, bool discont)
+    {
+        var buffer = NewBuffer(data);
+        var head = (GstBufferHead*)buffer;
+        head->Pts = pts;
+        head->Duration = duration;
+        if (discont)
+        {
+            gst_buffer_set_flags(buffer, GstBufferFlags.Discont);
+        }
+
+        return gst_app_src_push_buffer(_element, buffer);
+    }
+
+    /// <summary>
+    ///     Calls <paramref name="onNeedData" /> on the streaming thread whenever the queue wants more. The delegate
+    ///     is rooted by a GCHandle that GStreamer frees through the destroy notify when the element is finalised.
+    /// </summary>
+    internal unsafe void SetNeedDataCallback(Action onNeedData)
+    {
+        var state = GCHandle.Alloc(onNeedData);
+        var callbacks = new GstAppSrcCallbacks
+        {
+            NeedData = (nint)(delegate* unmanaged[Cdecl]<nint, uint, nint, void>)&OnNeedData
+        };
+
+        gst_app_src_set_callbacks(
+            _element, &callbacks, GCHandle.ToIntPtr(state), (nint)(delegate* unmanaged[Cdecl]<nint, void>)&FreeState);
+    }
+
+    // An exception must not unwind into native code: that kills the process. The handler logs its own.
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnNeedData(nint appSrc, uint length, nint userData)
+    {
+        try
+        {
+            ((Action)GCHandle.FromIntPtr(userData).Target!)();
+        }
+        catch
+        {
+            // The queue runs dry and the sink waits for the next call.
+        }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void FreeState(nint userData) => GCHandle.FromIntPtr(userData).Free();
+
+    private static unsafe nint NewBuffer(ReadOnlySpan<byte> data)
     {
         var buffer = gst_buffer_new_allocate(0, (nuint)data.Length, 0);
         if (buffer == 0)
@@ -42,7 +93,7 @@ public sealed class GstAppSrc
         gst_buffer_unmap(buffer, &map);
 
         // The push takes the buffer whatever it returns.
-        return gst_app_src_push_buffer(_element, buffer);
+        return buffer;
     }
 
     public void EndOfStream() => gst_app_src_end_of_stream(_element);

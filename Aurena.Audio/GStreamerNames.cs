@@ -23,9 +23,10 @@ internal static class GStreamerNames
     // the equaliser move the stream between rates and leave everything else to negotiate.
     internal static string RateOnlyCaps(int sampleRate) => $"audio/x-raw,rate={sampleRate}";
 
-    // Factory names resolved against the plugin registry by ElementFactory.Make / typed-element ctors.
+    // Factory names resolved against the plugin registry by GstElement.Make.
     internal static class Factories
     {
+        internal const string AppSrc = "appsrc";
         internal const string AudioConvert = "audioconvert";
         internal const string AudioResample = "audioresample";
         internal const string Equaliser10Bands = "equalizer-10bands";
@@ -61,7 +62,7 @@ internal static class GStreamerNames
         internal const string Pipeline = "pcm";
     }
 
-    // GObject property names, set through the Element string indexer.
+    // GObject property names, set through the GstElement indexer.
     internal static class Properties
     {
         internal const string Device = "device";
@@ -78,6 +79,9 @@ internal static class GStreamerNames
         // capsfilter's caps. Set to a concrete rate to force a conversion upstream of it, or to ANY to make
         // the filter a no-op — how EQ oversampling is switched on and off without rebuilding the chain.
         internal const string Caps = "caps";
+
+        // appsrc's timestamp format: "time" makes the PTS on every pushed buffer nanoseconds.
+        internal const string Format = "format";
 
         // The 10-band equaliser exposes one gain property per band: band0 .. band9.
         internal static string Band(int index) => $"band{index}";

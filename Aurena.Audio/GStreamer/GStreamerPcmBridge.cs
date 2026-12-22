@@ -3,16 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer.Native;
 using Aurena.Audio.Pcm;
 using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.MessageBus;
-using Gst;
-using Gst.App;
 using Microsoft.Extensions.Logging;
-using Buffer = Gst.Buffer;
-using DateTime = System.DateTime;
-using GstState = Gst.State;
 using Timer = System.Threading.Timer;
 
 namespace Aurena.Audio.GStreamer;
@@ -21,13 +17,16 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
 {
     private static readonly TimeSpan RecoveryThrottle = TimeSpan.FromSeconds(2);
 
-    private readonly AppSrc _appSrc;
-    private readonly Bus _bus;
-    private readonly BusMessageWatch _busWatch;
+    // A capsfilter given ANY forwards whatever arrives, which makes the resample before it a passthrough.
+    private const string AnyCaps = "ANY";
+
+    private readonly GstElement _appSrcElement;
+    private readonly GstAppSrc _appSrc;
+    private readonly GstBusWatch _busWatch;
     private readonly GStreamerEqualiserController _equaliserController;
     private readonly Lock _lock = new();
     private readonly ILogger<GStreamerPcmBridge> _logger;
-    private readonly Pipeline _pipeline;
+    private readonly GstPipeline _pipeline;
 
     // The VU meter's tap. Not an element in the chain: it observes a pad, so it reads every format the
     // bus can carry and adds nothing to anyone's pipeline. See VuAnalysisProbe.
@@ -47,26 +46,20 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
     // them, because an element left in a chain is bypassed only for as long as the caps happen to suit it
     // — see PcmChainPlan.
     //
-    // Membership changes only during a rebuild, with the pipeline in NULL. An element that leaves is
-    // removed from the bin and forgotten, never kept for re-use: gst_bin_remove drops the bin's reference,
-    // and a wrapper still pointing at what that may have freed is a use-after-free. It is the same rule the
-    // sink has always been swapped by, and the alternative is reference arithmetic against a wrapper that
-    // does not document how many references it holds.
+    // Membership changes only during a rebuild, with the pipeline in NULL. An element that leaves is removed
+    // from the bin and released (GstPipeline.Remove), so nothing is left behind per change of mode.
     //
-    // The cost is one element left unreclaimed per change of membership, which is a change of mode — rare
-    // and deliberate. (It used to be worse: while the VU meter was an element whose membership followed
-    // the sample width, a library alternating 16-bit and 24-bit tracks left one behind per crossing. The
-    // meter is a pad probe now, and nothing joins or leaves for it.) A bare element holds no bus and so
-    // no file descriptors — this is not the leak GstObjectTeardown exists for — but it is unbounded
-    // across a long session, and worth revisiting with a measured reference count rather than the assumed
-    // one that would be needed to reclaim it here.
-    private readonly Dictionary<PcmStage, Element> _stages = [];
+    // _stagesLock guards the dictionary and every use of the elements in it. A fader or EQ change arrives on
+    // another thread and sets a property on a stage element, while a rebuild may be releasing that element;
+    // the lock makes the two take turns. Never taken while _lock is held: RelinkChain takes _lock inside it.
+    private readonly Dictionary<PcmStage, GstElement> _stages = [];
+    private readonly Lock _stagesLock = new();
     private IReadOnlyList<PcmStage> _linkedStages = [];
 
     // What the sink is linked to: the last filter in the chain, or the appsrc itself when the chain is
     // empty. Re-pointed by RelinkChain and read by every sink swap.
-    private Element _sinkSource;
-    private Element _audioSink;
+    private GstElement _sinkSource;
+    private GstElement _audioSink;
 
     // Whether the output is bit-perfect: the file's own format end to end, and nothing in the chain that
     // could alter a sample. Read on the streaming thread as well as written from the control thread, so it
@@ -151,22 +144,20 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         _logger = logger;
         _vuProbe = new VuAnalysisProbe(messageBus, logger);
 
-        _appSrc = new AppSrc(GStreamerNames.Elements.Source);
-        _appSrc.Caps = Caps.FromString(GStreamerNames.RawPcmCaps(busFormat));
-        _appSrc.Format = Format.Time;
+        _hasEqualiser = GstElement.IsAvailable(GStreamerNames.Factories.Equaliser10Bands);
 
-        _hasEqualiser = HasFactory(GStreamerNames.Factories.Equaliser10Bands);
-
-        _audioSink = _sinkFactory.Create(_outputDevice, _exclusiveRate);
-        _pipeline = new Pipeline(GStreamerNames.Elements.Pipeline);
+        _pipeline = GstPipeline.Create(GStreamerNames.Elements.Pipeline);
+        _appSrcElement = _pipeline.Add(GStreamerNames.Factories.AppSrc, GStreamerNames.Elements.Source);
+        _appSrcElement[GStreamerNames.Properties.Caps] = GStreamerNames.RawPcmCaps(busFormat);
+        _appSrcElement[GStreamerNames.Properties.Format] = "time";
+        _appSrc = new GstAppSrc(_appSrcElement);
+        _audioSink = _pipeline.Add(_sinkFactory.Create(_outputDevice, _exclusiveRate));
 
         // The shortest pipeline there is — which is also exactly what bit-perfect output runs. RelinkChain
         // inserts the filters the mode asks for between the two, so the empty chain is the starting point
         // rather than a special case.
-        _sinkSource = _appSrc;
-        _pipeline.Add(_appSrc);
-        _pipeline.Add(_audioSink);
-        _appSrc.Link(_audioSink);
+        _sinkSource = _appSrcElement;
+        _appSrcElement.Link(_audioSink);
 
         RelinkChain(_bitPerfect);
 
@@ -175,10 +166,10 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         _equaliserController.TopBandsShapedChanged += ReconcileEqualiserOversampling;
         ReconcileEqualiserOversampling();
 
-        _appSrc.NeedData += OnNeedData;
+        // GStreamer roots the callback until the appsrc is finalised, which is when the pipeline is released.
+        _appSrc.SetNeedDataCallback(OnNeedData);
 
-        _bus = _pipeline.Bus ?? throw new InvalidOperationException("Failed to get pipeline bus");
-        _busWatch = new BusMessageWatch(_bus, OnBusMessage);
+        _busWatch = _pipeline.Bus.Watch(OnBusMessage);
 
         // READY, not PAUSED: PAUSED acquires the audio sink's ring buffer, which anchors its timeline and
         // starts the device clock running. Doing that at construction means the clock accrues all the
@@ -237,22 +228,18 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         // Now the only thread touching _pipeline, tear it down. SetState(Null) runs outside _lock (holding it
         // across SetState would deadlock against OnNeedData on the streaming thread) and synchronously joins
         // that streaming thread, so no OnNeedData callback outlives this call.
-        // Only then is it safe to remove the need-data handler: see BusMessageWatch for what removing a GLib
-        // signal handler while another thread is emitting it does.
         _pipeline.SetState(GstState.Null);
-        _appSrc.NeedData -= OnNeedData;
 
         _equaliserController.TopBandsShapedChanged -= ReconcileEqualiserOversampling;
-        _equaliserController.Unregister(Stage(PcmStage.Equaliser));
+        lock (_stagesLock)
+        {
+            _equaliserController.Unregister(Stage(PcmStage.Equaliser));
+            _vuProbe.Detach();
+            _stages.Clear();
+        }
 
-        // Before the pipeline is destroyed: a probe outliving the pad it is on points at freed memory.
-        _vuProbe.Detach();
-
-        // gst_element_get_bus() hands back a NEW reference, so the bus taken in the constructor is ours to
-        // release; removing the watch does not release it. Destroy then frees the pipeline itself; see
-        // GstObjectTeardown for why Dispose alone leaves it alive and leaking descriptors.
-        _bus.Release();
-        _pipeline.Destroy();
+        // Releases the bus and every element, the sink and the stages included, exactly once.
+        _pipeline.Dispose();
     }
 
     public float Volume
@@ -491,6 +478,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
     {
         // Bit-perfect output has no output stage to pin — the rate it runs at is the file's, and the
         // absence of the capsfilter is what guarantees nothing converts into anything else.
+        using var _ = _stagesLock.EnterScope();
         if (Stage(PcmStage.OutputCaps) is not { } outputCaps)
         {
             return;
@@ -499,8 +487,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         try
         {
             outputCaps[GStreamerNames.Properties.Caps] = fixedOutputRate > 0
-                ? Caps.FromString(GStreamerNames.RateOnlyCaps(fixedOutputRate))
-                : Caps.NewAny();
+                ? GStreamerNames.RateOnlyCaps(fixedOutputRate)
+                : AnyCaps;
 
             _logger.LogInformation(
                 fixedOutputRate > 0
@@ -529,6 +517,13 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
     /// </summary>
     public void ReconcileEqualiserOversampling()
     {
+        // Read before _lock is taken: _stagesLock is never taken inside it.
+        bool hasEqualiser;
+        lock (_stagesLock)
+        {
+            hasEqualiser = Stage(PcmStage.Equaliser) is not null;
+        }
+
         PcmFormat busFormat;
         bool wanted;
         lock (_lock)
@@ -539,7 +534,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
             }
 
             busFormat = _busFormat;
-            wanted = ShouldOversample(busFormat);
+            wanted = hasEqualiser && ShouldOversample(busFormat);
             if (_oversampleEqualiser == wanted)
             {
                 return;
@@ -559,8 +554,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
     // the bilinear transform warps, and the bus is slow enough for that warping to matter. Either one false
     // and the bracket is a cost with nothing to show for it.
     private bool ShouldOversample(PcmFormat busFormat)
-        => Stage(PcmStage.Equaliser) is not null
-           && OversampledRateFor(busFormat, true) is not null
+        => OversampledRateFor(busFormat, true) is not null
            && _equaliserController.TopBandsAreShaped;
 
     // The rate the equaliser runs at for a given bus format, or null to leave it at the bus rate.
@@ -575,6 +569,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
 
     private void ApplyEqualiserOversampling(PcmFormat busFormat, bool enabled)
     {
+        using var _ = _stagesLock.EnterScope();
         if (Stage(PcmStage.EqualiserUpCaps) is not { } equaliserUpCaps
             || Stage(PcmStage.EqualiserDownCaps) is not { } equaliserDownCaps)
         {
@@ -587,10 +582,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         {
             if (oversampledRate is { } rate)
             {
-                equaliserUpCaps[GStreamerNames.Properties.Caps] =
-                    Caps.FromString(GStreamerNames.RateOnlyCaps(rate));
-                equaliserDownCaps[GStreamerNames.Properties.Caps] =
-                    Caps.FromString(GStreamerNames.RateOnlyCaps(busFormat.SampleRate));
+                equaliserUpCaps[GStreamerNames.Properties.Caps] = GStreamerNames.RateOnlyCaps(rate);
+                equaliserDownCaps[GStreamerNames.Properties.Caps] = GStreamerNames.RateOnlyCaps(busFormat.SampleRate);
                 _logger.LogInformation(
                     "PCM bridge: equaliser oversampling at {Rate} Hz (bus {Bus} Hz)", rate, busFormat.SampleRate);
             }
@@ -598,8 +591,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
             {
                 // ANY on both filters makes them forward whatever arrives, and the resample between them a
                 // passthrough — the chain is shaped for oversampling but does none.
-                equaliserUpCaps[GStreamerNames.Properties.Caps] = Caps.NewAny();
-                equaliserDownCaps[GStreamerNames.Properties.Caps] = Caps.NewAny();
+                equaliserUpCaps[GStreamerNames.Properties.Caps] = AnyCaps;
+                equaliserDownCaps[GStreamerNames.Properties.Caps] = AnyCaps;
             }
         }
         catch (Exception ex)
@@ -610,7 +603,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
 
     // Set once when each resampler is built and never again: the quality is a constant, so there is no
     // live change to apply.
-    private void ApplyResamplerQuality(Element resample)
+    private void ApplyResamplerQuality(GstElement resample)
     {
         try
         {
@@ -753,8 +746,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
     // running time. Never called from Pause(): a user pause must keep its buffer so resume is seamless.
     public void Flush()
     {
-        _pipeline.SendEvent(Event.NewFlushStart());
-        _pipeline.SendEvent(Event.NewFlushStop(true));
+        _pipeline.Flush();
         lock (_lock)
         {
             Interlocked.Exchange(ref _samplesWritten, 0);
@@ -777,7 +769,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
 
     public event EventHandler? EndOfStreamReached;
 
-    private void OnNeedData(object? sender, NeedDataArgs e)
+    private void OnNeedData()
     {
         IPcmSampleProvider? primary, fade;
         float primaryFactor, fadeFactor, loudnessGain;
@@ -1001,7 +993,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         // negotiated for the old one — audible, recoverable, and logged, which beats killing the process.
         try
         {
-            _appSrc.Caps = Caps.FromString(GStreamerNames.RawPcmCaps(format));
+            _appSrcElement[GStreamerNames.Properties.Caps] = GStreamerNames.RawPcmCaps(format);
             _discont.Set();
             _logger.LogInformation("PCM bridge: bus now {Format}, output stays pinned", format);
 
@@ -1016,7 +1008,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         }
     }
 
-    private FlowReturn PushSilence(bool isDiscont, PcmFormat busFormat)
+    private GstFlowReturn PushSilence(bool isDiscont, PcmFormat busFormat)
     {
         var silenceFrames = busFormat.SampleRate / 50;
         return StampAndPush(new byte[silenceFrames * busFormat.BytesPerFrame], silenceFrames, isDiscont, busFormat);
@@ -1025,19 +1017,12 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
     // Wrap a PCM block in a buffer stamped with the running PTS, advance the sample counter, and push it to
     // appsrc. The Pts read and the Add must bracket every push from both the data and silence paths so the
     // timeline never skips or repeats — keeping that in one place is the point of this method.
-    private FlowReturn StampAndPush(byte[] data, int samples, bool isDiscont, PcmFormat busFormat)
+    private GstFlowReturn StampAndPush(byte[] data, int samples, bool isDiscont, PcmFormat busFormat)
     {
-        using var buffer = new Buffer(data);
-        buffer.Pts = (ulong)Interlocked.Read(ref _timeBaseNs)
-                     + SamplesToNs(Interlocked.Read(ref _samplesWritten), busFormat);
-        buffer.Duration = SamplesToNs(samples, busFormat);
-        if (isDiscont)
-        {
-            buffer.SetFlags(BufferFlags.Discont);
-        }
-
+        var pts = (ulong)Interlocked.Read(ref _timeBaseNs)
+                  + SamplesToNs(Interlocked.Read(ref _samplesWritten), busFormat);
         Interlocked.Add(ref _samplesWritten, samples);
-        return _appSrc.PushBuffer(buffer);
+        return _appSrc.PushBuffer(data, pts, SamplesToNs(samples, busFormat), isDiscont);
     }
 
     private static ulong SamplesToNs(long samples, PcmFormat busFormat)
@@ -1045,9 +1030,9 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
 
     // A non-OK flow return from appsrc is a genuine runtime problem (downstream wedged, EOS, etc.)
     // worth surfacing in Release as well, so this stays unconditional.
-    private void WarnOnFlow(FlowReturn flow)
+    private void WarnOnFlow(GstFlowReturn flow)
     {
-        if (flow != FlowReturn.Ok)
+        if (flow != GstFlowReturn.Ok)
         {
             _logger.LogWarning("PCM bridge: appsrc PushBuffer returned {Flow}", flow);
         }
@@ -1056,24 +1041,24 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
     // Runs on the GLib loop thread as a native→managed bus watch callback. It must NEVER throw: an
     // exception unwinding into the native GLib frame can tear down the shared MainLoop, silently
     // killing all bus dispatch (pipeline errors and recovery) for the rest of the session.
-    private void OnBusMessage(Message message)
+    private void OnBusMessage(GstMessage message)
     {
         try
         {
             switch (message.Type)
             {
-                case MessageType.Error:
-                    message.ParseError(out _, out var errDebug);
+                case GstMessageType.Error:
+                    message.ParseError(out var errDebug);
                     _logger.LogError("PCM bridge pipeline error: {Debug}", errDebug ?? string.Empty);
                     RecoverPipeline();
                     return;
 
-                case MessageType.Warning:
-                    message.ParseWarning(out _, out var warnDebug);
+                case GstMessageType.Warning:
+                    message.ParseWarning(out var warnDebug);
                     _logger.LogWarning("PCM bridge pipeline warning: {Debug}", warnDebug ?? string.Empty);
                     return;
 
-                case MessageType.Eos:
+                case GstMessageType.Eos:
                     _logger.LogWarning("PCM bridge pipeline received unexpected EOS");
                     return;
             }
@@ -1176,15 +1161,14 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
 
                 // Caps are re-stated while the pipeline is in NULL: appsrc renegotiates downstream on the
                 // way back up, so audioconvert/audioresample re-resolve against the sink for the new format.
-                _appSrc.Caps = Caps.FromString(GStreamerNames.RawPcmCaps(format));
+                _appSrcElement[GStreamerNames.Properties.Caps] = GStreamerNames.RawPcmCaps(format);
 
                 // Before the sink is swapped, so the swap below re-links whatever the chain now ends in.
                 RelinkChain(bitPerfect);
 
                 _sinkSource.Unlink(_audioSink);
                 _pipeline.Remove(_audioSink);
-                _audioSink = _sinkFactory.Create(device, exclusiveRate);
-                _pipeline.Add(_audioSink);
+                _audioSink = _pipeline.Add(_sinkFactory.Create(device, exclusiveRate));
                 _sinkSource.Link(_audioSink);
                 Interlocked.Exchange(ref _samplesWritten, 0);
                 Interlocked.Exchange(ref _timeBaseNs, 0);
@@ -1193,7 +1177,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
                 // Exclusive use is refused whenever something else holds the device, which is ordinary
                 // rather than exceptional. Reopening shared keeps music playing — the readout then shows
                 // the system converting, which is the truth — where failing hard would just be silence.
-                if (_pipeline.SetState(target) == StateChangeReturn.Failure && exclusiveRate > 0)
+                if (_pipeline.SetState(target) == GstStateChangeReturn.Failure && exclusiveRate > 0)
                 {
                     _logger.LogWarning(
                         "PCM bridge: the device would not open exclusively at {Rate} Hz — something else is "
@@ -1259,22 +1243,11 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         }
     }
 
-    /// <summary>The element currently playing <paramref name="stage" />, or null when the chain has none.</summary>
-    private Element? Stage(PcmStage stage) => _stages.GetValueOrDefault(stage);
-
-    // Whether the registry can make this element, asked by making one and letting it go. The probe is
-    // never parented, so the reference it arrives with is ours to drop — see GstObjectTeardown.
-    private static bool HasFactory(string factoryName)
-    {
-        var probe = factoryName.MakeOptional(null);
-        if (probe is null)
-        {
-            return false;
-        }
-
-        probe.Release();
-        return true;
-    }
+    /// <summary>
+    ///     The element currently playing <paramref name="stage" />, or null when the chain has none. Under
+    ///     <see cref="_stagesLock" />, for as long as the element is used.
+    /// </summary>
+    private GstElement? Stage(PcmStage stage) => _stages.GetValueOrDefault(stage);
 
     /// <summary>
     ///     Bring the linked chain into line with the plan for the mode the output is in.
@@ -1288,11 +1261,11 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
     /// </summary>
     private void RelinkChain(bool bitPerfect)
     {
+        using var _ = _stagesLock.EnterScope();
         var wanted = PcmChainPlan.Between(bitPerfect, _hasEqualiser);
         if (!wanted.SequenceEqual(_linkedStages))
         {
-            // The tap comes off before anything moves: a probe on a pad whose element is about to leave the
-            // bin is a probe on freed memory.
+            // The tap comes off before anything moves: it would otherwise keep a leaving element's pad alive.
             _vuProbe.Detach();
 
             // The whole run comes apart next: nothing may still be linked to an element about to leave it.
@@ -1306,15 +1279,13 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
                     _equaliserController.Unregister(leaving);
                 }
 
-                _pipeline.Remove(leaving);
                 _stages.Remove(stage);
+                _pipeline.Remove(leaving);
             }
 
             foreach (var stage in wanted.Where(stage => !_stages.ContainsKey(stage)))
             {
-                var joining = CreateStage(stage);
-                _stages[stage] = joining;
-                _pipeline.Add(joining);
+                _stages[stage] = _pipeline.Add(CreateStage(stage));
             }
 
             _linkedStages = wanted;
@@ -1344,12 +1315,12 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
     ///         differs because the chain differs, not because the rule did.
     ///     </para>
     /// </summary>
-    private Pad AnalysisPad(IReadOnlyList<PcmStage> stages)
+    private GstPad AnalysisPad(IReadOnlyList<PcmStage> stages)
     {
         // A fader at position 0, or no fader at all, both leave the appsrc as the thing in front of it.
         var fader = stages.ToList().IndexOf(PcmStage.Volume);
-        var upstream = fader > 0 ? _stages[stages[fader - 1]] : _appSrc;
-        return upstream.GetStaticPad("src");
+        var upstream = fader > 0 ? _stages[stages[fader - 1]] : _appSrcElement;
+        return upstream.GetStaticPad("src") ?? throw new GstException("The analysis point has no src pad");
     }
 
     private void UnlinkRun(IReadOnlyList<PcmStage> stages) => WalkRun(stages, (a, b) => a.Unlink(b));
@@ -1357,14 +1328,14 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
     private void LinkRun(IReadOnlyList<PcmStage> stages)
     {
         WalkRun(stages, (a, b) => a.Link(b));
-        _sinkSource = stages.Count == 0 ? _appSrc : _stages[stages[^1]];
+        _sinkSource = stages.Count == 0 ? _appSrcElement : _stages[stages[^1]];
     }
 
     // The run is always appsrc, then the stages in order, then the sink — so linking it and taking it apart
     // are the same walk with a different verb, and neither can drift from the other.
-    private void WalkRun(IReadOnlyList<PcmStage> stages, Action<Element, Element> join)
+    private void WalkRun(IReadOnlyList<PcmStage> stages, Action<GstElement, GstElement> join)
     {
-        var run = new List<Element> { _appSrc };
+        var run = new List<GstElement> { _appSrcElement };
         run.AddRange(stages.Select(stage => _stages[stage]));
         run.Add(_audioSink);
 
@@ -1377,28 +1348,23 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
     // Each stage knows how to make itself, so joining the chain is one call rather than a block of
     // construction per site. Everything a stage needs to be *told* is re-applied afterwards by
     // ApplyStageSettings: an element that has just joined is a new one, and remembers nothing.
-    private Element CreateStage(PcmStage stage) => stage switch
+    private GstElement CreateStage(PcmStage stage) => stage switch
     {
-        PcmStage.Convert => GStreamerNames.Factories.AudioConvert
-            .MakeRequired(GStreamerNames.Elements.Convert),
+        PcmStage.Convert => GstElement.MakeRequired(GStreamerNames.Factories.AudioConvert, GStreamerNames.Elements.Convert),
         PcmStage.Resample => Resampler(GStreamerNames.Elements.Resample),
-        PcmStage.EqualiserUpCaps => GStreamerNames.Factories.CapsFilter
-            .MakeRequired(GStreamerNames.Elements.EqualiserUpCaps),
-        PcmStage.Equaliser => GStreamerNames.Factories.Equaliser10Bands
-            .MakeRequired(GStreamerNames.Elements.Equaliser),
+        PcmStage.EqualiserUpCaps => GstElement.MakeRequired(GStreamerNames.Factories.CapsFilter, GStreamerNames.Elements.EqualiserUpCaps),
+        PcmStage.Equaliser => GstElement.MakeRequired(GStreamerNames.Factories.Equaliser10Bands, GStreamerNames.Elements.Equaliser),
         PcmStage.EqualiserDownResample => Resampler(GStreamerNames.Elements.EqualiserDownResample),
-        PcmStage.EqualiserDownCaps => GStreamerNames.Factories.CapsFilter
-            .MakeRequired(GStreamerNames.Elements.EqualiserDownCaps),
-        PcmStage.Volume => GStreamerNames.Factories.Volume.MakeRequired(GStreamerNames.Elements.Volume),
+        PcmStage.EqualiserDownCaps => GstElement.MakeRequired(GStreamerNames.Factories.CapsFilter, GStreamerNames.Elements.EqualiserDownCaps),
+        PcmStage.Volume => GstElement.MakeRequired(GStreamerNames.Factories.Volume, GStreamerNames.Elements.Volume),
         PcmStage.OutputResample => Resampler(GStreamerNames.Elements.OutputResample),
-        PcmStage.OutputCaps => GStreamerNames.Factories.CapsFilter
-            .MakeRequired(GStreamerNames.Elements.OutputCaps),
+        PcmStage.OutputCaps => GstElement.MakeRequired(GStreamerNames.Factories.CapsFilter, GStreamerNames.Elements.OutputCaps),
         _ => throw new ArgumentOutOfRangeException(nameof(stage), stage, "Unknown PCM chain stage")
     };
 
-    private Element Resampler(string elementName)
+    private GstElement Resampler(string elementName)
     {
-        var resample = GStreamerNames.Factories.AudioResample.MakeRequired(elementName);
+        var resample = GstElement.MakeRequired(GStreamerNames.Factories.AudioResample, elementName);
         ApplyResamplerQuality(resample);
         return resample;
     }
@@ -1431,6 +1397,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
     // comes back with the element when the mode is turned off.
     private void ApplyVolume(float level, bool muted)
     {
+        using var _ = _stagesLock.EnterScope();
         if (Stage(PcmStage.Volume) is not { } volume)
         {
             return;

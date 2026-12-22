@@ -19,7 +19,7 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
     // Set before Dispose asks the loop to Quit, so the loop thread can tell an expected shutdown from an
     // unexpected exit (the latter is the "VU bars vanish until restart" failure and must be surfaced).
     private volatile bool _disposing;
-    private MainLoop? _glibLoop;
+    private GstMainLoop? _glibLoop;
 
     public GStreamerRuntime(ILogger<GStreamerRuntime> logger)
     {
@@ -61,10 +61,10 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
             args.ExitApplication = false;
         };
 
-        _glibLoop = new MainLoop();
+        var loop = _glibLoop = new GstMainLoop();
         new Thread(() =>
         {
-            _glibLoop!.Run();
+            loop.Run();
 
             // Run() only returns when the loop stops. We stop it deliberately in Dispose (app shutdown); any
             // other return means the shared loop has died mid-session — from here on NO bus message is

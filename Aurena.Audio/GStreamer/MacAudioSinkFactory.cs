@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer.Native;
 using System.Runtime.Versioning;
-using Gst;
 using Microsoft.Extensions.Logging;
 
 namespace Aurena.Audio.GStreamer;
@@ -32,19 +32,19 @@ internal sealed class MacAudioSinkFactory(MacHeldOutputDevice heldDevice, ILogge
     // MacOutputDeviceRate. Hog mode is a separate claim on top, not a different way of opening.
     public bool SupportsExclusive => false;
 
-    public Element Create(string? deviceName, int exclusiveRate)
+    public GstElement Create(string? deviceName, int exclusiveRate)
     {
         // A named device is the kiosk/Linux-style case and is not something macOS is asked for here; it is
         // honoured the way the shared factory does rather than being silently ignored.
         if (!string.IsNullOrEmpty(deviceName))
         {
-            var pulse = GStreamerNames.Factories.PulseSink.MakeRequired(GStreamerNames.Elements.Sink);
-            pulse[GStreamerNames.Properties.Device] = deviceName;
+            var pulse = GstElement.MakeRequired(GStreamerNames.Factories.PulseSink, GStreamerNames.Elements.Sink);
+            pulse.SetText(GStreamerNames.Properties.Device, deviceName);
             return pulse;
         }
 
         if (heldDevice.Held is var held and not 0
-            && GStreamerNames.Factories.OsxAudioSink.MakeOptional(GStreamerNames.Elements.Sink) is { } osx)
+            && GstElement.Make(GStreamerNames.Factories.OsxAudioSink, GStreamerNames.Elements.Sink) is { } osx)
         {
             // The id is an AudioDeviceID (a uint32); the property is a gint. Every real device id is well
             // inside int range, and a value that is not would be a device we could not have hogged.
@@ -53,6 +53,6 @@ internal sealed class MacAudioSinkFactory(MacHeldOutputDevice heldDevice, ILogge
             return osx;
         }
 
-        return GStreamerNames.Factories.AutoAudioSink.MakeRequired(GStreamerNames.Elements.Sink);
+        return GstElement.MakeRequired(GStreamerNames.Factories.AutoAudioSink, GStreamerNames.Elements.Sink);
     }
 }

@@ -10,7 +10,7 @@ using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Testing;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.Logging.Abstractions;
 using ElementFactory = Gst.ElementFactory;
 
@@ -155,10 +155,9 @@ public sealed class GStreamerPcmBridgeVolumeTapTests
 
         // Named as the bridge names its sink, because that is how the bridge finds it to swap — and how
         // SinkTap below finds it to listen.
-        public Element Create(string? deviceName, int exclusiveRate)
+        public GstElement Create(string? deviceName, int exclusiveRate)
         {
-            var sink = ElementFactory.Make("fakesink", GStreamerNames.Elements.Sink)
-                       ?? throw new InvalidOperationException("Failed to create fakesink element");
+            var sink = GstElement.MakeRequired("fakesink", GStreamerNames.Elements.Sink);
 
             sink["sync"] = true;
             sink["async"] = false;
@@ -173,32 +172,28 @@ public sealed class GStreamerPcmBridgeVolumeTapTests
     {
         // The probe fires on the streaming thread; the assertions read from the test thread.
         private readonly Lock _lock = new();
-        private readonly Pad _pad;
-        private readonly PadProbeCallback _probe; // held so the GC cannot collect the native callback
-        private readonly ulong _probeId;
+        private readonly GstBufferProbe _probe;
         private bool _sawAudio;
         private bool _sawBuffer;
 
-        private SinkTap(Pad pad)
+        private SinkTap(GstPad pad)
         {
-            _pad = pad;
-            _probe = OnBuffer;
-            _probeId = pad.AddProbe(PadProbeType.Buffer, _probe);
+            using (pad)
+            {
+                _probe = pad.AddBufferProbe(OnBuffer);
+            }
         }
 
-        public void Dispose()
-        {
-            _pad.RemoveProbe(_probeId);
-        }
+        public void Dispose() => _probe.Dispose();
 
         public static SinkTap Attach(GStreamerPcmBridge bridge)
         {
-            var pipeline = (Bin)typeof(GStreamerPcmBridge)
+            var pipeline = (GstPipeline)typeof(GStreamerPcmBridge)
                 .GetField("_pipeline", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .GetValue(bridge)!;
 
-            var sink = pipeline.GetByName(GStreamerNames.Elements.Sink);
-            return new SinkTap(sink.GetStaticPad("sink"));
+            var sink = pipeline.Get(GStreamerNames.Elements.Sink)!;
+            return new SinkTap(sink.GetStaticPad("sink")!);
         }
 
         // Whether any non-silent buffer reached the sink during the window.
@@ -235,31 +230,15 @@ public sealed class GStreamerPcmBridgeVolumeTapTests
             Thread.Sleep(window);
         }
 
-        // Runs on the GStreamer streaming thread; must never throw into the native frame.
-        private PadProbeReturn OnBuffer(Pad pad, PadProbeInfo info)
+        // Runs on the GStreamer streaming thread.
+        private void OnBuffer(GstProbedBuffer buffer)
         {
-            try
+            var audible = buffer.Data.ContainsAnyExcept((byte)0);
+            lock (_lock)
             {
-                // Disposed rather than dropped — see the note on ByteCapture in the bit-perfect tests.
-                using var buffer = info.Buffer;
-                if (buffer is not null && buffer.Map(out var map, MapFlags.Read))
-                {
-                    var audible = map.Data.Any(b => b != 0);
-                    buffer.Unmap(map);
-
-                    lock (_lock)
-                    {
-                        _sawBuffer = true;
-                        _sawAudio |= audible;
-                    }
-                }
+                _sawBuffer = true;
+                _sawAudio |= audible;
             }
-            catch
-            {
-                /* a probe that trips must not take the pipeline down */
-            }
-
-            return PadProbeReturn.Ok;
         }
     }
 

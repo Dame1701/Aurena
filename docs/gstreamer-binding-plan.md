@@ -17,9 +17,69 @@
 - Phase 0, spike (this session): core binding (init, objects, pipelines, bus, caps, AppSink), port AudioFileProbe and SourceFormatProbe, green on all three OSes in CI. Deliverable: a PR plus this plan as docs/gstreamer-binding-plan.md with findings.
 - Phase 1 (done, PR for `feature/native-gstreamer-phase1`; as built below): non-playback users: encoder + PipelinePump, loudness analyser, silence detection, track preview, duration fix, Mp3DecoderHardening.
   Done only when the two pipeline-leak tests (`GStreamerPcmBridgeDescriptorLeakTests.Analysing_a_track_releases_the_descriptors_it_opened` in Aurena.Tests and `GStreamerPipelineDescriptorLeakTests.Encoding_releases_the_descriptors_its_pipeline_opened` in AudioTransformation) pass on Windows and the `KnownWindowsHandleLeakFact` skip attribute from PR #5 is deleted: under GstSharpBundle each analysis or encode leaks exactly one handle on Windows.
-- Phase 2: playback: GStreamerPcmBridge and AlbumPcmProvider behind the existing real-pipeline tests, then listened to on the Mac (bit-perfect, VU, device follow, seek).
+- Phase 2 (built, PR for `feature/native-gstreamer-phase2`; as built below, listening check pending): playback: GStreamerPcmBridge and AlbumPcmProvider behind the existing real-pipeline tests, then listened to on the Mac (bit-perfect, VU, device follow, seek).
   Carry `AlbumPcmProvider`'s `PrerollWatchdog` over unchanged: it works around a decodebin race (aiffparse pushes before decodebin links its pad, and the pipeline never prerolls with nothing on the bus), not a binding bug, so the new binding does not fix it. Check whether playbin3/parsebin avoids the race before dropping it. `AlbumPcmProviderDescriptorLeakTests` guards the provider's teardown.
 - Phase 3: remove gstreamer-sharp-netcore, GstSharpBundle, GLibSharp/GioSharp and GstObjectTeardown; Windows ships the official trimmed 1.28 runtime; CI legs on the oldest and newest supported GStreamer.
+
+## Phase 2 as built
+
+### What moved
+- No playback code uses `Gst.*`/`GLib.*` any more: `GStreamerPcmBridge`, `VuAnalysisProbe`,
+  `GStreamerEqualiserController`, the four sink factories, `AlbumPcmProvider` and `SourceFormatProbe`.
+  `GStreamerRuntime` runs the GLib loop through the native binding (`GstMainLoop`).
+- Deleted: `BusMessageWatch` (now `GstBus.Watch`), `GStreamerElementExtensions` (now `GstElement.Make` /
+  `MakeRequired`), and the phase-0 raw-handle bridges `GstPad.GetStaticPad(nint, ...)` and the public
+  `GstTagListView.Borrow`.
+- Still on the old binding, for phase 3: `Application.Init` and the `ExceptionManager` backstop in
+  `GStreamerRuntime`, `GstObjectTeardown`, and three tests (`SpectrumBandAnalyserScaleTests`,
+  `GstObjectTeardownTests`, and the `Gst.ElementFactory` availability checks in a few test classes).
+
+### Binding surface added (all 1.20 API)
+- `GstBusWatch`: `gst_bus_create_watch` + `g_source_set_callback` + `g_source_attach` on the default
+  context, with an `[UnmanagedCallersOnly]` callback and a `GCHandle` freed by GLib's destroy notify. GLib
+  holds the callback data for the length of a delivery in progress, so disposing from any thread is safe.
+  The source pointer is kept rather than its id, because `g_source_remove` only searches the global context.
+  Each message is lent to the handler with a reference of our own, released when it returns.
+- `GstBufferProbe` (`GstPad.AddBufferProbe`): a buffer-only pad probe that maps the buffer read-only and
+  hands the observer a span plus the pad's current caps. The VU tap reads the format from the caps per
+  buffer and rebuilds its analyser only when it changes, so it needs no event probe and no event-type read.
+- `GstAppSrc.SetNeedDataCallback` (`gst_app_src_set_callbacks`) and a timestamped `PushBuffer`;
+  `GstAppSink.SetNewSampleCallback` gained an end-of-stream callback.
+- `GstPipeline.Remove` (bin remove, then release), `AddShared`, `Flush`, `Seek`; `GstElement.Unlink`;
+  `GstMessage.IsFrom`, `ParseWarning`, `MissingPluginDescription` (pbutils).
+
+### Deviations and findings
+- **Two more frozen-ABI field accesses.** GStreamer has no setter for a buffer's PTS or duration, only the
+  `GST_BUFFER_PTS`/`GST_BUFFER_DURATION` macros, so `GstBufferHead` writes them. `GstNativePlaybackTests`
+  proves the offsets by timing a synced sink: written at the wrong place, the stream would finish at once.
+  The message source (`GST_MESSAGE_SRC`) is read the same way as the message type already was. The DISCONT
+  flag goes through `gst_buffer_set_flags` (1.10).
+- **Removed elements are now released.** The bridge used to leave one element unreclaimed per change of
+  mode and per sink swap, because a gstreamer-sharp wrapper could not say how many references it held.
+  `GstPipeline.Remove` releases it. That makes a stage element's lifetime real, so the bridge has a second
+  lock (`_stagesLock`) that a fader, pinned-rate or oversampling change takes while it uses a stage element,
+  and the equaliser controller sets bands under its own lock so `Unregister` is a hard fence. `_stagesLock`
+  is never taken inside `_lock`.
+- **AIFF plays through a fixed chain, not decodebin.** `filesrc ! aiffparse ! source-probe ! audioconvert !
+  audioresample ! appsink`, linked before the first state change. decodebin links aiffparse's (always) src
+  pad only once it has seen caps on it, and aiffparse pushes from its own task about 30 µs earlier, so the
+  first buffer can meet an unlinked pad. A chain linked in advance cannot lose that race. It is the chain
+  playbin builds for an AIFF anyway (the probe in the audio-filter's place, then playsink's converter), so the
+  bit-perfect caps negotiate the same. Nothing is lost by leaving decodebin out: aiffparse only produces raw
+  PCM, so there is nothing to autoplug, and a missing aiffparse falls back to playbin. Streams keep playbin.
+  `PrerollWatchdog` stays as the general safety net for every other file. The race never reproduced on macOS
+  (60 consecutive playbin AIFF prerolls with no watchdog were clean), so the new
+  `An_aiff_prerolls_every_time_with_no_watchdog_to_restart_it` is a guard, not a red-first reproduction; the
+  failures were seen on CI's Ubuntu runner. Not checked: whether playbin3/parsebin avoids the race.
+- **The pump hang is fixed.** `EncodePcmToStreamAsync` and `AnalysePcmAsync` awaited a pump blocked on a full
+  appsrc queue (`block=true`) behind a pipeline that had failed and would never drain it; cancellation cannot
+  reach a thread inside `gst_app_src_push_buffer`. Both now set the pipeline to Null before awaiting the pump,
+  which flushes appsrc and wakes the push. Red first: a zero-channel stream fails negotiation while an endless
+  source keeps pushing; both tests hung for their 15 s limit before the fix.
+- Tests added: `GstNativePlaybackTests` (bus watch delivers and releases, disposed watch is silent, timestamps,
+  need-data callback, buffer probe bytes and caps, removal releases), the AIFF guard above, and the two hang
+  tests. The bridge, provider, descriptor-leak and teardown tests pass unchanged in intent; their sink taps
+  moved to `GstBufferProbe` and their test sinks to `GstElement`.
 
 ## Phase 1 as built
 

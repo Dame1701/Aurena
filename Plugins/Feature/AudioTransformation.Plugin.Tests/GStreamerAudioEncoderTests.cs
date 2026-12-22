@@ -6,6 +6,7 @@
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using Aurena.Audio.GStreamer.Native;
+using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using Task = System.Threading.Tasks.Task;
 
@@ -116,6 +117,32 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
         var written = output.ToArray();
         Assert.True(written.Length > 1024, $"output was only {written.Length} bytes — pipeline likely stalled");
         Assert.Equal("fLaC"u8.ToArray(), written[..4]);
+    }
+
+    // Zero channels cannot be negotiated, so the pipeline errors while the pump is still pushing an endless
+    // stream. The pump then blocks on the full appsrc queue, and the encode must still finish.
+    [GStreamerFact]
+    public async Task EncodePcmToStreamAsync_FinishesWhenThePipelineFailsWhileThePumpIsBlocked()
+    {
+        // Arrange
+        var descriptor = new FlacFormatDescriptor();
+        var encoder = new GStreamerAudioEncoder(TestGStreamer.Runtime, [descriptor], NullLogger<GStreamerAudioEncoder>.Instance);
+        var profile = new EncodingProfileItem
+        {
+            Id = Guid.NewGuid(),
+            Name = "FLAC",
+            Format = EncodingFormat.Flac,
+            Data = descriptor.CreateDefaultData()
+        };
+
+        // Act
+        var encode = encoder.EncodePcmToStreamAsync(
+            new EndlessSilenceStream(), 44100, 0, new MemoryStream(), profile, 0, CancellationToken.None);
+        var finished = await Task.WhenAny(encode, Task.Delay(TimeSpan.FromSeconds(15))) == encode;
+
+        // Assert
+        Assert.True(finished, "the encode hung waiting for a pump blocked on a full appsrc queue");
+        await Assert.ThrowsAnyAsync<Exception>(() => encode);
     }
 
     /// <summary>44.1 kHz 16-bit stereo sine tone as raw interleaved S16LE PCM (no container).</summary>

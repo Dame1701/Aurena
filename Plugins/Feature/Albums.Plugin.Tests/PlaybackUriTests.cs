@@ -5,7 +5,7 @@
 // -
 using Albums.Plugin.Engine;
 using Aurena.Core;
-using GstState = Gst.State;
+using Aurena.Audio.GStreamer.Native;
 
 namespace Albums.Plugin.Tests;
 

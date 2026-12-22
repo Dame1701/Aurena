@@ -6,6 +6,7 @@
 using System.Text;
 using Aurena.Audio.GStreamer;
 using Aurena.Core.Streaming;
+using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using Aurena.Audio.GStreamer.Native;
 using Task = System.Threading.Tasks.Task;
@@ -84,6 +85,28 @@ public sealed class GStreamerLoudnessAnalyserTests
         Assert.InRange(measurement.TrackPeak, 0.3, 0.7);
         Assert.Equal(-18.0, measurement.ReferenceLufs);
         Assert.Equal(-18.0 - measurement.TrackGainDb, measurement.IntegratedLufs, 6);
+    }
+
+    // Zero channels cannot be negotiated, so the pipeline errors while the pump is still pushing an endless
+    // stream. The pump then blocks on the full appsrc queue, and the analysis must still finish.
+    [Fact]
+    public async Task AnalysePcmAsync_finishes_when_the_pipeline_fails_while_the_pump_is_blocked()
+    {
+        if (!TryCreateAnalyser(out var analyser))
+        {
+            return; // GStreamer / rganalysis unavailable — skip.
+        }
+
+        // Arrange
+        await using var stream = new PcmStream(44100, 0, new EndlessSilenceStream());
+
+        // Act
+        var analysis = analyser.AnalysePcmAsync(stream, CancellationToken.None);
+        var finished = await Task.WhenAny(analysis, Task.Delay(TimeSpan.FromSeconds(15))) == analysis;
+
+        // Assert
+        Assert.True(finished, "the analysis hung waiting for a pump blocked on a full appsrc queue");
+        Assert.Null(await analysis);
     }
 
     private static bool TryCreateAnalyser(out GStreamerLoudnessAnalyser analyser)

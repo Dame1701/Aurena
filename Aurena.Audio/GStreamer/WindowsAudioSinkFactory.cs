@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer.Native;
 using System.Runtime.Versioning;
-using Gst;
 using Microsoft.Extensions.Logging;
 
 namespace Aurena.Audio.GStreamer;
@@ -24,14 +24,14 @@ internal sealed class WindowsAudioSinkFactory(ILogger<WindowsAudioSinkFactory> l
 
     public bool SupportsExclusive => true;
 
-    public Element Create(string? deviceName, int exclusiveRate)
+    public GstElement Create(string? deviceName, int exclusiveRate)
     {
         if (exclusiveRate <= 0)
         {
             return _shared.Create(deviceName, 0);
         }
 
-        var sink = GStreamerNames.Factories.WasapiSink.MakeOptional(GStreamerNames.Elements.Sink);
+        var sink = GstElement.Make(GStreamerNames.Factories.WasapiSink, GStreamerNames.Elements.Sink);
         if (sink is null)
         {
             // A trimmed or unusual GStreamer build. Shared still plays, which is the point of falling back
@@ -52,7 +52,7 @@ internal sealed class WindowsAudioSinkFactory(ILogger<WindowsAudioSinkFactory> l
 
     // Properties differ across wasapisink versions, and a missing one must not stop playback: the sink
     // still works, it is simply not exclusive, which the caller discovers from the rate it ends up at.
-    private void TrySet(Element sink, string property, object value)
+    private void TrySet(GstElement sink, string property, object value)
     {
         try
         {

@@ -85,13 +85,12 @@ public sealed class SourceFormatProbeTests : IDisposable
     {
         var pipeline = GstElement.Make("pipeline")!;
         using var decode = GstElement.ParseBin($"filesrc location=\"{file.Replace('\\', '/')}\" ! flacparse ! flacdec");
-        using var filter = GstElement.Borrow(probe.Element.Handle);
         using var sink = GstElement.Make("fakesink")!;
         pipeline.Add(decode);
-        pipeline.Add(filter);
+        pipeline.Add(probe.Element);
         pipeline.Add(sink);
-        decode.Link(filter);
-        filter.Link(sink);
+        decode.Link(probe.Element);
+        probe.Element.Link(sink);
         return pipeline;
     }
 }

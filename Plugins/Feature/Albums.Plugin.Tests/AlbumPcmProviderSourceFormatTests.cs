@@ -80,10 +80,8 @@ public sealed class AlbumPcmProviderSourceFormatTests
                 NullLogger.Instance);
             provider.SourceFormatResolved += format => reported = format;
 
-            // Past the watchdog's restart: aiffparse can lose a race with decodebin and never preroll, and the
-            // second attempt is what recovers it.
             provider.Pause();
-            WaitFor(() => reported?.Codec is { Length: > 0 }, PrerollWatchdog.DefaultPatience * 2);
+            WaitFor(() => reported?.Codec is { Length: > 0 }, PrerollWatchdog.DefaultPatience);
 
             Assert.Equal("PCM", reported?.Codec);
             Assert.Equal(44100, reported?.SampleRate);
@@ -94,6 +92,47 @@ public sealed class AlbumPcmProviderSourceFormatTests
         {
             File.Delete(path);
         }
+    }
+
+    // decodebin can lose a race against aiffparse, which pushes before decodebin has linked its pad, and the
+    // pipeline then never prerolls. An AIFF plays through a chain linked before it starts, so with no watchdog to
+    // restart it every attempt must still preroll on its own.
+    [Fact]
+    public void An_aiff_prerolls_every_time_with_no_watchdog_to_restart_it()
+    {
+        if (!GStreamerAvailable())
+        {
+            return; // No usable GStreamer runtime in this environment — skip.
+        }
+
+        // Arrange
+        var path = Path.Combine(Path.GetTempPath(), $"aurena_source_{Guid.NewGuid():N}.aiff");
+        AiffFixture.Write(path, bitsPerSample: 16, duration: TimeSpan.FromMilliseconds(200));
+        var stalled = 0;
+        try
+        {
+            // Act
+            for (var attempt = 0; attempt < 60; attempt++)
+            {
+                AudioSourceFormat? reported = null;
+                using var provider = new AlbumPcmProvider(
+                    path, TimeSpan.FromMilliseconds(200), PcmFormat.StereoFloat(44100), sourceFormat: false,
+                    NullLogger.Instance, Timeout.InfiniteTimeSpan);
+                provider.SourceFormatResolved += format => reported = format;
+                provider.Pause();
+                if (!WaitFor(() => reported is not null, TimeSpan.FromSeconds(2)))
+                {
+                    stalled++;
+                }
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        // Assert
+        Assert.Equal(0, stalled);
     }
 
     internal static bool WaitFor(Func<bool> condition, TimeSpan patience)

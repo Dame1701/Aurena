@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 
 namespace Aurena.Audio.GStreamer;
 
@@ -24,7 +24,7 @@ internal interface IAudioSinkFactory
     ///     exclusively ignores the rate and returns the shared sink, which plays — the caller finds out from
     ///     <see cref="SupportsExclusive" /> rather than by being handed something that does not work.
     /// </summary>
-    Element Create(string? deviceName, int exclusiveRate);
+    GstElement Create(string? deviceName, int exclusiveRate);
 
     /// <summary>Whether this platform has an exclusive path at all.</summary>
     bool SupportsExclusive { get; }
