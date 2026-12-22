@@ -190,6 +190,12 @@ jobs:
           echo "GSTREAMER_1_0_ROOT_MSVC_X86_64=$(cygpath -w "$root")" >> "$GITHUB_ENV"
           printf '%s\\bin\n' "$(cygpath -w "$root")" >> "$GITHUB_PATH"
           echo "GStreamer at $root"
+          # Build the plugin registry once, here, with the scanner in its own process. GStreamerRuntime sets
+          # GST_REGISTRY_FORK=no on Windows, so otherwise every test process that finds no registry scans all
+          # ~270 plugins of the full install in-process, several at once: each takes 7-10 s inside gst_init,
+          # stalling that process's pipelines past their timeouts, and leaves every plugin loaded, background
+          # threads and handles included, which the handle-leak tests then count.
+          "$root/bin/gst-inspect-1.0.exe" > /dev/null
 
       # AlbumPcmProviderSeekTests has stalled for 20-60 s on windows-latest only, unexplained. Logs plugin
       # loading and state changes for the whole test run (one file per test process) so the next failure can
@@ -363,9 +369,11 @@ jobs:
           d="$(cygpath -u "$dir")"
           [ -f "$d/Aurena.exe" ] || { echo "Aurena.exe missing after install"; ls "$d" || true; exit 1; }
           [ -d "$d/Plugins" ] || { echo "Plugins missing after install"; exit 1; }
-          gst="$d/gstreamer/win-x64/bin/gstreamer-1.0-0.dll"
-          [ -f "$gst" ] || { echo "The bundled GStreamer is missing after install"; exit 1; }
-          echo "Bundled GStreamer: $(powershell -NoProfile -Command "(Get-Item '$(cygpath -w "$gst")').VersionInfo.ProductVersion")"
+          # The bundled gst-inspect loads the bundled dlls beside it; this job installs no GStreamer of its own.
+          want=$(sed -n 's:.*<GStreamerWindowsVersion>\(.*\)</GStreamerWindowsVersion>.*:\1:p' Aurena.Windows/Aurena.Windows.csproj)
+          got=$("$d/gstreamer/win-x64/bin/gst-inspect-1.0.exe" --version | sed -n 's/^GStreamer \([0-9.]*\).*/\1/p')
+          echo "Bundled GStreamer: $got"
+          [ -n "$want" ] && [ "$got" = "$want" ] || { echo "Expected the bundled GStreamer to be $want"; exit 1; }
           unins=$(find "$d" -maxdepth 1 -name "unins*.exe" | head -1)
           powershell -NoProfile -Command "\$p = Start-Process -FilePath '$(cygpath -w "$unins")' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru; exit \$p.ExitCode"
           # The uninstaller finishes by relaunching itself from a temp copy, so allow it a moment.
