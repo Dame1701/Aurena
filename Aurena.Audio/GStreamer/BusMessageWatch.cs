@@ -28,6 +28,13 @@ namespace Aurena.Audio.GStreamer;
 ///         once more after its owner is disposed.
 ///     </para>
 ///     <para>
+///         Each message is disposed as soon as the handler returns, so a handler must not keep it. A message
+///         holds a reference to the element that posted it. On gstreamer-sharp-netcore the wrapper adds a
+///         reference of its own, which only a finalizer would otherwise release. Until then the posting
+///         element stays alive. If that element is a pipeline, so are its bus and the bus's two file
+///         descriptors. On GstSharpBundle the wrapper only borrows the message, so disposing it does nothing.
+///     </para>
+///     <para>
 ///         Public because Albums.Plugin's PCM provider watches its playbin's bus the same way.
 ///     </para>
 /// </remarks>
@@ -44,7 +51,11 @@ public sealed class BusMessageWatch : IDisposable
         // catch their own exceptions; true keeps the watch for the bus's lifetime.
         _bus.AddWatch((_, message) =>
         {
-            onMessage(message);
+            using (message)
+            {
+                onMessage(message);
+            }
+
             return true;
         });
     }
