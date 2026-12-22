@@ -153,10 +153,10 @@ jobs:
           powershell -NoProfile -Command "\$p = Start-Process -FilePath '$(cygpath -w "$RUNNER_TEMP/$exe")' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/DIR=C:\gstreamer','/LOG=$(cygpath -w "$RUNNER_TEMP/gst-install.log")' -Wait -PassThru; exit \$p.ExitCode" \
             || { tail -40 "$RUNNER_TEMP/gst-install.log" || true; exit 1; }
           dll=$(find /c/gstreamer -name gstreamer-1.0-0.dll | head -1)
-          [ -n "$dll" ] || { echo "gstreamer-1.0-0.dll not found under C:\\gstreamer"; find /c/gstreamer -maxdepth 3 | head -30; exit 1; }
+          [ -n "$dll" ] || { echo 'gstreamer-1.0-0.dll not found under C:\gstreamer'; find /c/gstreamer -maxdepth 3 | head -30; exit 1; }
           root=$(dirname "$(dirname "$dll")")
           echo "GSTREAMER_1_0_ROOT_MSVC_X86_64=$(cygpath -w "$root")" >> "$GITHUB_ENV"
-          echo "$(cygpath -w "$root")\\bin" >> "$GITHUB_PATH"
+          printf '%s\\bin\n' "$(cygpath -w "$root")" >> "$GITHUB_PATH"
           echo "GStreamer at $root"
 
       - name: Restore
