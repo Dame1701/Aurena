@@ -140,7 +140,7 @@ Get-ChildItem -LiteralPath $pluginDir -File -ErrorAction SilentlyContinue |
     Where-Object { $_.Extension -in '.a', '.lib', '.pdb' } |
     ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
 
-# --- 2. Drop dev-only cruft the runtime never loads -------------------------------------------------
+# --- 2. Drop dev-only cruft the runtime never loads (incl. .pdb symbols and .lib import libraries) -------------------------------------------------
 # include/ headers, mingw static libs (libgcc.a etc.), pkgconfig, gtk-doc, the validate launcher, and
 # gettext locale catalogues (the app UI is English; GStreamer's own translated messages aren't shipped
 # by the mac/Linux bundles either). share/gstreamer-1.0 (element presets) is KEPT.
@@ -156,6 +156,10 @@ foreach ($c in $cruft) {
     if (Test-Path -LiteralPath $c) { Remove-Item -LiteralPath $c -Recurse -Force }
 }
 Get-ChildItem -LiteralPath (Join-Path $GstDir 'lib') -Filter '*.a' -File -ErrorAction SilentlyContinue |
+    ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
+# The official 1.28 installer carries the development files too: a debug-symbol .pdb beside every dll and
+# exe, and MSVC import libraries (.lib). Neither is ever loaded at run time.
+Get-ChildItem -LiteralPath $GstDir -Recurse -File -Include '*.pdb', '*.lib' -ErrorAction SilentlyContinue |
     ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
 
 # --- 3. Prune orphaned bin\*.dll via a PE-import dependency closure ----------------------------------
