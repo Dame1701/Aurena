@@ -144,4 +144,4 @@ For now, updating means **re-flashing** a newer release image (repeat Steps 1–
 ---
 
 *Building this image yourself, or deploying to a Pi you manage over SSH? See
-[`README.md`](README.md) (image build) and `Aurena/RASPBERRY-PI.md` (hands-on appliance setup).*
+[`README.md`](README.md) (image build) and `Aurena.App/RASPBERRY-PI.md` (hands-on appliance setup).*

@@ -60,7 +60,7 @@ name a plugin type at compile time. Almost all user-facing capability lives in p
 | **AI assistant / MCP** | Drive the player conversationally via local Ollama; expose an MCP endpoint | `Plugins/Core/Assistant.Plugin` |
 | **Kiosk / appliance** | Raspberry Pi hi-fi mode (Wi-Fi/Bluetooth/audio-output/display controls) | `Plugins/Core/Kiosk.Plugin` |
 | **10-band EQ + Auto-EQ** | Manual/preset EQ, or genre-driven auto curves | `Aurena.Audio` + host editors |
-| **Skins & theming** | Full user skin packs (`.skin`), light/dark, accent, ornament borders, live-reload | `Aurena.Core/Skins`, `Aurena/Skins`, `Aurena.UI/Themes` |
+| **Skins & theming** | Full user skin packs (`.skin`), light/dark, accent, ornament borders, live-reload | `Aurena.Core/Skins`, `Aurena.App/Skins`, `Aurena.UI/Themes` |
 | **Workflow engine** | Persisted, recoverable background jobs (write-tags, relocate, copy/export, rip, encode) | `Aurena.Workflow` (+ `.Abstractions`) |
 
 ### How features relate (high level)
@@ -152,14 +152,14 @@ facts:
 Startup is **hand-orchestrated**, not `Host.CreateApplicationBuilder`, because a splash screen must appear
 *before* the container is built. Sequence (see [`assets/component-map.md`](assets/component-map.md) §2):
 
-**`Program.Main` (`Aurena/Program.cs`)** — before Avalonia:
+**`Program.Main` (`Aurena.App/Program.cs`)** — before Avalonia:
 - Bootstrap Serilog → `bootstrap.log` (so pre-container failures survive).
 - Platform quirks: pin culture; suppress benign Linux DBus shutdown exception; **on macOS re-exec the process
   once** with `DYLD_FALLBACK_LIBRARY_PATH` set so Homebrew GStreamer dylibs resolve (dyld captures that env var
   at process start, so it must be set before managed code runs).
 - Pick an X11 backend (GLX → EGL → software) — matters for the Pi kiosk.
 
-**`App.OnFrameworkInitializationCompleted` (`Aurena/App.axaml.cs`)** — early UI-bound steps:
+**`App.OnFrameworkInitializationCompleted` (`Aurena.App/App.axaml.cs`)** — early UI-bound steps:
 1. Seed a user-editable `appsettings.json` into the data dir on first run; build `IConfiguration` (+ env overrides).
 2. Build the configured Serilog logger; retire the bootstrap log.
 3. Apply persisted theme/resolution; show `SplashWindow`; do everything else on a background thread.
@@ -167,7 +167,7 @@ Startup is **hand-orchestrated**, not `Host.CreateApplicationBuilder`, because a
    `AddAudioEngine()`, `AddUiServices()`, `AddViewModels()`, `AddEditors()`. (Plugin services are **not** here —
    plugins contribute their own during the scan.) Then construct `StartupOrchestrator` and `await RunAsync()`.
 
-**`StartupOrchestrator.RunAsync` (`Aurena/StartupOrchestrator.cs`)** — drives the host through an `IStartupView`
+**`StartupOrchestrator.RunAsync` (`Aurena.App/StartupOrchestrator.cs`)** — drives the host through an `IStartupView`
 abstraction (so it never touches Avalonia types):
 5. `PluginManager.ScanAndRegister` — discover & register plugins into the *same* collection.
 6. `collection.BuildServiceProvider()` — the single container for the process, **pinned in an `App` field** for
@@ -197,7 +197,7 @@ public interface IPluginRegistration
 }
 ```
 
-**`PluginManager.ScanAndRegister` (`Aurena/Plugins/PluginManager.cs`)** is small and defensive:
+**`PluginManager.ScanAndRegister` (`Aurena.App/Plugins/PluginManager.cs`)** is small and defensive:
 - Enumerates each subdirectory, `Assembly.LoadFrom`s the matching DLL.
 - Finds the single concrete `IPluginRegistration` via reflection (catching `ReflectionTypeLoadException`, so a
   missing transitive dep logs-and-skips instead of aborting the whole load).
@@ -374,7 +374,7 @@ choice is that a single-process local-first app doesn't need one.
 ## 8 · Audio engine
 
 Playback lives in `Aurena.Audio` behind `IMediaPlayerEngine` (`Aurena.Core/Services/`; see
-`Aurena/MEDIA_ENGINE.md`). The registered engine is **`RoutingMediaPlayerEngine`** — a **composite/strategy**
+`Aurena.App/MEDIA_ENGINE.md`). The registered engine is **`RoutingMediaPlayerEngine`** — a **composite/strategy**
 that owns no codec. See [`assets/component-map.md`](assets/component-map.md) §3.
 
 - **Per-format engines via `IEngineContributor`.** Each playback-capable plugin contributes an
@@ -449,7 +449,7 @@ CD rip (`album-db-store→cd-rip→encode→write-tags→album-finalise`), colle
 names/tags synchronously *before* submit, so the rename shows instantly while the file move runs in the
 background, and playback keeps working throughout (the location pointer flips only after the copy succeeds).
 
-**Observability:** the **Workflows** host tab (`Aurena/Hosts/Workflows/WorkflowsHubViewModel`) `SubscribeOnUi`s
+**Observability:** the **Workflows** host tab (`Aurena.App/Hosts/Workflows/WorkflowsHubViewModel`) `SubscribeOnUi`s
 to the immutable `WorkflowStatusChangedEvent` (an integration event carrying a `WorkflowStatusSnapshot`) and
 draws each workflow as a chain of node cards with byte-level progress on the running node, plus per-row
 cancel/retry/delete.
@@ -536,7 +536,7 @@ Each entry: **business need → how it works technically → cross-feature inter
   optional (colours per light/dark variant, surfaces w/ images+translucency, fonts + UI zoom, **ornament
   borders** — vector frame borders, layout: transport top/bottom, editor left/right). **Live skinning:** applies
   with a cross-fade; skins folder watched; authoring live-reload; malformed skins reported. Code:
-  `Aurena.Core/Skins`, `Aurena/Skins/SkinService.cs`, `Aurena.UI/Themes`, `Aurena/Themes/*`. See memories
+  `Aurena.Core/Skins`, `Aurena.App/Skins/SkinService.cs`, `Aurena.UI/Themes`, `Aurena.App/Themes/*`. See memories
   `skin-brush-naming-convention`, `overlay-bitmap-hidpi-gotcha`, `custom-borders-ornamentframe`,
   `user-skins-appearance-plan`.
 
@@ -547,7 +547,7 @@ Each entry: **business need → how it works technically → cross-feature inter
 - **`RemoteWeb.Plugin` (Core):** hosts an embedded ASP.NET Core server as a hosted service (`RemoteWebService`),
   serving the built **Angular** app from `wwwroot/` (source in `Aurena.Web/ClientApp`) + a JSON API + **Server-Sent
   Events** (`Sse/`) for real-time desktop⇄web state sync (playback state, current track, volume, even the active
-  theme). Mobile-first, installable (add-to-home-screen). See `Aurena/REMOTE-UI.md`, `docs/RemoteWeb.md`. Default
+  theme). Mobile-first, installable (add-to-home-screen). See `Aurena.App/REMOTE-UI.md`, `docs/RemoteWeb.md`. Default
   port `8989`.
 - **`Subsonic.Plugin` (Core):** a hosted server implementing the Subsonic protocol so third-party clients
   (Symfonium, DSub, Ultrasonic) can stream the collection. Plugins contribute their catalogue via Subsonic
@@ -563,7 +563,7 @@ Each entry: **business need → how it works technically → cross-feature inter
 - **`Kiosk.Plugin` (Core):** Raspberry Pi hi-fi appliance mode — Wi-Fi (`NmcliWifiService`), Bluetooth,
   audio-output, display (`KscreenDisplayService`) controls, with real (`nmcli`/`pactl`/`kscreen`/`systemctl`)
   impls and in-memory fakes (`Fake*Service`) selected by `--testmode` so controls work on a dev box. See
-  `Aurena/RASPBERRY-PI.md`, memory `pi-gen-image-release-plan`.
+  `Aurena.App/RASPBERRY-PI.md`, memory `pi-gen-image-release-plan`.
 
 **Unifying point:** web browse, Subsonic, jukebox and in-app playback all hydrate through the same
 `ITrackStore.GetHydratedItemAsync` seam.
@@ -649,7 +649,7 @@ Linux is the primary target (+ Pi kiosk); Windows bundles the audio runtime. The
 | Concern | Type(s) | File |
 |---|---|---|
 | Plugin contract | `IPluginRegistration`, `MediaPluginViewModel`, `DataTemplates` | `Aurena.UI/` |
-| Plugin discovery | `PluginManager.ScanAndRegister` | `Aurena/Plugins/PluginManager.cs` |
+| Plugin discovery | `PluginManager.ScanAndRegister` | `Aurena.App/Plugins/PluginManager.cs` |
 | Startup | `Program.Main`, `App`, `StartupOrchestrator`, `ServiceCollectionExtensions` | `Aurena/` |
 | DI seam per module | `AurenaSqliteOptions.UseAurenaSqlite`, `UnitOfWork<TContext>` | `Aurena.Infrastructure/Data/` |
 | Message bus | `IMemoryMessageBus`, `MemoryMessageBus` | `Aurena.Core/MessageBus/`, `Aurena.Infrastructure/MessageBus/` |

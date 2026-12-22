@@ -148,7 +148,7 @@ Each phase is independently committable with **no behaviour change until Phase 3
   with a single tie-break key (the title). Red-first.
 
 #### 3b — GlobalSearchViewModel (merge/rank engine) — ✅ DONE (commit `aa6a00be`)
-- `Aurena/Hosts/GlobalSearchViewModel.cs` (`internal`). Injects `IEnumerable<IGlobalSearchProvider>` +
+- `Aurena.App/Hosts/GlobalSearchViewModel.cs` (`internal`). Injects `IEnumerable<IGlobalSearchProvider>` +
   `IEnumerable<ITrackStore>` + bus + dispatcher + logger. `Query` (reactive, self-throttled 300 ms/Skip(1)/
   DistinctUntilChanged) → `RunSearchAsync`: fans out in parallel, merges, ranks via
   `SearchMatchRanker.Order(hits, query, r => [r.Title, r.Subtitle], r => r.Title)`, `Results.ReplaceWith`.
@@ -189,7 +189,7 @@ Each phase is independently committable with **no behaviour change until Phase 3
   plugin's absence removes functionality, never correctness."
 
 ## Key files (as-built references)
-- Current per-tab search router: `Aurena/Hosts/MediaPluginsHostViewModel.cs`
+- Current per-tab search router: `Aurena.App/Hosts/MediaPluginsHostViewModel.cs`
 - Per-plugin search contract today: `Aurena.UI/MediaPluginViewModel.cs`, `Aurena.UI/ISearchResultsViewModel.cs`
 - Album index (the "fast" path to wrap): `Plugins/Feature/Album.Plugin/Search/ISearchService.cs`
 - Existing album track result row (no format badge yet): `Plugins/Feature/Album.Plugin/Search/SearchTrackResultView.axaml`

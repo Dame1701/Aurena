@@ -1,0 +1,300 @@
+# Build, test and (on a new version) release Aurena. Replaces azure-pipelines.yml once the repo
+# lives on GitHub. See docs/ci.md for the secrets, the release process and the private guard.
+#
+# PRIVATE GUARD. Every job carries
+#     if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+# While the repository is private nothing runs (and nothing bills) on push or pull_request -
+# Azure Pipelines keeps building every push meanwhile - but a manual "Run workflow" still works.
+# The moment the repository goes public the condition is true on every trigger, so the workflow
+# switches itself on with no edit. Delete the guard lines then if you want the file tidier.
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and package everything, release nothing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  # What version is this, and is it one that has not been released yet.
+  #
+  # <Version> in Directory.Build.props is the only place the number is written. Bumping it on main
+  # is the release: the check is whether v<version> already exists in the showcase repository,
+  # which is where releases are published. That makes re-runs and documentation pushes harmless.
+  version:
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      release: ${{ steps.read.outputs.release }}
+      prerelease: ${{ steps.read.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: read
+        env:
+          GH_TOKEN: ${{ secrets.SHOWCASE_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          REF: ${{ github.ref }}
+        run: |
+          set -eu
+          version=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Directory.Build.props | head -1)
+          [ -n "$version" ] || { echo "No <Version> in Directory.Build.props"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          # A hyphen makes it a pre-release (semver): flagged as such and left out of "Latest".
+          case "$version" in
+            *-*) prerelease=true ;;
+            *)   prerelease=false ;;
+          esac
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Dry run. Version $version builds and packages, publishes nothing."
+          elif [ "$REF" != "refs/heads/main" ]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Version $version - not main, so nothing will be released."
+          else
+            # Not-found means unreleased; anything else (bad token, network) must fail loudly
+            # rather than be mistaken for "not released" and publish twice.
+            if out=$(gh api "repos/Dame1701/aurena-showcase/releases/tags/v$version" 2>&1); then
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::v$version already exists in aurena-showcase. Bump <Version> to release."
+            elif grep -q "Not Found" <<< "$out"; then
+              echo "release=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::Version $version is new - this run will release v$version (prerelease=$prerelease)."
+            else
+              echo "$out"
+              exit 1
+            fi
+          fi
+
+  # Compile and test on all three operating systems.
+  build-and-test:
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    # Azure's whole pipeline takes about two minutes; this is headroom, not an expectation. A wedged
+    # GStreamer test once burned an hour of a self-hosted agent (2026-09-28).
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: aurena
+    steps:
+      # Sibling checkouts: RetroFormats.Plugin references ../nostalgic-player-aurena by relative path.
+      - uses: actions/checkout@v4
+        with:
+          path: aurena
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Dame1701/nostalgic-player-aurena
+          ref: main
+          # Fork PRs get no secrets; once the fork is public the default token can read it.
+          token: ${{ secrets.NOSTALGIC_PLAYER_TOKEN || github.token }}
+          path: nostalgic-player-aurena
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # The real-GStreamer tests silently skip (green, asserting nothing) without GStreamer, so
+      # install it where a package exists. Windows has no cheap equivalent: those tests skip there.
+      - name: Install GStreamer (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgstreamer1.0-dev gstreamer1.0-tools gstreamer1.0-libav \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly
+
+      - name: Install GStreamer (macOS)
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: |
+          brew install gstreamer
+          echo "DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib" >> "$GITHUB_ENV"
+
+      - name: Restore
+        run: dotnet restore Aurena.sln
+
+      - name: Build
+        run: dotnet build Aurena.sln --configuration Release --no-restore
+
+      # A test host silent for three minutes is hung: --blame-hang kills it and names the test.
+      - name: Test
+        run: >-
+          dotnet test Aurena.sln --configuration Release --no-build
+          --blame-hang --blame-hang-timeout 3m
+          --results-directory "${{ runner.temp }}/TestResults"
+
+      # A separate step because Aurena.UI.Tests is xunit v3 / Microsoft.Testing.Platform: the
+      # solution-level `dotnet test` drives VSTest and walks straight past it without a word, and it
+      # is the assembly we can least afford to be silent (headless Avalonia animation tests).
+      # Do not fold it back until every test project is on Microsoft.Testing.Platform.
+      # `!cancelled()` so a failure above does not hide these results.
+      - name: Test (UI, headless Avalonia)
+        if: ${{ !cancelled() }}
+        run: dotnet test Aurena.UI.Tests/Aurena.UI.Tests.csproj --configuration Release --no-build
+
+      - name: Upload hang dumps
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TestResults-${{ matrix.os }}
+          path: ${{ runner.temp }}/TestResults
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Packaging. Runs for a real release, and for any manual run (dry or not) to prove it works.
+  publish:
+    needs: [version, build-and-test]
+    if: ${{ (!github.event.repository.private || github.event_name == 'workflow_dispatch') && (needs.version.outputs.release == 'true' || github.event_name == 'workflow_dispatch') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos,   runs-on: macos-latest }
+          - { name: windows, runs-on: ubuntu-latest }
+          - { name: linux,   runs-on: ubuntu-latest }
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: aurena
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: aurena
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Dame1701/nostalgic-player-aurena
+          ref: main
+          # Fork PRs get no secrets; once the fork is public the default token can read it.
+          token: ${{ secrets.NOSTALGIC_PLAYER_TOKEN || github.token }}
+          path: nostalgic-player-aurena
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # ---- macOS: signed, sealed Aurena.app from publish, then a styled DMG ----
+      - name: Cache GStreamer.framework
+        if: matrix.name == 'macos'
+        id: gst-cache
+        uses: actions/cache@v4
+        with:
+          path: aurena/Aurena.Mac/macOS/GStreamer.framework
+          key: gstreamer-framework-${{ hashFiles('aurena/build-scripts/macos/fetch-gstreamer-framework.sh') }}
+
+      - name: Fetch GStreamer.framework
+        if: matrix.name == 'macos' && steps.gst-cache.outputs.cache-hit != 'true'
+        run: build-scripts/macos/fetch-gstreamer-framework.sh
+
+      # Fails the build if `codesign --verify --deep --strict` fails. Ad-hoc signed unless
+      # -p:CodesignIdentity is passed.
+      - name: Publish (macOS)
+        if: matrix.name == 'macos'
+        run: dotnet publish Aurena.Mac/Aurena.Mac.csproj -p:PublishProfile=macOS-Arm64-R2R -p:UseBundledGStreamer=true
+
+      - name: Package (macOS DMG)
+        if: matrix.name == 'macos'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: |
+          brew install create-dmg
+          mkdir -p "${{ github.workspace }}/dist"
+          Aurena.Mac/dmg/build-dmg.sh \
+            Aurena.Mac/bin/Release/net10.0/osx-arm64/publish-r2r/Aurena.app \
+            "${{ github.workspace }}/dist/Aurena-$VERSION-osx-arm64.dmg"
+
+      # ---- Windows: cross-built on Linux (crossgen2 cross-compiles; pwsh zips) ----
+      # pwsh is preinstalled on GitHub's Ubuntu runners.
+      - name: Publish and zip (Windows)
+        if: matrix.name == 'windows'
+        run: |
+          dotnet publish Aurena.Windows/Aurena.Windows.csproj \
+            -p:PublishProfile=Windows-R2R -p:UseBundledWindowsGStreamer=true -p:OpenPublishFolder=false --nologo -v m
+          zip="Aurena.Windows/bin/Release/net10.0-windows10.0.17763.0/win-x64/Aurena-$VERSION-win-x64.zip"
+          [ -f "$zip" ] || { echo "Publish did not produce $zip"; exit 1; }
+          mkdir -p "${{ github.workspace }}/dist"
+          cp "$zip" "${{ github.workspace }}/dist/"
+
+      # ---- Linux: AppImage built in the Ubuntu 22.04 container (glibc 2.35 floor) ----
+      - name: Package (Linux AppImage)
+        if: matrix.name == 'linux'
+        env:
+          OPEN_DIR: 0
+          CONTAINER_ENGINE: docker
+        run: |
+          build-scripts/linux/build-appimage-in-container.sh
+          mkdir -p "${{ github.workspace }}/dist"
+          cp dist/builds/*.AppImage "${{ github.workspace }}/dist/"
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aurena-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+  # Creates the release in the public showcase repository. gh with SHOWCASE_TOKEN (a token with
+  # contents:write on Dame1701/aurena-showcase; the default token cannot write to another repo).
+  release:
+    needs: [version, publish]
+    if: ${{ (!github.event.repository.private || github.event_name == 'workflow_dispatch') && needs.version.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Aurena-*
+          path: dist
+          merge-multiple: true
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.SHOWCASE_TOKEN }}
+          VERSION: ${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+          SOURCE_SHA: ${{ github.sha }}
+          SOURCE_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          ls -la dist/
+          cat > notes.md <<NOTES
+          Aurena $VERSION, built from source commit $SOURCE_REPO@$SOURCE_SHA.
+
+          - macOS (Apple Silicon): the .dmg
+          - Windows: the .zip, unzip and run
+          - Linux: the .AppImage, \`chmod +x\` and run (needs libfuse2 on recent Ubuntu)
+          NOTES
+          flags=""
+          [ "$PRERELEASE" = "true" ] && flags="--prerelease"
+          # shellcheck disable=SC2086
+          gh release create "v$VERSION" dist/* \
+            --repo Dame1701/aurena-showcase \
+            --title "Aurena $VERSION" \
+            --notes-file notes.md $flags

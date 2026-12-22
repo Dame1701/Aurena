@@ -75,7 +75,7 @@ an `IPluginRegistration`. They reference `Aurena.Infrastructure` / `Aurena.UI` (
 those assemblies, so plugins bind to the host's copies rather than duplicating them.
 
 Crucially, **the host references the plugins with `ReferenceOutputAssembly="false"`** (see
-`Aurena/Aurena.csproj`): the `ProjectReference` exists only to force build ordering and copy each
+`Aurena.Linux/Aurena.Linux.csproj`): the `ProjectReference` exists only to force build ordering and copy each
 plugin's output into the host's `Plugins/` directory — it creates **no compile-time link**. The host
 cannot name a plugin type; discovery is purely reflective at runtime (§4). This is the mechanical fact
 behind the micro-kernel claim.
@@ -122,7 +122,7 @@ The host is an Avalonia app, but startup is hand-orchestrated rather than using 
 builder, because the UI (a splash screen) has to come up *before* the container is built so the user
 sees progress while plugins load and the search index warms up.
 
-`Program.Main` (`Aurena/Program.cs`) does the bare minimum before Avalonia:
+`Program.Main` (`Aurena.App/Program.cs`) does the bare minimum before Avalonia:
 - Installs a **bootstrap Serilog logger** so failures in the very early path (settings load) land in
   `bootstrap.log` instead of vanishing.
 - Handles platform quirks: pins culture, suppresses a benign Linux DBus shutdown exception, and on
@@ -132,8 +132,8 @@ sees progress while plugins load and the search index warms up.
 - Picks an X11 rendering backend (GLX → EGL → software) — relevant to the Raspberry Pi kiosk target.
 
 The composition root is split across two types. `App.OnFrameworkInitializationCompleted`
-(`Aurena/App.axaml.cs`) handles the early, UI-bound steps and then hands the rest to a
-`StartupOrchestrator` (`Aurena/StartupOrchestrator.cs`), which it drives through an `IStartupView`
+(`Aurena.App/App.axaml.cs`) handles the early, UI-bound steps and then hands the rest to a
+`StartupOrchestrator` (`Aurena.App/StartupOrchestrator.cs`), which it drives through an `IStartupView`
 abstraction it implements (so the orchestrator reports status and reveals the main window without
 depending on Avalonia types). Together they run roughly this sequence:
 
@@ -184,7 +184,7 @@ public interface IPluginRegistration
 }
 ```
 
-`PluginManager.ScanAndRegister` (`Aurena/Plugins/PluginManager.cs`) is deliberately small and
+`PluginManager.ScanAndRegister` (`Aurena.App/Plugins/PluginManager.cs`) is deliberately small and
 defensive:
 
 - Enumerates each subdirectory, `Assembly.LoadFrom`s the matching DLL.
@@ -358,7 +358,7 @@ later cheaply, but the design choice is that it isn't needed for a single-proces
 ## 8. Audio engine
 
 Playback lives entirely in `Aurena.Audio` behind the `IMediaPlayerEngine` contract
-(`Aurena.Core/Services/IMediaPlayerEngine.cs`, documented in `Aurena/MEDIA_ENGINE.md`). The registered
+(`Aurena.Core/Services/IMediaPlayerEngine.cs`, documented in `Aurena.App/MEDIA_ENGINE.md`). The registered
 engine is `RoutingMediaPlayerEngine`, a **composite/strategy** that owns no codec itself.
 
 - **Per-format engines via `IEngineContributor`.** Each plugin that can play something contributes an
@@ -398,7 +398,7 @@ engine is `RoutingMediaPlayerEngine`, a **composite/strategy** that owns no code
 - **Appliance / kiosk mode** (`Aurena/Appliance`) adapts the same UI for a borderless full-screen
   Raspberry Pi hi-fi appliance: Wi-Fi, Bluetooth, audio-output and display services with real
   (`nmcli`/`pactl`/`kscreen`/`systemctl`) implementations and in-memory fakes selected by
-  `--testmode` so the controls can be exercised on a dev box. See `Aurena/RASPBERRY-PI.md`.
+  `--testmode` so the controls can be exercised on a dev box. See `Aurena.App/RASPBERRY-PI.md`.
 
 ---
 
@@ -409,7 +409,7 @@ Aurena serves its library to the rest of the LAN while the desktop app runs:
 - **`RemoteWeb.Plugin`** hosts an embedded ASP.NET Core server as a hosted service (`RemoteWebService`),
   serving the built Angular app from `wwwroot/` and exposing a JSON API plus **Server-Sent Events**
   (`Sse/`) for real-time desktop⇄web state sync. The Angular source lives in **`Aurena.Web/ClientApp`**
-  and is built into the Remote project's `wwwroot`. See `Aurena/REMOTE-UI.md`.
+  and is built into the Remote project's `wwwroot`. See `Aurena.App/REMOTE-UI.md`.
 - **Jukebox** (`Jukebox.Plugin` + `Aurena.Core/Jukebox`) is a guest-facing request queue with
   per-user cooldowns, surfaced through the web UI; queue changes flow over the bus
   (`JukeboxQueueChangedEvent`).

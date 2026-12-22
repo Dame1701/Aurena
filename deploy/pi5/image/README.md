@@ -70,7 +70,7 @@ sha256sum image_*-Aurena-Pi5.zip > SHA256SUMS.txt
 Create a **GitHub Release** and attach both the `.zip` and `SHA256SUMS.txt`.
 End users follow [`FLASHING.md`](FLASHING.md) (download → verify → flash). Note
 most updates don't need a whole new image — see the update paths in
-`Aurena/RASPBERRY-PI.md` (the app in `/opt/aurena` is separate from user data).
+`Aurena.App/RASPBERRY-PI.md` (the app in `/opt/aurena` is separate from user data).
 
 ## Status
 

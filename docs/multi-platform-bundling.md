@@ -15,7 +15,7 @@ Linux (Flatpak/distro) manifests can all be built from one source of truth.
   `GST_PLUGIN_SYSTEM_PATH` + `GST_PLUGIN_SCANNER` + `GST_REGISTRY` (writable temp) at it via the
   existing re-exec; falls back to the system (Homebrew) install when no framework is bundled.
 - **Phase 2 — MSBuild staging: done.** `UseBundledGStreamer=true` makes the `osx` publish copy
-  `$(GStreamerFrameworkPath)` (default `Aurena/macOS/GStreamer.framework`, git-ignored) into
+  `$(GStreamerFrameworkPath)` (default `Aurena.Mac/macOS/GStreamer.framework`, git-ignored) into
   `Contents/Frameworks` via `ditto` (preserves the framework's symlinks). Off by default — the
   unbundled "depend on system GStreamer" path is unchanged. Errors clearly if the switch is on but
   the framework is absent.
@@ -24,19 +24,20 @@ Linux (Flatpak/distro) manifests can all be built from one source of truth.
   (skipping the GPL/patent-restricted and non-audio components), trims plugins to a 24-module
   allowlist, prunes orphan shared libs via an `otool -L` dependency closure (keeping dlopen'd libs
   like `libsoup` explicitly), thins to arm64, ad-hoc re-signs, and **verifies all 38 required
-  elements resolve**. Output: `Aurena/macOS/GStreamer.framework`, **63 MB** (from ~600 MB installed).
+  elements resolve**. Output: `Aurena.Mac/macOS/GStreamer.framework`, **63 MB** (from ~600 MB installed).
   Relocation works purely via the locator's env (absolute install names fall back by leaf name when
   `/Library/Frameworks/GStreamer.framework` is absent) — no `install_name_tool` rewrite needed.
 - **Phase 4 — DMG: ad-hoc done; notarization blocked on a layout change.**
-  `build-scripts/macos/build-dmg.sh` publishes the self-contained bundled `.app`, strips `.pdb`s, signs
-  every Mach-O + the framework, and builds a styled drag-to-Applications DMG. The window styling
+  `dotnet publish Aurena.Mac` (profile `macOS-Arm64-R2R`) produces the self-contained bundled `.app`,
+  strips `.pdb`s, and signs every Mach-O + the framework and seals the bundle (`Aurena.Mac/macOS/seal-app.sh`);
+  `Aurena.Mac/dmg/build-dmg.sh <app> <dmg>` builds a styled drag-to-Applications DMG. The window styling
   (background art, icon layout, volume icon) is applied with `create-dmg` — a `brew` dependency that
   drives Finder, so `STYLED=0` falls back to a plain `hdiutil` image for headless CI. The background
-  is authored @2x (`Aurena/macOS/aurena-dmg-background@2x.png`) and DPI-tagged to 144 at build time
-  so it renders at the window's point size; re-tune the layout with `build-scripts/macos/dmg-arrange.sh`.
+  is authored @2x (`Aurena.Mac/dmg/background@2x.png`) and DPI-tagged to 144 at build time
+  so it renders at the window's point size; re-tune the layout with `Aurena.Mac/dmg/arrange.sh`.
   With no `CODESIGN_IDENTITY` it produces a working **ad-hoc** DMG (`Aurena-1.0.0-arm64.dmg`) that
   runs locally — verified to mount, launch, and load the bundled framework. Entitlements live in
-  `Aurena/macOS/Aurena.entitlements` (JIT + unsigned-exec-memory for CoreCLR, disable-library-
+  `Aurena.Mac/macOS/Aurena.entitlements` (JIT + unsigned-exec-memory for CoreCLR, disable-library-
   validation for the unsigned GStreamer dylibs, **allow-dyld-environment-variables** — the hardened
   runtime would otherwise strip the `DYLD_*` the locator sets). Developer ID signing + `notarytool`
   are wired but gated (no identity on the dev machine) **and** blocked by the signing issue below.
@@ -58,7 +59,7 @@ right-click → Open cannot clear — the user is pushed to a terminal command. 
 signature gets the ordinary "Apple could not verify…" prompt and the right-click → Open escape
 hatch. The seal, not the Developer ID, is what separates those two experiences.
 
-**The fix** (`build-scripts/macos/build-dmg.sh` steps 3b and 4):
+**The fix** (`Aurena.Mac/macOS/seal-app.sh` steps 2 and 3, run at the end of publish):
 
 1. Move `Plugins/` and `Skins/` to `Contents/Resources`, where they are sealed as resources rather
    than scanned as code. A directory cannot be signed as a flat file, so this is the only option for
@@ -129,7 +130,7 @@ bundles GStreamer like the Win/mac artifacts do.
 - **`build-scripts/windows/trim-gstreamer.ps1`** brings the Windows bundle into line with macOS/Linux.
   The `GstSharpBundle.Windows.X64` contentFiles copy the **entire untrimmed** runtime into publish
   (243 plugins, plus video/graphics libs like `libx264`/`libsrt`), which is why the Windows zip was
-  ~2x the mac/Linux size. The `TrimBundledGStreamer` MSBuild target (in `Aurena.csproj`, last in
+  ~2x the mac/Linux size. The `TrimBundledGStreamer` MSBuild target (in `Aurena.Windows.csproj`, last in
   `ZipWindowsPublish`'s `DependsOnTargets`, so it runs before the zip) invokes the script on the
   published `gstreamer/win-x64` tree: it (1) deletes every plugin not on the §D allowlist (the Windows
   projection — mac's `osxaudio` sink swapped for `directsound`/`wasapi`/`wasapi2`), (2) drops dev cruft
@@ -326,7 +327,7 @@ extension; bundle nothing.
   Flatpak and Pi included: the binaries are single self-contained executables (the Linux ones fully
   static, so no glibc floor), which makes "depend on the distro package" the weaker option. LGPL
   redistribution is covered by `build/fpcalc-NOTICE.txt` + `build/fpcalc-LICENSE.txt`, both staged
-  alongside the binary. macOS re-signing happens in `build-dmg.sh` (upstream's ad-hoc linker signature
+  alongside the binary. macOS re-signing happens in `seal-app.sh` (upstream's ad-hoc linker signature
   is not notarizable). ⚠️ **Flathub caveat:** a *submitted* Flatpak should build Chromaprint from source
   as a manifest module (as libcdio/libsecret already are) rather than ship the prebuilt binary — publish
   that build with `-p:BundleFpcalc=false`. Irrelevant to the locally-built `.flatpak` bundle.

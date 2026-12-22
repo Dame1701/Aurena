@@ -75,7 +75,7 @@ Worst single files: `MediaPoolEntityConfiguration.cs` (56), `CompiledModels/Medi
 
 | Site | Call |
 |---|---|
-| `Aurena/Plugins/PluginManager.cs:54` | `Assembly.LoadFrom(string)` |
+| `Aurena.App/Plugins/PluginManager.cs:54` | `Assembly.LoadFrom(string)` |
 | `Aurena.Workflow/Execution/WorkflowNodeDiscovery.cs:70` | `Assembly.GetReferencedAssemblies()` |
 | (same two files) | `Assembly.GetTypes()` ×4 |
 

@@ -35,7 +35,7 @@ MUSIC_DIR=/srv/aurena/music
 
 if [ ! -x "$APP_SRC/Aurena" ]; then
     echo "No published Aurena found at '$APP_SRC' (expected an executable 'Aurena')." >&2
-    echo "Build it with: dotnet publish Aurena/Aurena.csproj -p:PublishProfile=Linux-Pi5-Arm64" >&2
+    echo "Build it with: dotnet publish Aurena.Linux/Aurena.Linux.csproj -p:PublishProfile=Linux-Pi5-Arm64" >&2
     echo "then copy the publish output to '$SCRIPT_DIR/app' (or pass its path as an argument)." >&2
     exit 1
 fi

@@ -78,13 +78,13 @@ registry:
 
 - `Aurena.Core/Configuration/OnboardingSettings.cs` — `{ const SectionName = "Onboarding"; bool Completed; }`,
   persisted through `SettingsPersistenceService` exactly like `BackupSettings`. The store is the
-  user-writable `AurenaPaths.SettingsFilePath` (`%LocalApplicationData%/Aurena/appsettings.json`), **not**
+  user-writable `AurenaPaths.SettingsFilePath` (`%LocalApplicationData%/Aurena.App/appsettings.json`), **not**
   the SQLite DB — chosen deliberately so a user can hand-edit / delete the `"Onboarding"` section to
   replay the tour, and so it's independent of the media library's store. Wire it with an
   `OnboardingSettingsChangedEvent` + `Register<OnboardingSettingsChangedEvent>("Onboarding", (e,s) =>
   s["Completed"] = e.Completed)`, mirroring the `Crossfade`/`Theme` sections; it reads back at startup via
   `IConfiguration` (`configuration["Onboarding:Completed"]`).
-- `Aurena/Onboarding/OnboardingCoordinator.cs` — evaluates the gate once, from the shell, on window-shown.
+- `Aurena.App/Onboarding/OnboardingCoordinator.cs` — evaluates the gate once, from the shell, on window-shown.
 
 ## Trigger correctness (the part that must not misfire)
 
@@ -173,7 +173,7 @@ Reused events/services, all already present: `RequestPluginTabChangeEvent`, `Sta
    Note: static class ⇒ the 2-generic `RegisterAttached<Control, string?>(name, typeof(OnboardingAnchors))`
    overload (the 3-generic form rejects a static owner). Full suite 811 pass.
 5. **✅ DONE — overlay VM.** `OnboardingOverlayViewModel : ViewModelBase, IShellOverlay` — **placed in the
-   host (`Aurena/Onboarding/`), `internal`**, not Aurena.UI: Aurena.UI doesn't reference Aurena.Extensibility
+   host (`Aurena.App/Onboarding/`), `internal`**, not Aurena.UI: Aurena.UI doesn't reference Aurena.Extensibility
    and shouldn't, whereas the host references both it and Aurena.UI and already homes the other onboarding
    coordinators (matches how ScanHubView/KioskControlsViewModel co-locate). Builds `[welcome, pick, scan] +
    contributed(OrderBy) + [done]`; `IsActive` armed by `SubscribeOnUi<StartOnboardingRequestedEvent>`;
@@ -185,7 +185,7 @@ Reused events/services, all already present: `RequestPluginTabChangeEvent`, `Sta
    cancel, contributed ordering, skip, finish. VM singleton registered; **`IShellOverlay` contribution deferred
    to phase 6** so the shell never has an overlay without a view. Full suite 819 pass.
 6. **✅ DONE (code; visual verify with phase 7) — overlay view + spotlight geometry + DataTemplate + shell
-   contribution.** `OnboardingOverlayView.axaml`(.cs) in `Aurena/Onboarding/`: a full-window `Canvas` with a
+   contribution.** `OnboardingOverlayView.axaml`(.cs) in `Aurena.App/Onboarding/`: a full-window `Canvas` with a
    dim `Path` scrim (`AurenaScrimBrush`) whose geometry is a full-rect + rounded spotlight-rect `GeometryGroup`
    (EvenOdd → hole punched), computed in code-behind from `OnboardingAnchors.Resolve(CurrentAnchorKey)` +
    `TransformToVisual`; callout card (`PanelBackgroundBrush`/`AurenaOverlayBorderBrush`) positioned below the

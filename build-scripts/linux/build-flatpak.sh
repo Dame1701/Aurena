@@ -33,8 +33,8 @@ RUNTIME_VERSION="${RUNTIME_VERSION:-24.08}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 FLATPAK_DIR="$SCRIPT_DIR/flatpak"
-CSPROJ="$REPO_ROOT/Aurena/Aurena.csproj"
-ICON_SRC="$REPO_ROOT/Aurena/Assets/aurena-icon.png"   # 388x386 source; scaled to square PNGs below
+CSPROJ="$REPO_ROOT/Aurena.Linux/Aurena.Linux.csproj"
+ICON_SRC="$REPO_ROOT/Aurena.App/Assets/aurena-icon.png"   # 388x386 source; scaled to square PNGs below
 
 DIST="${OUTPUT_DIR:-$REPO_ROOT/dist/linux}"
 PUBLISH_DIR="$DIST/flatpak-publish"

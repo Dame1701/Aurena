@@ -1,0 +1,45 @@
+<Project>
+
+    <!-- Boilerplate shared by every platform head (Aurena.Mac, Aurena.Windows, Aurena.Linux).
+
+         A head is a thin executable: it imports this file and Aurena.Heads.targets, picks a platform
+         and adds whatever packaging and platform services that platform wants (an .app bundle and the
+         now-playing shim on macOS, a manifest and a zip on Windows). The application itself is
+         Aurena.App, a library the head references; the head's own code is its Program.cs, which calls
+         AurenaHost.Run, and the services it registers for its operating system.
+
+         Every head is named Aurena, so the executable, the .app bundle and the Plugins folder beside it
+         come out the same whichever head built them. -->
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <AssemblyName>Aurena</AssemblyName>
+        <RootNamespace>Aurena</RootNamespace>
+        <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+        <AurenaHeadsDir>$(MSBuildThisFileDirectory)</AurenaHeadsDir>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="$(AurenaHeadsDir)..\Aurena.App\Aurena.App.csproj"/>
+    </ItemGroup>
+
+    <!-- Build plugins as part of every head build without referencing their output.
+         This ensures plugin changes are picked up whenever a head is built/run in the IDE.
+         UndefineProperties stops a RID/R2R host publish from leaking those global properties into
+         the plugin builds: the plugins are deliberately slim (shared deps excluded), so an in-build
+         R2R crossgen there fails to resolve Avalonia/Core. Plugins build plain here; R2R for them is
+         done separately by CrossgenPluginsForPublish. -->
+    <ItemGroup Label="Plugins">
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Plugins\Feature\Albums.Plugin\Albums.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Plugins\Feature\Podcast.Plugin\Podcast.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Plugins\Feature\AudioTransformation.Plugin\AudioTransformation.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Plugins\Feature\Jukebox.Plugin\Jukebox.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Plugins\Feature\RetroFormats.Plugin\RetroFormats.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Plugins\Feature\Scrobbling.Plugin\Scrobbling.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Plugins\Core\Subsonic.Plugin\Subsonic.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Plugins\Core\Playlists.Plugin\Playlists.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Plugins\Core\RemoteWeb.Plugin\RemoteWeb.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Plugins\Core\Assistant.Plugin\Assistant.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)..\Plugins\Core\Kiosk.Plugin\Kiosk.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+    </ItemGroup>
+
+</Project>

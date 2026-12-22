@@ -20,7 +20,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-CSPROJ="$REPO_ROOT/Aurena/Aurena.csproj"
+CSPROJ="$REPO_ROOT/Aurena.Windows/Aurena.Windows.csproj"
 BUILDS_DIR="$REPO_ROOT/dist/builds"          # every OS's final distributable is collected here
 source "$REPO_ROOT/build-scripts/lib/reveal.sh"
 source "$REPO_ROOT/build-scripts/lib/version.sh"
@@ -29,7 +29,7 @@ source "$REPO_ROOT/build-scripts/lib/version.sh"
 # this reads the <Version> it comes from (Directory.Build.props), so they agree without one telling
 # the other.
 VERSION="$(read_version)"
-ZIP_SRC="$REPO_ROOT/Aurena/bin/Release/net10.0/win-x64/Aurena-${VERSION}-win-x64.zip"
+ZIP_SRC="$REPO_ROOT/Aurena.Windows/bin/Release/net10.0-windows10.0.17763.0/win-x64/Aurena-${VERSION}-win-x64.zip"
 
 log() { printf '\033[1;34m[build-zip]\033[0m %s\n' "$*" >&2; }
 die() { printf '\033[1;31m[build-zip] ERROR:\033[0m %s\n' "$*" >&2; exit 1; }

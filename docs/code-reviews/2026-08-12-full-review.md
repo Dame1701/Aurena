@@ -95,7 +95,7 @@ give the `RunAsync` bodies a top-level try/catch). Commit `294eee90` already did
 No true god class (nothing mixing unrelated domains). Three cohesion-stretching candidates:
 
 ### 3.1 `SkinService` — 1,014 lines, ~50 methods (worth splitting)
-`Aurena/Skins/SkinService.cs` carries **three separable responsibilities**:
+`Aurena.App/Skins/SkinService.cs` carries **three separable responsibilities**:
 1. **Discovery/lifecycle** — `RefreshAvailableSkins`, `ResetBundledSkins`, `ResolveSkin`, font registration.
 2. **Live-reload file watching** — `StartWatching`/`StopWatching`/`OnSkinsFolderChanged`/`ReloadFromDisk`
    + the `FileSystemWatcher` + theme-variant watch.

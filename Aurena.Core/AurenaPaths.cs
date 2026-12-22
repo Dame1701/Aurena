@@ -72,7 +72,7 @@ public static class AurenaPaths
     // and the whole-bundle seal fails with it. An app that ships with a failed seal is reported by
     // Gatekeeper as *damaged* rather than merely unsigned, which costs the user a terminal command
     // instead of a right-click → Open. Staging the payload in Contents/Resources lets it be sealed
-    // as resources, which is what it is. See build-scripts/macos/build-dmg.sh.
+    // as resources, which is what it is. See Aurena.Mac/macOS/seal-app.sh.
     public static string BundledPayloadDirectory { get; } =
         ResolveBundledPayloadDirectory(AppContext.BaseDirectory, Directory.Exists);
 

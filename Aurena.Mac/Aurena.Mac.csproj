@@ -1,0 +1,150 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <Import Project="..\build\Aurena.Heads.props"/>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Aurena.Mac.Tests"/>
+    </ItemGroup>
+
+    <!-- macOS only: compile the now-playing shim (Aurena.Mac/macOS/shim/AurenaMediaShim.m) into a flat
+         dylib beside the app. It is the ObjC half of MacNowPlayingBridge — MPNowPlayingInfoCenter and
+         MPRemoteCommandCenter behind a C ABI, which is the cheaper half of the trade against hand-rolled
+         objc_msgSend interop (see the file's own header).
+
+         Built into obj/ and copied to $(OutDir), so an ordinary `dotnet run` has it; added to the publish
+         list below, so it lands in the publish root and CreateMacAppBundle sweeps it into
+         Contents/MacOS with everything else. seal-app.sh signs every file there whatever its type, so a
+         flat dylib needs no change to the signing script — but the seal is worth verifying the first time.
+
+         Universal (arm64 + x86_64) to match the self-contained publish RIDs, and pinned to the same
+         minimum macOS the bundle's Info.plist declares. Xcode's command line tools are the build
+         dependency this buys; set BuildMacMediaShim=false to publish without it, and the bridge reports no
+         capability rather than failing at the first toggle. -->
+    <!-- IntermediateOutputPath is set by the SDK targets, which an SDK-style project imports AFTER its
+         own body — so the full path is spelled at target-execution time (Inputs/Outputs and a
+         target-scoped PropertyGroup), never baked into an evaluation-time property, where it would
+         resolve against an empty prefix. -->
+    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+        <MacMediaShimName>libAurenaMediaShim.dylib</MacMediaShimName>
+        <MacMediaShimSource>$(MSBuildProjectDirectory)/macOS/shim/AurenaMediaShim.m</MacMediaShimSource>
+    </PropertyGroup>
+
+    <Target Name="BuildMacMediaShim"
+            Condition="$([MSBuild]::IsOSPlatform('OSX')) and '$(BuildMacMediaShim)' != 'false'"
+            Inputs="$(MacMediaShimSource)"
+            Outputs="$(IntermediateOutputPath)shim/$(MacMediaShimName)">
+        <PropertyGroup>
+            <_MacMediaShimDir>$(IntermediateOutputPath)shim</_MacMediaShimDir>
+            <_MacMediaShimBuilt>$(_MacMediaShimDir)/$(MacMediaShimName)</_MacMediaShimBuilt>
+        </PropertyGroup>
+        <MakeDir Directories="$(_MacMediaShimDir)"/>
+        <!-- @loader_path so the dylib resolves beside whatever loaded it, in the bundle and out of it. -->
+        <Exec Command="clang -dynamiclib -fobjc-arc -O2 -Wall -Wextra -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -framework MediaPlayer -framework AppKit -framework Foundation -install_name @loader_path/$(MacMediaShimName) -o &quot;$(_MacMediaShimBuilt)&quot; &quot;$(MacMediaShimSource)&quot;"/>
+        <Message Importance="normal" Text="Built the macOS now-playing shim: $(_MacMediaShimBuilt)"/>
+    </Target>
+
+    <Target Name="CopyMacMediaShimToOutput" AfterTargets="Build" DependsOnTargets="BuildMacMediaShim"
+            Condition="$([MSBuild]::IsOSPlatform('OSX')) and '$(BuildMacMediaShim)' != 'false'">
+        <Copy SourceFiles="$(IntermediateOutputPath)shim/$(MacMediaShimName)"
+              DestinationFolder="$(OutDir)" SkipUnchangedFiles="true"/>
+    </Target>
+
+    <Target Name="AddMacMediaShimToPublish" BeforeTargets="ComputeResolvedFilesToPublishList"
+            DependsOnTargets="BuildMacMediaShim"
+            Condition="$([MSBuild]::IsOSPlatform('OSX')) and '$(BuildMacMediaShim)' != 'false'">
+        <ItemGroup>
+            <ResolvedFileToPublish Include="$(IntermediateOutputPath)shim/$(MacMediaShimName)"
+                                   RelativePath="$(MacMediaShimName)"
+                                   CopyToPublishDirectory="PreserveNewest"/>
+        </ItemGroup>
+    </Target>
+
+    <!-- macOS only: wrap the published output in a .app bundle.
+         A bare Unix executable launched from Finder/LaunchServices runs inside a Terminal window
+         (macOS has no GUI-subsystem flag like Windows' WinExe); only a .app bundle is treated as a
+         GUI app. Everything published (the apphost, dlls, json, Plugins/) moves into Contents/MacOS so
+         AppContext.BaseDirectory — and the Plugins folder resolved off it (App.axaml.cs) — stay valid.
+         Icon (Aurena.icns) and Info.plist (macOS/Info.plist) complete the bundle. -->
+    <UsingTask TaskName="BundleMacApp" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <PublishDir ParameterType="System.String" Required="true"/>
+            <AppName ParameterType="System.String" Required="true"/>
+            <PlistSource ParameterType="System.String" Required="true"/>
+            <IconSource ParameterType="System.String" Required="true"/>
+            <Version ParameterType="System.String" Required="true"/>
+        </ParameterGroup>
+        <Task>
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                var bundle = System.IO.Path.Combine(PublishDir, AppName + ".app");
+                if (System.IO.Directory.Exists(bundle)) System.IO.Directory.Delete(bundle, true);
+                var contents = System.IO.Path.Combine(bundle, "Contents");
+                var macOs = System.IO.Path.Combine(contents, "MacOS");
+                var resources = System.IO.Path.Combine(contents, "Resources");
+                System.IO.Directory.CreateDirectory(macOs);
+                System.IO.Directory.CreateDirectory(resources);
+
+                // Move every published entry (except the bundle itself) into Contents/MacOS, preserving
+                // layout. Directory.Move moves whole trees and leaves no empty dirs behind.
+                foreach (var entry in System.IO.Directory.GetFileSystemEntries(PublishDir))
+                {
+                    var name = System.IO.Path.GetFileName(entry);
+                    if (string.Equals(name, AppName + ".app", System.StringComparison.Ordinal)) continue;
+                    var dest = System.IO.Path.Combine(macOs, name);
+                    if (System.IO.Directory.Exists(entry)) System.IO.Directory.Move(entry, dest);
+                    else System.IO.File.Move(entry, dest);
+                }
+
+                // The plist carries @VERSION@ rather than a literal, so the bundle Finder/Gatekeeper
+                // read is stamped with the same $(Version) as the assemblies inside it.
+                var plist = System.IO.File.ReadAllText(PlistSource).Replace("@VERSION@", Version);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(contents, "Info.plist"), plist);
+                System.IO.File.Copy(IconSource, System.IO.Path.Combine(resources, System.IO.Path.GetFileName(IconSource)), true);
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
+    <!-- The move must be the LAST thing to touch PublishDir, after every target that writes into it
+         (plugins, plugin R2R copy-back, the Angular wwwroot) — otherwise late writers drop files beside
+         Aurena.app instead of inside it. AfterTargets ordering between those is unreliable, so depend on
+         them explicitly: DependsOnTargets guarantees they have all completed before this body runs (they
+         already ran via their own AfterTargets, so this just enforces order, not re-execution). -->
+    <Target Name="CreateMacAppBundle" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish;StageBundledFpcalc" Condition="$(RuntimeIdentifier.StartsWith('osx'))">
+        <BundleMacApp PublishDir="$(PublishDir)" AppName="$(AssemblyName)" PlistSource="$(MSBuildProjectDirectory)/macOS/Info.plist" IconSource="$(MSBuildProjectDirectory)/Aurena.icns" Version="$(Version)"/>
+        <Message Importance="high" Text="Created macOS app bundle: $(PublishDir)$(AssemblyName).app"/>
+    </Target>
+
+    <!-- The last step of publish: sign and seal the finished bundle, so what publish leaves behind is
+         what ships and the DMG script only has to wrap it. Ad-hoc by default; CodesignIdentity switches
+         to a hardened-runtime Developer ID signature using macOS/Aurena.entitlements. The script ends
+         with a strict deep codesign verify, so a bundle that will not seal fails the publish. It
+         runs after the framework is staged (the framework is part of what gets signed) and must stay the
+         last writer: any file added afterwards invalidates the seal. See macOS/seal-app.sh for why the
+         Plugins/ and Skins/ folders move to Contents/Resources first. -->
+    <Target Name="SealMacApp" AfterTargets="CreateMacAppBundle" DependsOnTargets="StageBundledGStreamerFramework" Condition="$(RuntimeIdentifier.StartsWith('osx'))">
+        <PropertyGroup>
+            <_MacAppPath>$([System.IO.Path]::GetFullPath('$(PublishDir)$(AssemblyName).app'))</_MacAppPath>
+        </PropertyGroup>
+        <Exec Command="&quot;$(MSBuildProjectDirectory)/macOS/seal-app.sh&quot; &quot;$(_MacAppPath)&quot; &quot;$(MSBuildProjectDirectory)/macOS/Aurena.entitlements&quot; &quot;$(CodesignIdentity)&quot;"/>
+        <Message Importance="high" Text="Signed and sealed: $(_MacAppPath)"/>
+    </Target>
+
+    <!-- macOS, opt-in (UseBundledGStreamer=true): stage the relocatable GStreamer.framework into the
+         .app so the release is self-contained (no brew/apt step for the user). $(GStreamerFrameworkPath)
+         is a trimmed framework produced by the Phase-3 fetch/trim script (default: macOS/GStreamer.framework,
+         git-ignored — too large to check in). The bundled startup locator (Program.EnsureBundledGStreamer)
+         finds it at Contents/Frameworks and points DYLD + the GST_* vars at it. Off by default, so the
+         unbundled "depend on system GStreamer" path (same model as Linux) is unaffected. -->
+    <PropertyGroup Condition="'$(GStreamerFrameworkPath)' == ''">
+        <GStreamerFrameworkPath>$(MSBuildProjectDirectory)/macOS/GStreamer.framework</GStreamerFrameworkPath>
+    </PropertyGroup>
+
+    <Target Name="StageBundledGStreamerFramework" Condition="'$(UseBundledGStreamer)' == 'true' and $(RuntimeIdentifier.StartsWith('osx'))">
+        <Error Condition="!Exists('$(GStreamerFrameworkPath)')"
+               Text="UseBundledGStreamer=true but no GStreamer.framework at '$(GStreamerFrameworkPath)'. Produce it with build-scripts/macos/fetch-gstreamer-framework.sh (Phase 3) or set GStreamerFrameworkPath."/>
+        <!-- ditto preserves the framework's internal symlinks (Versions/Current, the top-level dylib
+             alias) and permissions — a plain MSBuild Copy would flatten them and break load + signing. -->
+        <Exec Command="ditto &quot;$(GStreamerFrameworkPath)&quot; &quot;$(PublishDir)$(AssemblyName).app/Contents/Frameworks/GStreamer.framework&quot;"/>
+        <Message Importance="high" Text="Bundled GStreamer.framework into $(AssemblyName).app/Contents/Frameworks"/>
+    </Target>
+
+    <Import Project="..\build\Aurena.Heads.targets"/>
+</Project>

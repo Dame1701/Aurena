@@ -31,9 +31,9 @@ PUBLISH_READY_TO_RUN="${PUBLISH_READY_TO_RUN:-true}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-CSPROJ="$REPO_ROOT/Aurena/Aurena.csproj"
+CSPROJ="$REPO_ROOT/Aurena.Linux/Aurena.Linux.csproj"
 # A pre-sized 256x256 square PNG — linuxdeploy rejects non-square / non-standard icon sizes, and the
-# source Assets/aurena-icon.png is 388x386. Regenerate with: magick Aurena/Assets/aurena-icon.png
+# source Assets/aurena-icon.png is 388x386. Regenerate with: magick Aurena.App/Assets/aurena-icon.png
 # -background none -gravity center -extent 388x388 -resize 256x256 build-scripts/linux/aurena.png
 ICON_SRC="$SCRIPT_DIR/aurena.png"
 DESKTOP_SRC="$SCRIPT_DIR/aurena.desktop"

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <Import Project="..\build\Aurena.Heads.props"/>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Aurena.Linux.Tests"/>
+    </ItemGroup>
+
+    <!-- The D-Bus client behind the MPRIS now-playing bridge and the sleep inhibitor. -->
+    <ItemGroup>
+        <PackageReference Include="Tmds.DBus.Protocol"/>
+    </ItemGroup>
+
+    <!-- The publish profiles in Properties/PublishProfiles produce the tree the packaging scripts in
+         build-scripts/linux wrap into an AppImage, a Flatpak or the Pi 5 image. -->
+
+    <Import Project="..\build\Aurena.Heads.targets"/>
+</Project>

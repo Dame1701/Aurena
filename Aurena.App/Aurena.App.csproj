@@ -1,0 +1,112 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <IsAotCompatible>true</IsAotCompatible>
+        <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <AvaloniaResource Include="Assets\**"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Aurena.Tests"/>
+        <!-- Lets NSubstitute proxy internal interfaces (e.g. IPoolAudioProbe) from the test assembly. -->
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
+    </ItemGroup>
+
+    <!-- Fail the build on any bare `{Binding}` in .axaml; enforces the compiled-binding convention. -->
+    <Import Project="$(MSBuildThisFileDirectory)..\build\CompiledBindingsGuard.targets"/>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia"/>
+        <PackageReference Include="Avalonia.Desktop"/>
+        <!-- Direct refs for the pixel-dissolve transition's custom Skia draw operation (SKRuntimeEffect). -->
+        <PackageReference Include="Avalonia.Skia"/>
+        <PackageReference Include="SkiaSharp"/>
+        <PackageReference Include="ReactiveUI.Avalonia"/>
+        <PackageReference Include="Semi.Avalonia"/>
+        <PackageReference Include="Avalonia.Fonts.Inter"/>
+        <!--Condition below is needed to remove AvaloniaUI.DiagnosticsSupport package from build output in Release configuration.-->
+        <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
+            <IncludeAssets Condition="'$(Configuration)' != 'Debug'">none</IncludeAssets>
+            <PrivateAssets Condition="'$(Configuration)' != 'Debug'">all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="Xaml.Behaviors.Interactivity"/>
+        <PackageReference Include="Material.Icons.Avalonia"/>
+        <PackageReference Include="Humanizer.Core"/>
+
+        <PackageReference Include="Serilog"/>
+        <PackageReference Include="Serilog.Extensions.Logging"/>
+        <PackageReference Include="Serilog.Sinks.Debug"/>
+        <PackageReference Include="Serilog.Sinks.File"/>
+        <PackageReference Include="System.Runtime.Caching"/>
+        <PackageReference Include="TagLibSharp"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Aurena.Audio\Aurena.Audio.csproj"/>
+        <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
+        <ProjectReference Include="..\Aurena.Infrastructure\Aurena.Infrastructure.csproj"/>
+        <ProjectReference Include="..\Aurena.Plugins.Abstractions\Aurena.Plugins.Abstractions.csproj"/>
+        <!-- Not used by the host directly; referenced so the shared remote-plugin contract assembly lands
+             in the host load context, where the Remote and Jukebox plugins resolve it (Private=false). -->
+        <ProjectReference Include="..\Aurena.Remote.Abstractions\Aurena.Remote.Abstractions.csproj"/>
+        <!-- Not used by the host itself: plugins reference Aurena.Extensibility with Private="false", so
+             the host is what puts the contribution contracts in the output directory for them to bind to. -->
+        <ProjectReference Include="..\Aurena.Extensibility\Aurena.Extensibility.csproj"/>
+        <ProjectReference Include="..\Aurena.UI\Aurena.UI.csproj"/>
+        <ProjectReference Include="..\Aurena.Workflow\Aurena.Workflow.csproj"/>
+        <ProjectReference Include="..\Aurena.CodeGeneration\Aurena.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
+    </ItemGroup>
+
+
+    <ItemGroup>
+        <Compile Update="MainWindowView.axaml.cs">
+            <DependentUpon>MainWindowView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Hosts\EditorsHostView.axaml.cs">
+            <DependentUpon>EditorsHostView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Hosts\MediaPluginsHostView.axaml.cs">
+            <DependentUpon>MediaPluginsHostView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Update="appsettings.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Skins\Bundled\Aurora\fonts\SpaceGrotesk-VariableFont_wght.ttf">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Skins\Bundled\Aurora\fonts\SpaceMono-Regular.ttf">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Skins\Bundled\Aurora\fonts\OFL.txt">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Skins\Bundled\Aurora\skin.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Bundled example skins, shipped next to the executable and seeded into the data folder on first
+             launch (see StartupBootstrap.SeedBundledSkins). Each skin is a folder (manifest + assets); the
+             whole tree is copied preserving structure. -->
+        <None Include="Skins/Bundled/**/*" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Folder Include="Skins\Bundled\Aurora\textures\"/>
+    </ItemGroup>
+
+</Project>

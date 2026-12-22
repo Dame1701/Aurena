@@ -527,9 +527,9 @@ that has *not* landed.
 
 V1 ships a **minimal, read-only "Workflows" tab** so a human can *confirm the engine is alive and doing work* — a durable, recoverable queue you can't see is a blind spot even in V1 (recovery resumes something on launch with no window into it). This is the *watch* half of the eventual unified view (§12.4); the *interactive cancel-everything / per-file* half stays V2 (§5.1). Scoped small on purpose: it observes, it does not act.
 
-**Shape (follows the existing Scan tab exactly).** The Scan tab is a **host-owned** `MediaPluginViewModel` — a top-level tab that is *not* a plugin — registered in `Aurena/ServiceCollectionExtensions.cs` as `services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<ScanHubViewModel>())` and ordered via `Shell:PluginTabOrder` (by `PluginName`). The Workflows tab is the same:
+**Shape (follows the existing Scan tab exactly).** The Scan tab is a **host-owned** `MediaPluginViewModel` — a top-level tab that is *not* a plugin — registered in `Aurena.App/ServiceCollectionExtensions.cs` as `services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<ScanHubViewModel>())` and ordered via `Shell:PluginTabOrder` (by `PluginName`). The Workflows tab is the same:
 
-- A host-owned `WorkflowsHubViewModel : MediaPluginViewModel` (lives in the host, e.g. `Aurena/Hosts/Workflows/`, *not* in the engine or a plugin — it consumes the engine's public read surface; the engine stays domain- and UI-agnostic, §5/§6).
+- A host-owned `WorkflowsHubViewModel : MediaPluginViewModel` (lives in the host, e.g. `Aurena.App/Hosts/Workflows/`, *not* in the engine or a plugin — it consumes the engine's public read surface; the engine stays domain- and UI-agnostic, §5/§6).
 - `PluginName`/`FriendlyName` = `"Workflows"`; **`Icon`** = a Phosphor `IconDescriptor` (`PackIconPhosphorIconsKind.FlowArrow` — alternatives `ListChecks` / `Queue`; settle in code, §15).
 - The media-centric members are stubbed just as `ScanHubViewModel` does: `SupportsSearch => false`, `DetailsViewModel`/`SearchResultsViewModel` stay `null`, `PerformSearch`/`ScanForMedia` are no-ops.
 - Registered singleton + a `Shell:PluginTabOrder` entry so it slots into the tab strip in a chosen position.

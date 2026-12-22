@@ -34,7 +34,7 @@ verbosity or scope and could not be reproduced.
 
 ## 2. Architecture as built
 
-A genuine plugin host. `Aurena/Plugins/PluginManager.cs` enumerates a plugins directory, does
+A genuine plugin host. `Aurena.App/Plugins/PluginManager.cs` enumerates a plugins directory, does
 `Assembly.LoadFrom` per directory, finds the single `IPluginRegistration` implementation and composes it
 into one `ServiceCollection`. The UI half is a separate optional contract (`IPluginViewRegistration`) so a
 headless host never loads Avalonia.

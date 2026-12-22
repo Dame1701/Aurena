@@ -115,7 +115,7 @@ each reload was a `via load` `MediaEngineTrackChangedEvent` (a *selection*), not
 All diagnostics below were temporary and have been removed; re-add as needed.
 
 1. **Enable debug logging** for the audio + retro paths. The runtime reads
-   `~/Library/Application Support/Aurena/appsettings.json` (NOT the solution copy — `StartupBootstrap`
+   `~/Library/Application Support/Aurena.App/appsettings.json` (NOT the solution copy — `StartupBootstrap`
    builds config with `SetBasePath(AurenaPaths.DataDirectory)`). Serilog fixes
    levels at startup, so **restart** after editing. Add under `Logging:LogLevel`:
    ```json

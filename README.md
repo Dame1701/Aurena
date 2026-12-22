@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="Aurena/Assets/aurena-icon.png" alt="Aurena" width="128" />
+<img src="Aurena.App/Assets/aurena-icon.png" alt="Aurena" width="128" />
 
 # Aurena
 

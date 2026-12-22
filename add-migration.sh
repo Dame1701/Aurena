@@ -22,7 +22,7 @@ export EfTooling=true
 
 CONFIG="${CONFIG:-Debug}"
 TFM="${TFM:-net10.0}"
-HOST_BIN="Aurena/bin/$CONFIG/$TFM"
+HOST_BIN="Aurena.Mac/bin/$CONFIG/$TFM"
 
 is_empty_migration() {
     local file="$1"

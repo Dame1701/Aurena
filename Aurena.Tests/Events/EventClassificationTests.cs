@@ -17,7 +17,7 @@ public class EventClassificationTests
     private static readonly string[] AssemblyNames =
     [
         "Aurena.Core", "Aurena.Audio", "Aurena.Infrastructure",
-        "Aurena.UI", "Aurena"
+        "Aurena.UI", "Aurena.App"
     ];
 
     [Fact]
