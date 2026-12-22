@@ -42,3 +42,35 @@ the condition is true for every trigger, so the workflow switches itself on with
 1. Bump `<Version>` in `Directory.Build.props` and merge to `main`. That run releases it.
 2. To rehearse: Actions, Build, Run workflow, leave `dry_run` ticked (builds and packages, releases nothing).
 3. To release from a manual run, untick `dry_run` and run it on `main`.
+
+## The self-hosted Mac (fallback for the macOS jobs)
+
+GitHub's hosted macOS runners often fail to arrive, and a job with no runner is dropped after 15
+minutes. The maintainer's Mac can stand in, for manual runs only.
+
+**Safety.** A self-hosted runner runs whatever the workflow tells it to, so on a public repository it
+must never see a pull request from a fork. The workflow routes macOS jobs to it only on a manual run
+(Run workflow, `mac_runner: self`), which needs write access to start. Pull request and push runs
+always use GitHub's runners. In addition, every outside contributor's pull request needs approval
+before any workflow runs (Settings, Actions, "Require approval for all external contributors").
+Start the runner when you want it and stop it afterwards; while it is stopped nothing can use it.
+
+**One-time setup** (in Terminal, on the Mac; needs `gh` signed in as the repository owner):
+
+```sh
+mkdir -p ~/actions-runner && cd ~/actions-runner
+v=$(gh api repos/actions/runner/releases/latest --jq '.tag_name' | sed 's/^v//')
+curl -fsSL -o runner.tar.gz "https://github.com/actions/runner/releases/download/v$v/actions-runner-osx-arm64-$v.tar.gz"
+tar xzf runner.tar.gz && rm runner.tar.gz
+./config.sh --unattended --url https://github.com/Dame1701/Aurena \
+  --name "$(scutil --get LocalHostName)" --labels aurena-mac \
+  --token "$(gh api -X POST repos/Dame1701/Aurena/actions/runners/registration-token --jq .token)"
+```
+
+The registration token is fetched inline and lasts an hour, so it never has to be copied anywhere.
+The Mac also needs what the macOS jobs use: Xcode command-line tools, Homebrew GStreamer and
+`create-dmg` (both `brew install`ed by the jobs if missing).
+
+**Using it:** `cd ~/actions-runner && ./run.sh`, then Actions, Build, Run workflow with `mac_runner`
+set to `self`. Stop it with Ctrl-C when the run finishes. To remove it for good:
+`./config.sh remove --token "$(gh api -X POST repos/Dame1701/Aurena/actions/runners/remove-token --jq .token)"`.
