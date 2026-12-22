@@ -127,11 +127,11 @@ jobs:
           # libgstreamer1.0-dev needs libunwind-dev, which conflicts with the 22.04 image's preinstalled
           # libunwind-14. The tests load the versioned runtime libraries, so they are installed on their own.
           if [ "${{ matrix.os }}" = "ubuntu-22.04" ]; then
-            runtime="libgstreamer1.0-0 libgstreamer-plugins-base1.0-0"
+            runtime=(libgstreamer1.0-0 libgstreamer-plugins-base1.0-0)
           else
-            runtime="libgstreamer1.0-dev"
+            runtime=(libgstreamer1.0-dev)
           fi
-          sudo apt-get install -y $runtime gstreamer1.0-tools gstreamer1.0-libav \
+          sudo apt-get install -y "${runtime[@]}" gstreamer1.0-tools gstreamer1.0-libav \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly
           # The log's proof of which GStreamer this leg tested against.
           gst-inspect-1.0 --version
@@ -202,8 +202,13 @@ jobs:
           retention-days: 7
 
   # Packaging. Runs for a real release, and for any manual run (dry or not) to prove it works.
+  #
+  # It needs only the version, not build-and-test, so it runs alongside the tests. Otherwise one red
+  # test or one macOS job that never got a runner (GitHub drops those after 15 minutes) would skip every
+  # package, and the DMG/zip/AppImage steps would go untested. Shipping still waits for every test:
+  # the release job needs build-and-test as well as publish.
   publish:
-    needs: [version, build-and-test]
+    needs: [version]
     if: ${{ (!github.event.repository.private || github.event_name == 'workflow_dispatch') && (needs.version.outputs.release == 'true' || github.event_name == 'workflow_dispatch') }}
     strategy:
       fail-fast: false
@@ -300,8 +305,10 @@ jobs:
 
   # Creates the release in the public showcase repository. gh with SHOWCASE_TOKEN (a token with
   # contents:write on Dame1701/aurena-showcase; the default token cannot write to another repo).
+  # Needs build-and-test too: packages are built in parallel with the tests, and nothing is published
+  # unless every test leg passed.
   release:
-    needs: [version, publish]
+    needs: [version, build-and-test, publish]
     if: ${{ (!github.event.repository.private || github.event_name == 'workflow_dispatch') && needs.version.outputs.release == 'true' }}
     runs-on: ubuntu-latest
     steps:
