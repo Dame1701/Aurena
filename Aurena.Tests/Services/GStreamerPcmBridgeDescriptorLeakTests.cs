@@ -33,6 +33,7 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
 {
     // Enough cycles that a two-descriptor-per-pipeline leak clears the noise floor by a wide margin.
     private const int Cycles = 20;
+    private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(5);
 
     // The playback bridge is a singleton, so it only ever leaks once — but it is the clearest expression of
     // the rule, and the one a future pipeline is most likely to be copied from.
@@ -92,21 +93,24 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
             operation();
         }
 
-        var before = CountOpenDescriptors();
+        var before = OpenDescriptors();
 
         for (var i = 0; i < cycles; i++)
         {
             operation();
         }
 
-        var after = CountOpenDescriptors();
-        var leaked = after - before;
+        var immediately = OpenDescriptors().Count;
+        var after = OpenDescriptorsOnceSettled(before.Count);
+        var leaked = after.Count - before.Count;
+        var opened = after.Except(before).Select(fd => $"{fd.Key} -> {fd.Value}");
 
         Assert.True(
             leaked <= cycles / 4,
-            $"{cycles} {noun} leaked {leaked} file descriptors ({before} → {after}). Every pipeline and every "
+            $"{cycles} {noun} leaked {leaked} file descriptors ({before.Count} → {immediately}, {after.Count} after {SettleTime.TotalSeconds:0} s). Every pipeline and every "
             + "bus reference must be released — a leak here walks descriptor numbers past FD_SETSIZE and "
-            + "starves the GLib main loop, which is what silently kills the VU meter.");
+            + "starves the GLib main loop, which is what silently kills the VU meter."
+            + $" Opened: {string.Join(", ", opened)}");
     }
 
     private static GStreamerPcmBridge CreateBridge()
@@ -129,7 +133,24 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
 
     // The process's own open descriptors. Both platforms expose them as a directory listing; the enumeration
     // opens one descriptor of its own, but identically for both readings, so it cancels out.
-    private static int CountOpenDescriptors()
+    // The last pipelines' buses can still be referenced by their watch sources, which the GLib loop thread frees
+    // on its next pass. Waiting for that is not forcing a collection: it is what the app gets for free, while a
+    // real leak never comes back.
+    private static Dictionary<string, string> OpenDescriptorsOnceSettled(int baseline)
+    {
+        var deadline = DateTime.UtcNow + SettleTime;
+        var open = OpenDescriptors();
+        while (open.Count > baseline && DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(50);
+            open = OpenDescriptors();
+        }
+
+        return open;
+    }
+
+    // Descriptor number to what it points at, so a failure says what was left open: a socket, a pipe, a device.
+    private static Dictionary<string, string> OpenDescriptors()
     {
         // Windows has no descriptor table to list. A bus's GstPoll holds a kernel event there, so a leaked
         // pipeline shows up in the process's handle count instead.
@@ -140,7 +161,19 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
         }
 
         var path = OperatingSystem.IsMacOS() ? "/dev/fd" : "/proc/self/fd";
-        return Directory.EnumerateFileSystemEntries(path).Count();
+        return Directory.EnumerateFileSystemEntries(path).ToDictionary(fd => Path.GetFileName(fd), LinkTarget);
+    }
+
+    private static string LinkTarget(string descriptor)
+    {
+        try
+        {
+            return new FileInfo(descriptor).LinkTarget ?? "?";
+        }
+        catch (IOException)
+        {
+            return "closed while listing";
+        }
     }
 
     private static bool GStreamerAvailable()
