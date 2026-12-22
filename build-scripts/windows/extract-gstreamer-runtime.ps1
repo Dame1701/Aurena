@@ -4,10 +4,12 @@
 # The StageGStreamerRuntime target in Aurena.Windows.csproj downloads the installer and checks its sha256;
 # this script does the part MSBuild has no task for. GStreamer ships the Windows runtime only as an Inno
 # Setup installer, so there are two ways to unpack it:
-#   - innoextract, when it is on PATH (any host; the only way when cross-publishing from macOS or Linux);
-#   - otherwise, on Windows, run the installer silently into a scratch folder, copy the tree out and run its
+#   - on Windows, run the installer silently into a scratch folder, copy the tree out and run its
 #     uninstaller, so the machine is left with no GStreamer install, environment variables or uninstall
-#     entry.
+#     entry;
+#   - elsewhere (cross-publishing), innoextract. Version 1.9, the latest release, cannot read the 1.28
+#     installer ("Could not determine setup data version"), so this needs a newer build on PATH; otherwise
+#     publish win-x64 on Windows.
 # The unpacked tree is cached beside the installer, so only the first publish of a version pays for it.
 #
 # PARAMS
@@ -46,12 +48,7 @@ if (-not (Test-Path -LiteralPath $marker)) {
     New-Item -ItemType Directory -Path $scratch | Out-Null
 
     $uninstaller = $null
-    if (Get-Command innoextract -ErrorAction SilentlyContinue) {
-        Write-Log "Unpacking $Installer with innoextract"
-        & innoextract --silent --output-dir $scratch $Installer
-        if ($LASTEXITCODE -ne 0) { Die "innoextract failed with exit code $LASTEXITCODE" }
-    }
-    elseif ($IsWindows -or $env:OS -eq 'Windows_NT') {
+    if ($IsWindows -or $env:OS -eq 'Windows_NT') {
         Write-Log "Installing $Installer silently into $scratch"
         $log = Join-Path $CacheDir "$name.install.log"
         $p = Start-Process -FilePath $Installer -Wait -PassThru -ArgumentList @(
@@ -59,8 +56,15 @@ if (-not (Test-Path -LiteralPath $marker)) {
         if ($p.ExitCode -ne 0) { Die "the installer exited with $($p.ExitCode); see $log" }
         $uninstaller = Get-ChildItem -LiteralPath $scratch -Filter 'unins*.exe' -File | Select-Object -First 1
     }
+    elseif (Get-Command innoextract -ErrorAction SilentlyContinue) {
+        Write-Log "Unpacking $Installer with innoextract"
+        & innoextract --silent --output-dir $scratch $Installer
+        if ($LASTEXITCODE -ne 0) {
+            Die "innoextract could not unpack $Installer (release 1.9 cannot read this installer); publish win-x64 on Windows, or put a newer innoextract on PATH"
+        }
+    }
     else {
-        Die "cannot unpack the Windows GStreamer installer on this host: install innoextract (brew/apt install innoextract)"
+        Die "cannot unpack the Windows GStreamer installer on this host: publish win-x64 on Windows, or put an innoextract that reads it on PATH"
     }
 
     $root = Find-RuntimeRoot $scratch

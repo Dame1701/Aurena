@@ -74,7 +74,8 @@ that's required. The plugin set is trimmed to the app's element inventory and ve
 - **GStreamer is bundled on Windows, system-provided on Linux.** A Windows publish fetches the official
   GStreamer MSVC runtime (version and sha256 pinned in `Aurena.Windows.csproj`, `StageGStreamerRuntime`),
   trims it and stages it under `gstreamer/win-x64/`, so Windows users do **not** install GStreamer.
-  Unpacking it needs Windows or `innoextract` on `PATH` (see `docs/multi-platform-bundling.md`). Linux
+  Unpacking it needs a Windows host (innoextract 1.9 cannot read the installer; see
+  `docs/multi-platform-bundling.md`). Linux
   uses the distro GStreamer — see `INSTALL.md`. Every OS goes through Aurena's own binding
   (`Aurena.Audio/GStreamer/Native`). AAC encoding via `fdkaacenc` is **not** in the
   bundle; on Windows it must fall back to `avenc_aac` (libav) or `mfaacenc` (Media Foundation).

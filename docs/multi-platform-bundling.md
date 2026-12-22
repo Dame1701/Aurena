@@ -133,10 +133,11 @@ bundles GStreamer like the Win/mac artifacts do.
   `gstreamer-1.0-msvc-x86_64-<version>.exe` from gstreamer.freedesktop.org into
   `~/.cache/aurena/gstreamer`, checks it against the pinned sha256 on every publish, and runs
   `build-scripts/windows/extract-gstreamer-runtime.ps1`. GStreamer ships the Windows runtime only as an
-  Inno Setup installer, so the script unpacks it with `innoextract` when that is on `PATH` (the only way
-  when cross-publishing from macOS or Linux), and otherwise, on Windows, installs it silently into a
-  scratch folder, copies the tree out and runs its uninstaller, leaving no install, environment
-  variables or uninstall entry behind. The unpacked tree is cached beside the installer and copied to
+  Inno Setup installer, so on Windows the script installs it silently into a scratch folder, copies the
+  tree out and runs its uninstaller, leaving no install, environment variables or uninstall entry behind.
+  Cross-publishing win-x64 from macOS or Linux falls back to `innoextract`, but its latest release (1.9)
+  cannot read the 1.28 installer ("Could not determine setup data version"), so in practice the Windows
+  package is built on Windows (CI's windows-latest). The unpacked tree is cached beside the installer and copied to
   `gstreamer/win-x64/{bin,lib,libexec,share}` in publish. CI caches the folder (`actions/cache`), and the
   version is the one the `build-and-test (windows-latest)` leg installs, so what ships is what was tested.
   To bump: change `GStreamerWindowsVersion` and `GStreamerWindowsSha256` together, and the CI install step.
