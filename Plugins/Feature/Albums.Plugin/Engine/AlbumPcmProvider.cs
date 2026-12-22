@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer;
 using Aurena.Core;
 using GLib;
 using Gst;
@@ -24,6 +25,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 
     private readonly AppSink _appsink;
     private readonly Bus _bus;
+    private readonly BusMessageWatch _busWatch;
     private readonly TimeSpan _estimatedDuration;
     private readonly Lock _lock = new();
     private readonly ILogger _logger;
@@ -75,8 +77,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         _appsink.Eos += OnAppsinkEos;
 
         _bus = _playbin.Bus ?? throw new InvalidOperationException("Failed to get playbin bus");
-        _bus.AddSignalWatch();
-        _bus.Message += OnBusMessage;
+        _busWatch = new BusMessageWatch(_bus, OnBusMessage);
     }
 
     public void Dispose()
@@ -95,8 +96,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 
         _appsink.NewSample -= OnNewSample;
         _appsink.Eos -= OnAppsinkEos;
-        _bus.Message -= OnBusMessage;
-        _bus.RemoveSignalWatch();
+        _busWatch.Dispose();
 
         _sourceProbe.Dispose();
 
@@ -355,20 +355,20 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         }
     }
 
-    // Runs on the GLib loop thread as a native→managed signal callback. It must NEVER throw: an
+    // Runs on the GLib loop thread as a native→managed bus watch callback. It must NEVER throw: an
     // exception unwinding into the native GLib frame can tear down the shared MainLoop, silently
     // killing all bus dispatch (including the output pipeline's spectrum/VU messages) for the rest
     // of the session while audio keeps flowing.
-    private void OnBusMessage(object? sender, MessageArgs e)
+    private void OnBusMessage(Message message)
     {
         try
         {
-            switch (e.Message.Type)
+            switch (message.Type)
             {
                 case MessageType.StateChanged:
-                    if (e.Message.Src == _playbin)
+                    if (message.Src == _playbin)
                     {
-                        e.Message.ParseStateChanged(out _, out var newState, out _);
+                        message.ParseStateChanged(out _, out var newState, out _);
                         if (newState != GstState.Ready)
                         {
                             StateChanged?.Invoke(ToPlayerState(newState));
@@ -386,7 +386,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
                     break;
 
                 case MessageType.Tag:
-                    using (var tags = e.Message.ParseTag())
+                    using (var tags = message.ParseTag())
                     {
                         _sourceProbe.NoteTags(tags);
                     }
@@ -396,8 +396,8 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
                 case MessageType.Element:
                     // Posted by decodebin before it gives up, via gst-pbutils' installer API — so the
                     // description is GStreamer's own and needs no parsing of its English error text.
-                    if (Gst.PbUtils.Global.IsMissingPluginMessage(e.Message)
-                        && Gst.PbUtils.Global.MissingPluginMessageGetDescription(e.Message) is
+                    if (Gst.PbUtils.Global.IsMissingPluginMessage(message)
+                        && Gst.PbUtils.Global.MissingPluginMessageGetDescription(message) is
                             { Length: > 0 } missing)
                     {
                         MissingPlugin?.Invoke(missing);
@@ -406,7 +406,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
                     break;
 
                 case MessageType.Error:
-                    e.Message.ParseError(out var err, out var debug);
+                    message.ParseError(out var err, out var debug);
                     lock (_lock)
                     {
                         // Ends the stream so nothing goes on pulling at a pipeline that has stopped, but
@@ -423,7 +423,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         catch (Exception ex)
         {
             _logger.LogError(ex, "Album PCM provider: bus message handler threw ({Type}) — swallowed to keep the GLib loop alive",
-                e.Message.Type);
+                message.Type);
         }
     }
 }

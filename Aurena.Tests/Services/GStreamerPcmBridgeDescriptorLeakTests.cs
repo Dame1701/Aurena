@@ -92,21 +92,23 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
             operation();
         }
 
-        var before = CountOpenDescriptors();
+        var before = OpenDescriptors();
 
         for (var i = 0; i < cycles; i++)
         {
             operation();
         }
 
-        var after = CountOpenDescriptors();
-        var leaked = after - before;
+        var after = OpenDescriptors();
+        var leaked = after.Count - before.Count;
+        var opened = after.Except(before).Select(fd => $"{fd.Key} -> {fd.Value}");
 
         Assert.True(
             leaked <= cycles / 4,
-            $"{cycles} {noun} leaked {leaked} file descriptors ({before} → {after}). Every pipeline and every "
+            $"{cycles} {noun} leaked {leaked} file descriptors ({before.Count} → {after.Count}). Every pipeline and every "
             + "bus reference must be released — a leak here walks descriptor numbers past FD_SETSIZE and "
-            + "starves the GLib main loop, which is what silently kills the VU meter.");
+            + "starves the GLib main loop, which is what silently kills the VU meter."
+            + $" Opened: {string.Join(", ", opened)}");
     }
 
     private static GStreamerPcmBridge CreateBridge()
@@ -129,10 +131,23 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
 
     // The process's own open descriptors. Both platforms expose them as a directory listing; the enumeration
     // opens one descriptor of its own, but identically for both readings, so it cancels out.
-    private static int CountOpenDescriptors()
+    // Descriptor number to what it points at, so a failure says what was left open: a socket, a pipe, a device.
+    private static Dictionary<string, string> OpenDescriptors()
     {
         var path = OperatingSystem.IsMacOS() ? "/dev/fd" : "/proc/self/fd";
-        return Directory.EnumerateFileSystemEntries(path).Count();
+        return Directory.EnumerateFileSystemEntries(path).ToDictionary(fd => Path.GetFileName(fd), LinkTarget);
+    }
+
+    private static string LinkTarget(string descriptor)
+    {
+        try
+        {
+            return new FileInfo(descriptor).LinkTarget ?? "?";
+        }
+        catch (IOException)
+        {
+            return "closed while listing";
+        }
     }
 
     private static bool GStreamerAvailable()
