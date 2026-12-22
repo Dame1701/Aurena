@@ -4,11 +4,11 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Audio.GStreamer;
+using Aurena.Audio.GStreamer.Native;
 using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
-using ElementFactory = Gst.ElementFactory;
 
 namespace Aurena.Tests.Services;
 
@@ -139,8 +139,8 @@ public sealed class GStreamerPcmBridgeOutputRateTests
         try
         {
             _ = new GStreamerRuntime(NullLogger<GStreamerRuntime>.Instance);
-            return ElementFactory.Make("appsrc", "probe") is not null
-                   && ElementFactory.Make("autoaudiosink", "probe-sink") is not null;
+            return GstElement.IsAvailable("appsrc")
+                   && GstElement.IsAvailable("autoaudiosink");
         }
         catch
         {

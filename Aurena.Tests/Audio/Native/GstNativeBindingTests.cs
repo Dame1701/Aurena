@@ -49,7 +49,7 @@ public sealed class GstNativeBindingTests(ITestOutputHelper output)
         // Act
         var whileHeldOnce = RefCount(element);
         int whileHeldTwice;
-        using (GstElement.Borrow(element.Pointer))
+        using (GstObjectHandle.Ref(element.Pointer)!)
         {
             whileHeldTwice = RefCount(element);
         }

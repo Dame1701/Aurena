@@ -190,7 +190,7 @@ public sealed class GstNativePlaybackTests
         // Arrange
         using var pipeline = GstPipeline.Create("remove-test");
         var element = GstElement.MakeRequired("identity");
-        using var watcher = GstElement.Borrow(element.Pointer);
+        using var watcher = GstObjectHandle.Ref(element.Pointer)!;
         pipeline.Add(element);
 
         // Act

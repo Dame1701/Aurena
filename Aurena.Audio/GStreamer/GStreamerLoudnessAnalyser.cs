@@ -36,8 +36,8 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
 
     public GStreamerLoudnessAnalyser(GStreamerRuntime runtime, ILogger<GStreamerLoudnessAnalyser> logger)
     {
-        // Depending on the runtime guarantees GStreamer is initialised (its constructor calls
-        // Application.Init and does the platform runtime-path setup) before we build a pipeline.
+        // Depending on the runtime guarantees GStreamer is initialised (its constructor initialises
+        // it and does the platform runtime-path setup) before we build a pipeline.
         _ = runtime;
         _logger = logger;
     }

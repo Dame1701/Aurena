@@ -13,7 +13,6 @@ using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.Logging.Abstractions;
 using Aurena.Audio;
 using DateTime = System.DateTime;
-using ElementFactory = Gst.ElementFactory;
 
 namespace Aurena.Tests.Services;
 
@@ -304,8 +303,8 @@ public sealed class GStreamerPcmBridgeBitPerfectTests
         try
         {
             _ = new GStreamerRuntime(NullLogger<GStreamerRuntime>.Instance);
-            return ElementFactory.Make("appsrc", "probe") is not null
-                   && ElementFactory.Make("fakesink", "probe-sink") is not null;
+            return GstElement.IsAvailable("appsrc")
+                   && GstElement.IsAvailable("fakesink");
         }
         catch
         {
