@@ -44,7 +44,7 @@ internal sealed class RetroRenderNode(IRetroRenderer renderer, ILogger<RetroRend
     ///     machine the sibling thread measured ~6% for twice the threads, and the headroom is what keeps the app
     ///     usable while an export runs.
     /// </summary>
-    private static int MaxConcurrentRenders => Math.Max(1, Environment.ProcessorCount / 2);
+    internal int MaxConcurrentRenders { get; init; } = Math.Max(1, Environment.ProcessorCount / 2);
 
     public override async Task<WorkflowOutcome> StartAsync(
         IWorkflowNodeContext context, CancellationToken cancellationToken)

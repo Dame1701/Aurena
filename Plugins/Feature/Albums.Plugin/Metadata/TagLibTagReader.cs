@@ -23,6 +23,9 @@ internal sealed class TagLibTagReader : ITagReader
     // stopping the scan, which is not a slow file.
     public async Task<EmbeddedTags> ReadAsync(string filePath, CancellationToken ct = default)
     {
+        // WaitAsync hands back a read that has already finished without looking at the token, so a cancel
+        // that arrived first would be swallowed whenever the read won the race. Check it up front.
+        ct.ThrowIfCancellationRequested();
         var reading = Task.Run(() => Read(filePath), CancellationToken.None);
 
         try
