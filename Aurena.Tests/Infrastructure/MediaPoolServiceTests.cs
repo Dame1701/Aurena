@@ -140,7 +140,7 @@ public sealed class MediaPoolServiceTests : IDisposable
         var resolved = service.Resolve(pool.Id, "Artist/Album/01.flac");
 
         // Assert
-        Assert.Equal(Path.Combine("/music", "Artist/Album/01.flac"), resolved);
+        Assert.Equal(Path.Combine("/music", "Artist", "Album", "01.flac"), resolved);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class MediaPoolServiceTests : IDisposable
         var pool = await service.AddAsync("Main", "/music", false);
 
         // Act
-        var relative = service.ToRelative(pool.Id, Path.Combine("/music", "Artist/Album/01.flac"));
+        var relative = service.ToRelative(pool.Id, Path.Combine("/music", "Artist", "Album", "01.flac"));
 
         // Assert
         Assert.Equal("Artist/Album/01.flac", relative);
@@ -183,7 +183,7 @@ public sealed class MediaPoolServiceTests : IDisposable
         var resolved = service.ResolvePath(track);
 
         // Assert
-        Assert.Equal(Path.Combine("/music", "Artist/Album/01.flac"), resolved);
+        Assert.Equal(Path.Combine("/music", "Artist", "Album", "01.flac"), resolved);
     }
 
     [Fact]

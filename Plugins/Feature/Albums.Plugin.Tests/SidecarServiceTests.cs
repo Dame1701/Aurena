@@ -92,8 +92,12 @@ public sealed class SidecarServiceTests : IDisposable
         {
             Title = "Before"
         });
-        await using var reader = new FileStream(
-            TrackSidecarPath(), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        // Windows refuses to replace a file that is open even with FileShare.Delete, so the old-content reader
+        // is a POSIX-only scenario; the atomic temp-file-then-swap write is what is under test everywhere else.
+        await using var reader = OperatingSystem.IsWindows()
+            ? null
+            : new FileStream(
+                TrackSidecarPath(), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
         // Act
         await _service.WriteAsync(TrackPath(), new TrackSidecar
@@ -105,8 +109,11 @@ public sealed class SidecarServiceTests : IDisposable
         var loaded = await _service.ReadAsync(TrackPath());
         Assert.NotNull(loaded);
         Assert.Equal("After", loaded.Title);
-        using var oldContent = new StreamReader(reader);
-        Assert.Contains("Before", await oldContent.ReadToEndAsync());
+        if (reader is not null)
+        {
+            using var oldContent = new StreamReader(reader);
+            Assert.Contains("Before", await oldContent.ReadToEndAsync());
+        }
     }
 
     [Fact]

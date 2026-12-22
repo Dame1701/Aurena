@@ -63,7 +63,7 @@ public sealed class RetroTrackPathResolutionTests
         };
 
         Assert.Equal(
-            Path.Combine(PoolRoot, "C64/Commando.sid"),
+            Path.Combine(PoolRoot, "C64", "Commando.sid"),
             pool.ToAbsolute(TrackAt("C64/Commando.sid").FilePath));
     }
 

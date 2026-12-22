@@ -99,7 +99,7 @@ public sealed class AlbumLoudnessGroupSourceTests : IDisposable
         var set = await Sut().BuildScopeGroupsAsync(new LoudnessAnalysisScope(album.Id.ToString(), true), default);
 
         var track = Assert.Single(Assert.Single(set.Groups).Tracks);
-        Assert.Equal(Path.Combine("/music", "Dreams/01.flac"), track.FilePath);
+        Assert.Equal(Path.Combine("/music", "Dreams", "01.flac"), track.FilePath);
     }
 
     [Fact]
