@@ -18,6 +18,15 @@ public sealed class GstCaps : IDisposable
 
     public void Dispose() => _handle.Dispose();
 
+    internal nint Pointer => _handle.Pointer;
+
+    /// <summary>Caps parsed from their text form, e.g. <c>audio/mpeg, mpegversion=(int)1</c>.</summary>
+    public static GstCaps Parse(string caps)
+    {
+        GstNative.Init();
+        return TakeFull(gst_caps_from_string(caps)) ?? throw new GstException($"Not valid caps: {caps}");
+    }
+
     internal static GstCaps? TakeFull(nint caps) => GstMiniObjectHandle.TakeFull(caps) is { } handle ? new GstCaps(handle) : null;
 
     internal static GstCaps? Ref(nint borrowed) => GstMiniObjectHandle.Ref(borrowed) is { } handle ? new GstCaps(handle) : null;
@@ -82,10 +91,16 @@ public readonly ref struct GstTagListView
     }
 }
 
-// A tag list we hold a reference to, as a tag message hands over.
-internal sealed class GstTagList(GstMiniObjectHandle handle) : IDisposable
+/// <summary>A tag list we hold a reference to, as a tag message hands over.</summary>
+public sealed class GstTagList : IDisposable
 {
+    private readonly GstMiniObjectHandle handle;
+
+    internal GstTagList(GstMiniObjectHandle handle) => this.handle = handle;
+
     public GstTagListView View => GstTagListView.Borrow(handle.Pointer);
+
+    public bool TryGetDouble(string tag, out double value) => gst_tag_list_get_double(handle.Pointer, tag, out value) != 0;
 
     public void Dispose() => handle.Dispose();
 }

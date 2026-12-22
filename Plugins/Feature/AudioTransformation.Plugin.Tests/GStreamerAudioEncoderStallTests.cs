@@ -5,7 +5,7 @@
 // -
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Stream = System.IO.Stream;
@@ -145,8 +145,7 @@ public sealed class GStreamerAudioEncoderStallTests
     {
         try
         {
-            Application.Init(); // idempotent
-            return ElementFactory.Make("flacenc", "probe") is not null;
+            return GstElement.IsAvailable("flacenc");
         }
         catch
         {

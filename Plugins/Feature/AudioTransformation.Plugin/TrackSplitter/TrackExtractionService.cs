@@ -6,17 +6,16 @@
 using System.Diagnostics;
 using AudioTransformation.Plugin.Encoding;
 using Aurena.Audio.GStreamer;
+using Aurena.Audio.GStreamer.Native;
 using Aurena.Core;
-using Gst;
 using Microsoft.Extensions.Logging;
-using Task = System.Threading.Tasks.Task;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
 /// <summary>
 ///     Extracts individual track segments from a source audio file using GStreamer.
-///     Uses Parse.Launch so all element lifetimes are managed by the native pipeline.
-///     Uses bus.TimedPopFiltered() polling — no GLib main loop required.
+///     Builds its pipelines from a launch description, so the pipeline owns every element.
+///     Polls the bus — no GLib main loop required.
 ///     <para>
 ///         Every segment is cut to a temporary WAV and then handed to the shared <see cref="IAudioEncoder" />
 ///         to reach the profile's real format, so a split honours the profile's settings and supports every
@@ -143,77 +142,57 @@ internal class TrackExtractionService(
         IProgress<double>? progress,
         CancellationToken cancellationToken)
     {
-        var pipeline = Parse.Launch(
-                $"filesrc location={QuotePath(sourceFile)} ! decodebin ! audioconvert ! audioresample ! wavenc ! filesink location={QuotePath(outputPath)}")
-            as Pipeline ?? throw new InvalidOperationException("Failed to build extraction pipeline.");
+        using var pipeline = GstPipeline.Parse(
+            $"filesrc location={QuotePath(sourceFile)} ! decodebin ! audioconvert ! audioresample ! wavenc ! filesink location={QuotePath(outputPath)}");
 
-        var startNs = (long)(start.TotalSeconds * Constants.SECOND);
-        var endNs = (long)(end.TotalSeconds * Constants.SECOND);
+        var startNs = (long)(start.TotalSeconds * GstClock.Second);
+        var endNs = (long)(end.TotalSeconds * GstClock.Second);
         var segmentNs = endNs - startNs;
 
         await Task.Run(async () =>
         {
             var bus = pipeline.Bus;
 
-            pipeline.SetState(State.Paused);
-            pipeline.GetState(out _, out _, Constants.SECOND * 10);
+            pipeline.SetState(GstState.Paused);
+            pipeline.GetState(out _, TimeSpan.FromSeconds(10));
 
-            var seekOk = pipeline.Seek(
-                1.0, Format.Time,
-                SeekFlags.Flush | SeekFlags.Accurate,
-                SeekType.Set, startNs,
-                SeekType.Set, endNs);
-
-            if (!seekOk)
+            if (!pipeline.SeekSegment(startNs, endNs))
             {
                 throw new InvalidOperationException(
                     $"Seek to [{start}–{end}] failed — pipeline did not accept the seek.");
             }
 
-            pipeline.SetState(State.Playing);
+            pipeline.SetState(GstState.Playing);
 
             // Drain AsyncDone from the flush-seek before entering the EOS loop
             var sw = Stopwatch.StartNew();
             while (!cancellationToken.IsCancellationRequested && sw.Elapsed.TotalSeconds < 10)
             {
-                using var m = bus.TimedPop(Constants.SECOND / 2);
+                using var m = bus.TimedPop(TimeSpan.FromSeconds(0.5), GstMessageType.Error | GstMessageType.AsyncDone);
                 if (m is null)
                 {
                     break;
                 }
 
-                if (m.Type == MessageType.Error)
+                if (m.Type == GstMessageType.Error)
                 {
-                    m.ParseError(out var e2, out var d2);
-                    throw new InvalidOperationException($"GStreamer pre-roll error: {e2.Message} [{d2}]");
+                    var error = m.ParseError(out var debug);
+                    throw new InvalidOperationException($"GStreamer pre-roll error: {error} [{debug}]");
                 }
 
-                if (m.Type == MessageType.AsyncDone)
-                {
-                    break;
-                }
+                break; // AsyncDone
             }
 
-            try
-            {
-                await PipelinePump.RunAsync(
-                    bus, PipelineStallGuard.Start(stallPatience, clock), logger, "extraction", cancellationToken,
-                    onQuiet: PipelinePump.WatchPosition(pipeline, pos =>
+            await PipelinePump.RunAsync(
+                bus, PipelineStallGuard.Start(stallPatience, clock), logger, "extraction", cancellationToken,
+                onQuiet: PipelinePump.WatchPosition(pipeline, pos =>
+                {
+                    if (segmentNs > 0 && pos >= 0)
                     {
-                        if (segmentNs > 0 && pos >= 0)
-                        {
-                            var relPos = pos >= startNs ? pos - startNs : pos;
-                            progress?.Report(Math.Clamp((double)relPos / segmentNs, 0, 1));
-                        }
-                    }));
-            }
-            finally
-            {
-                pipeline.SetState(State.Null);
-                pipeline.GetState(out _, out _, Constants.SECOND * 5);
-                bus.Release();
-                pipeline.Destroy();
-            }
+                        var relPos = pos >= startNs ? pos - startNs : pos;
+                        progress?.Report(Math.Clamp((double)relPos / segmentNs, 0, 1));
+                    }
+                }));
         }, cancellationToken);
     }
 

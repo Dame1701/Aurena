@@ -4,7 +4,7 @@
 // ---------------------------------------------------------
 // -
 using System.Text.Json;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Opus;
 
@@ -44,19 +44,19 @@ internal class OpusFormatDescriptor : IEncodingFormatDescriptor
     public string CreateDefaultData()
         => JsonSerializer.Serialize(new OpusProfileSettings(), EncodingJsonContext.Default.OpusProfileSettings);
 
-    public Element BuildGStreamerEncoder(string data)
+    public GstElement BuildGStreamerEncoder(string data)
     {
         var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.OpusProfileSettings) ??
                        new OpusProfileSettings();
 
-        var opusenc = ElementFactory.Make("opusenc", "opusenc")
+        var opusenc = GstElement.Make("opusenc", "opusenc")
                       ?? throw new InvalidOperationException(
                           "GStreamer element 'opusenc' not found. " +
                           "Install gstreamer1.0-plugins-base.");
 
         // An .opus file is Opus in an Ogg container — opusenc emits audio/x-opus and nothing else, so the mux
         // is not optional the way it is for a format whose raw frames are already a file.
-        var oggmux = ElementFactory.Make("oggmux", "oggmux")
+        var oggmux = GstElement.Make("oggmux", "oggmux")
                      ?? throw new InvalidOperationException(
                          "GStreamer element 'oggmux' not found. " +
                          "Install gstreamer1.0-plugins-base.");
@@ -65,18 +65,7 @@ internal class OpusFormatDescriptor : IEncodingFormatDescriptor
         opusenc["bitrate-type"] = (int)ToElementBitrateType(settings.BitrateMode);
         opusenc["complexity"] = Math.Clamp(settings.Complexity, 0, 10);
 
-        var bin = new Bin("encoder");
-        bin.Add(opusenc, oggmux);
-
-        if (!opusenc.Link(oggmux))
-        {
-            throw new InvalidOperationException("Failed to link opusenc → oggmux.");
-        }
-
-        bin.AddPad(new GhostPad("sink", opusenc.GetStaticPad("sink")));
-        bin.AddPad(new GhostPad("src", oggmux.GetStaticPad("src")));
-
-        return bin;
+        return GstElement.LinkedBin("encoder", opusenc, oggmux);
     }
 
     // Every Opus mode carries a bitrate number, VBR included — there the target is an average rather than a

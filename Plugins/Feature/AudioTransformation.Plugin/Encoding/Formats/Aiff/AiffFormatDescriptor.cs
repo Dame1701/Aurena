@@ -4,7 +4,7 @@
 // ---------------------------------------------------------
 // -
 using System.Text.Json;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Aiff;
 
@@ -46,33 +46,21 @@ internal class AiffFormatDescriptor : IEncodingFormatDescriptor
     //
     // Big-endian is not a choice: AIFF is an IFF format and stores its samples the other way round from WAV.
     // Naming the LE spelling here produces a pipeline that will not link at all.
-    public Element BuildGStreamerEncoder(string data)
+    public GstElement BuildGStreamerEncoder(string data)
     {
         var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.AiffProfileSettings) ??
                        new AiffProfileSettings();
 
-        var capsfilter = ElementFactory.Make("capsfilter", "width")
+        var capsfilter = GstElement.Make("capsfilter", "width")
                          ?? throw new InvalidOperationException(
                              "GStreamer element 'capsfilter' not found.");
-        var aiffmux = ElementFactory.Make("aiffmux", "aiffmux")
+        var aiffmux = GstElement.Make("aiffmux", "aiffmux")
                       ?? throw new InvalidOperationException(
                           "GStreamer element 'aiffmux' not found. " +
                           "Install gstreamer1.0-plugins-bad.");
 
-        capsfilter["caps"] = Caps.FromString(
-            $"audio/x-raw,format={(settings.BitsPerSample == 24 ? "S24BE" : "S16BE")}");
+        capsfilter["caps"] = $"audio/x-raw,format={(settings.BitsPerSample == 24 ? "S24BE" : "S16BE")}";
 
-        var bin = new Bin("encoder");
-        bin.Add(capsfilter, aiffmux);
-
-        if (!capsfilter.Link(aiffmux))
-        {
-            throw new InvalidOperationException("Failed to link capsfilter → aiffmux.");
-        }
-
-        bin.AddPad(new GhostPad("sink", capsfilter.GetStaticPad("sink")));
-        bin.AddPad(new GhostPad("src", aiffmux.GetStaticPad("src")));
-
-        return bin;
+        return GstElement.LinkedBin("encoder", capsfilter, aiffmux);
     }
 }

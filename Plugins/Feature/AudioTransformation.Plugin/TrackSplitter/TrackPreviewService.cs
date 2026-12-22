@@ -4,10 +4,8 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Audio.GStreamer;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.Logging;
-using Constants = Gst.Constants;
-using Task = System.Threading.Tasks.Task;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
@@ -22,7 +20,7 @@ internal class TrackPreviewService(GStreamerRuntime runtime, ILogger<TrackPrevie
     // Taking the runtime is what guarantees GStreamer is initialised before a preview pipeline is built.
     private readonly GStreamerRuntime _runtime = runtime;
     private readonly Lock _lock = new();
-    private Element? _activePipeline; // set while a segment is playing, null otherwise
+    private GstPipeline? _activePipeline; // set while a segment is playing, null otherwise
     private CancellationTokenSource? _cts;
 
     public void Dispose()
@@ -82,23 +80,14 @@ internal class TrackPreviewService(GStreamerRuntime runtime, ILogger<TrackPrevie
     /// </summary>
     public void SeekTo(TimeSpan position, TimeSpan segmentEnd)
     {
-        Element? pipeline;
+        // Held across the seek: the playing thread clears _activePipeline under this lock before it releases the
+        // pipeline, so a pipeline seen here is never released underneath the call.
         lock (_lock)
         {
-            pipeline = _activePipeline;
+            _activePipeline?.SeekSegment(
+                (long)(position.TotalSeconds * GstClock.Second),
+                (long)(segmentEnd.TotalSeconds * GstClock.Second));
         }
-
-        if (pipeline is null)
-        {
-            return;
-        }
-
-        var posNs = (long)(position.TotalSeconds * Constants.SECOND);
-        var endNs = (long)(segmentEnd.TotalSeconds * Constants.SECOND);
-        pipeline.Seek(1.0, Format.Time,
-            SeekFlags.Flush | SeekFlags.Accurate,
-            SeekType.Set, posNs,
-            SeekType.Set, endNs);
     }
 
     // ─── GStreamer playback ───────────────────────────────────────────────────
@@ -110,38 +99,16 @@ internal class TrackPreviewService(GStreamerRuntime runtime, ILogger<TrackPrevie
         Action<TimeSpan> onPosition,
         CancellationToken ct)
     {
-        var src = ElementFactory.Make("filesrc", "src") ?? throw new InvalidOperationException("filesrc not found");
-        var decode = ElementFactory.Make("decodebin", "decode") ??
-                     throw new InvalidOperationException("decodebin not found");
-        var convert = ElementFactory.Make("audioconvert", "convert") ??
-                      throw new InvalidOperationException("audioconvert not found");
-        var resample = ElementFactory.Make("audioresample", "resample") ??
-                       throw new InvalidOperationException("audioresample not found");
-        var sink = ElementFactory.Make("autoaudiosink", "sink") ??
-                   throw new InvalidOperationException("autoaudiosink not found");
+        using var pipeline = GstPipeline.Create("preview");
+        var src = pipeline.Add("filesrc", "src");
+        src.SetText("location", filePath);
+        var decode = pipeline.Add("decodebin", "decode");
+        var convert = pipeline.Add("audioconvert", "convert");
+        var resample = pipeline.Add("audioresample", "resample");
+        var sink = pipeline.Add("autoaudiosink", "sink");
 
-        src["location"] = filePath;
-
-        var pipeline = new Pipeline("preview");
-        pipeline.Add(src, decode, convert, resample, sink);
         src.Link(decode);
-
-        decode.PadAdded += (_, args) =>
-        {
-            var pad = args.NewPad;
-            var caps = pad.CurrentCaps ?? pad.QueryCaps(null);
-            if (!caps.GetStructure(0).Name.StartsWith("audio/"))
-            {
-                return;
-            }
-
-            var sinkPad = convert.GetStaticPad("sink");
-            if (sinkPad is not null && !sinkPad.IsLinked)
-            {
-                pad.Link(sinkPad);
-            }
-        };
-
+        decode.LinkAudioPadsTo(convert);
         convert.Link(resample);
         resample.Link(sink);
 
@@ -150,18 +117,18 @@ internal class TrackPreviewService(GStreamerRuntime runtime, ILogger<TrackPrevie
         try
         {
             // Pre-roll to PAUSED so seeking is accurate
-            pipeline.SetState(State.Paused);
+            pipeline.SetState(GstState.Paused);
 
             while (!ct.IsCancellationRequested)
             {
-                using var msg = bus.TimedPopFiltered(Constants.SECOND / 2,
-                    MessageType.AsyncDone | MessageType.Error);
+                using var msg = bus.TimedPop(TimeSpan.FromSeconds(0.5),
+                    GstMessageType.AsyncDone | GstMessageType.Error);
                 if (msg is null)
                 {
                     continue;
                 }
 
-                if (msg.Type == MessageType.Error)
+                if (msg.Type == GstMessageType.Error)
                 {
                     return;
                 }
@@ -175,14 +142,11 @@ internal class TrackPreviewService(GStreamerRuntime runtime, ILogger<TrackPrevie
             }
 
             // Seek to [start, end]; GStreamer emits EOS when stop position is reached
-            var startNs = (long)(start.TotalSeconds * Constants.SECOND);
-            var endNs = (long)(end.TotalSeconds * Constants.SECOND);
-            pipeline.Seek(1.0, Format.Time,
-                SeekFlags.Flush | SeekFlags.Accurate,
-                SeekType.Set, startNs,
-                SeekType.Set, endNs);
+            pipeline.SeekSegment(
+                (long)(start.TotalSeconds * GstClock.Second),
+                (long)(end.TotalSeconds * GstClock.Second));
 
-            pipeline.SetState(State.Playing);
+            pipeline.SetState(GstState.Playing);
 
             // Expose the live pipeline so SeekTo() can send seek events from the UI thread
             lock (_lock)
@@ -192,8 +156,8 @@ internal class TrackPreviewService(GStreamerRuntime runtime, ILogger<TrackPrevie
 
             while (!ct.IsCancellationRequested)
             {
-                using var msg = bus.TimedPopFiltered(Constants.SECOND / 10,
-                    MessageType.Eos | MessageType.Error);
+                using var msg = bus.TimedPop(TimeSpan.FromSeconds(0.1),
+                    GstMessageType.Eos | GstMessageType.Error);
 
                 ReportPosition(pipeline, onPosition);
 
@@ -211,15 +175,12 @@ internal class TrackPreviewService(GStreamerRuntime runtime, ILogger<TrackPrevie
             {
                 _activePipeline = null;
             }
-
-            bus.Release();
-            pipeline.Destroy();
         }
     }
 
-    private static void ReportPosition(Pipeline pipeline, Action<TimeSpan> onPosition)
+    private static void ReportPosition(GstPipeline pipeline, Action<TimeSpan> onPosition)
     {
-        if (pipeline.QueryPosition(Format.Time, out var pos) && pos >= 0)
+        if (pipeline.QueryPosition() is >= 0 and var pos)
         {
             onPosition(TimeSpan.FromTicks(pos / 100));
         }

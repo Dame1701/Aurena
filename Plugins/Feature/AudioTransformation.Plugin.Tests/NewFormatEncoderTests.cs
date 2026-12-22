@@ -7,7 +7,7 @@ using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats.Aiff;
 using AudioTransformation.Plugin.Encoding.Formats.Opus;
 using AudioTransformation.Plugin.Encoding.Formats.WavPack;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.Logging.Abstractions;
 using TagLibFile = TagLib.File;
 using Task = System.Threading.Tasks.Task;
@@ -185,12 +185,10 @@ public sealed class NewFormatEncoderTests : IDisposable
     // wavpackenc at all, and a test that fails there would be noise rather than a finding.
     private static bool ElementsAvailable(params string[] factories)
     {
-        Application.Init(); // idempotent
 
         foreach (var factory in factories)
         {
-            using var element = ElementFactory.Make(factory, null);
-            if (element is null)
+            if (!GstElement.IsAvailable(factory))
             {
                 return false;
             }

@@ -15,10 +15,58 @@
 
 ## Phases
 - Phase 0, spike (this session): core binding (init, objects, pipelines, bus, caps, AppSink), port AudioFileProbe and SourceFormatProbe, green on all three OSes in CI. Deliverable: a PR plus this plan as docs/gstreamer-binding-plan.md with findings.
-- Phase 1: non-playback users: encoder + PipelinePump, loudness analyser, silence detection, track preview, duration fix, Mp3DecoderHardening.
+- Phase 1 (done, PR for `feature/native-gstreamer-phase1`; as built below): non-playback users: encoder + PipelinePump, loudness analyser, silence detection, track preview, duration fix, Mp3DecoderHardening.
   Done only when the two pipeline-leak tests (`GStreamerPcmBridgeDescriptorLeakTests.Analysing_a_track_releases_the_descriptors_it_opened` in Aurena.Tests and `GStreamerPipelineDescriptorLeakTests.Encoding_releases_the_descriptors_its_pipeline_opened` in AudioTransformation) pass on Windows and the `KnownWindowsHandleLeakFact` skip attribute from PR #5 is deleted: under GstSharpBundle each analysis or encode leaks exactly one handle on Windows.
 - Phase 2: playback: GStreamerPcmBridge and AlbumPcmProvider behind the existing real-pipeline tests, then listened to on the Mac (bit-perfect, VU, device follow, seek).
 - Phase 3: remove gstreamer-sharp-netcore, GstSharpBundle, GLibSharp/GioSharp and GstObjectTeardown; Windows ships the official trimmed 1.28 runtime; CI legs on the oldest and newest supported GStreamer.
+
+## Phase 1 as built
+
+### What moved
+- Every non-playback user is on the native binding and no longer touches `Gst.*`/`GLib.*`: the encoder
+  (`AudioEncoder`, `PipelinePump`, all six format descriptors, `AacSettingsViewModel`), the Track Splitter
+  (`SilenceDetectionService`, `TrackPreviewService`, `TrackExtractionService`), `GStreamerLoudnessAnalyser`,
+  `Mp3DecoderHardening`, `DurationFixService`, and the CD ripper's preview in `LinuxDiscService` (which shares
+  `PipelinePump`). Still on the old binding, for phase 2: the playback bridge and its helpers, `AlbumPcmProvider`,
+  the sink factories, the equaliser, `VuAnalysisProbe`, `GstObjectTeardown`.
+- `KnownWindowsHandleLeakFact` is deleted from both test projects; the two pipeline-leak tests are plain `[Fact]`s.
+
+### Binding surface added (all 1.20 API)
+- `GstPipeline`: owns the pipeline and the reference to every element built into it. Dispose sets Null, waits
+  for it, then releases everything once, in one place. This replaced the per-site `bus.Release()`, `Destroy()`
+  and `Dispose()` calls, which is where the old code's leaks lived.
+- `GstElement`: `MakeRequired`, `IsAvailable`, `LinkedBin` (a bin with `sink`/`src` ghost pads, replacing five
+  hand-built bins), `QueryPosition`/`QueryDuration`/`SeekSegment`, and `LinkAudioPadsTo` (the decodebin
+  pad-added link that four files each wrote out).
+- Properties: a set-only indexer through `gst_util_set_object_arg` (GStreamer parses the value to the
+  property's own type, so enum nicks, caps strings and numbers need no `GValue`), `SetText` through a string
+  `GValue` for file names and URIs (the parser would misread a name that starts with a quote), and an element
+  value through an object `GValue` (playbin's `audio-sink`). A property that does not exist throws, where
+  GStreamer only logs a warning.
+- `GstAppSrc` (`PushBuffer`, `EndOfStream`, `PumpAsync`, which replaced the two copies of the PCM pump in the
+  encoder and the loudness analyser), `GstElementFactory` (find, list by class, rank, `CanSinkAnyCaps`),
+  `GstCaps.Parse`, `GstTagList.TryGetDouble`.
+- The `pad-added` callback is an `[UnmanagedCallersOnly]` static whose user data is the raw pointer of the
+  downstream element, not a `GCHandle`: it needs no managed state and so nothing to free. It holds no
+  reference, so the target must stay in the same pipeline, which every caller guarantees.
+
+### Deviations and findings
+- Types the plugins use had to become `public` (`GstElement`, `GstPipeline`, `GstBus`, `GstMessage`,
+  `GstAppSink`, `GstAppSrc`, `GstSample`, `GstTagList` and their enums), because plugins are not
+  `InternalsVisibleTo`. The `SafeHandle`s, `GstApi` and raw pointers stay internal.
+- `gst_plugin_feature_get_name` does not exist in GStreamer; a factory's name is its `GstObject` name
+  (`gst_object_get_name`, freed with `g_free`). Found by the real-registry hardening test, not by reading.
+- Two cross-thread lifetime hazards the old binding hid because a disposed wrapper was still a live object:
+  `TrackPreviewService.SeekTo` now seeks under the lock that the playing thread takes to withdraw the
+  pipeline before releasing it, and `LinuxDiscService` withdraws its playback pipeline under its lock before
+  disposing it.
+- Tests added: `GstNativePipelineTests` (property errors and kinds, appsrc to appsink round trip, linked bin,
+  decodebin pad linking, duration and segment seek, object-valued property, factory rank and listing) and
+  `SilenceDetectionServiceTests` (the silence pass had no real-pipeline test). The preview was checked by hand
+  on the Mac with a throwaway test (play, position reports, mid-play seek, stop); it is not committed, because
+  it needs an audio device.
+- CI: `ubuntu-22.04` (GStreamer 1.20.x) added to the `build-and-test` matrix, with the same apt packages and a
+  `gst-inspect-1.0 --version` line in the log as proof of the version under test.
 
 ## Ordering with open work
 - Merge PR #4 (closure crash) and PR #5 (Windows toggle-ref crash) first: they make the shipped app safe now. The spike avoids their files.

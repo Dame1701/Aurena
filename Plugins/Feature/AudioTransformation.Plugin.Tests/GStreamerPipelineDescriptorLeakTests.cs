@@ -5,17 +5,16 @@
 // -
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.Logging.Abstractions;
 using Task = System.Threading.Tasks.Task;
 
 namespace AudioTransformation.Plugin.Tests;
 
-// gstreamer-sharp hands back wrappers holding one more reference than Dispose() releases, so a pipeline that
-// is only disposed stays alive natively and keeps its bus — and the two file descriptors behind that bus —
-// for the life of the process. See Aurena.Audio's GstObjectTeardown for the measured reference counts and the
-// full failure chain: past FD_SETSIZE (1024) descriptors, GLib's select()-based g_poll on macOS faults and
-// logs on every main-loop iteration, starving bus dispatch until the VU meter freezes, with nothing logged.
+// A pipeline that is not released keeps its bus — and the two file descriptors behind that bus — for the life
+// of the process. See Aurena.Audio's GstObjectTeardown for the full failure chain: past FD_SETSIZE (1024)
+// descriptors, GLib's select()-based g_poll on macOS faults and logs on every main-loop iteration, starving
+// bus dispatch until the VU meter freezes, with nothing logged.
 //
 // This plugin builds pipelines of its own for encoding, waveform sampling, silence detection, extraction and
 // disc preview — every one of them a per-operation pipeline, and every one leaked the same two descriptors.
@@ -41,7 +40,7 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
         }
     }
 
-    [KnownWindowsHandleLeakFact]
+    [Fact]
     public async Task Encoding_releases_the_descriptors_its_pipeline_opened()
     {
         if (!GStreamerAvailable())
@@ -96,7 +95,7 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
         Assert.True(
             leaked <= Cycles / 4,
             $"{Cycles} encodes leaked {leaked} file descriptors ({before} → {after}). Every pipeline and every "
-            + "bus reference must be released via GstObjectTeardown — a leak here walks descriptor numbers past "
+            + "bus reference must be released — a leak here walks descriptor numbers past "
             + "FD_SETSIZE and starves the GLib main loop, which silently kills bus dispatch.");
     }
 
@@ -120,8 +119,7 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
     {
         try
         {
-            Application.Init(); // idempotent
-            return ElementFactory.Make("flacenc", "probe") is not null;
+            return GstElement.IsAvailable("flacenc");
         }
         catch
         {
