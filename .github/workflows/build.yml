@@ -138,6 +138,7 @@ jobs:
       # steps do not see, so the PATH entry is added here.
       - name: Install GStreamer (Windows)
         if: runner.os == 'Windows'
+        timeout-minutes: 15
         env:
           GST_VERSION: 1.28.4
         run: |
@@ -147,7 +148,10 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/$exe" "$base/$exe"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/$exe.sha256sum" "$base/$exe.sha256sum"
           (cd "$RUNNER_TEMP" && sha256sum -c "$exe.sha256sum")
-          "$RUNNER_TEMP/$exe" /install /quiet /norestart
+          # Start-Process -Wait, because the burn bootstrapper hands off to a child and a plain
+          # call from bash returns (or hangs) without telling us when the install is done.
+          powershell -NoProfile -Command "\$p = Start-Process -FilePath '$(cygpath -w "$RUNNER_TEMP/$exe")' -ArgumentList '/install','/quiet','/norestart','/log','$(cygpath -w "$RUNNER_TEMP/gst-install.log")' -Wait -PassThru; exit \$p.ExitCode" \
+            || { tail -40 "$RUNNER_TEMP/gst-install.log" || true; exit 1; }
           root=$(powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('GSTREAMER_1_0_ROOT_MSVC_X86_64','Machine')" | tr -d '\r')
           [ -n "$root" ] && [ -d "$root" ] || { echo "GStreamer installed nowhere we can find"; exit 1; }
           echo "GSTREAMER_1_0_ROOT_MSVC_X86_64=$root" >> "$GITHUB_ENV"
