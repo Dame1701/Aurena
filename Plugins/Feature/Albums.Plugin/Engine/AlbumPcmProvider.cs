@@ -30,11 +30,17 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
     private readonly Lock _lock = new();
     private readonly ILogger _logger;
     private readonly Element _playbin;
+    private readonly PrerollWatchdog _prerollWatchdog;
     private readonly Queue<byte[]> _samples = new();
 
     private readonly SourceFormatProbe _sourceProbe;
     private readonly PcmFormat _busFormat;
     private TimeSpan _effectiveDuration;
+
+    // Serialises every state change this provider asks for, so the watchdog's restart cannot interleave with
+    // Play or Pause and leave the pipeline in the state the engine asked for before the latest one.
+    private readonly Lock _stateLock = new();
+    private GstState _requestedState = GstState.Null;
 
     // What the decoder actually negotiated, learned from the appsink's caps once it prerolls. Zero-valued
     // (IsValid == false) until then, which is the signal the bridge waits on before pushing this
@@ -50,6 +56,12 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
     // the bridge wants the decoded audio in; its rate is a request, not a guarantee — see Format.
     public AlbumPcmProvider(string filePath, TimeSpan estimatedDuration, PcmFormat busFormat,
         bool sourceFormat, ILogger logger)
+        : this(filePath, estimatedDuration, busFormat, sourceFormat, logger, PrerollWatchdog.DefaultPatience)
+    {
+    }
+
+    internal AlbumPcmProvider(string filePath, TimeSpan estimatedDuration, PcmFormat busFormat,
+        bool sourceFormat, ILogger logger, TimeSpan prerollPatience)
     {
         _estimatedDuration = estimatedDuration;
         _busFormat = busFormat;
@@ -58,7 +70,8 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         _playbin = ElementFactory.Make("playbin", null)
                    ?? throw new InvalidOperationException("Failed to create GStreamer playbin element");
 
-        _playbin["uri"] = PlaybackUri.Resolve(filePath).Uri;
+        var uri = PlaybackUri.Resolve(filePath);
+        _playbin["uri"] = uri.Uri;
         _playbin["flags"] = 2;
 
         _appsink = new AppSink("audio-sink");
@@ -78,6 +91,13 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 
         _bus = _playbin.Bus ?? throw new InvalidOperationException("Failed to get playbin bus");
         _busWatch = new BusMessageWatch(_bus, OnBusMessage);
+
+        // A stream buffers for as long as the network makes it, and its source reports its own timeouts, so only
+        // a local file is held to the watchdog's patience.
+        _prerollWatchdog = new PrerollWatchdog(
+            uri.IsStreamed ? System.Threading.Timeout.InfiniteTimeSpan : prerollPatience, RestartStalledPreroll,
+            () => ReportFailure("The track did not start",
+                $"The pipeline did not preroll within {prerollPatience.TotalSeconds:0.#} s, twice"));
     }
 
     public void Dispose()
@@ -88,6 +108,9 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         }
 
         _isDisposed = true;
+
+        // Waits out a restart already in progress, so nothing else is driving the pipeline from here on.
+        _prerollWatchdog.Dispose();
 
         // SetState(Null) blocks until the streaming thread has stopped, so it must come
         // first: detaching handlers or freeing the pipeline while a NewSample/bus callback
@@ -100,7 +123,11 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 
         _sourceProbe.Dispose();
 
-        _playbin.Dispose();
+        // The bus from playbin.Bus is a reference of our own, and Dispose alone leaves both it and the playbin
+        // alive on gstreamer-sharp-netcore, with the two descriptors behind the bus: one pair per track played.
+        // See GstObjectTeardown.
+        _bus.Release();
+        _playbin.Release();
     }
 
     public event EventHandler? EndReached;
@@ -206,14 +233,31 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
     /// </summary>
     public bool HasFailed => _hasFailed;
 
-    public void Play()
+    public void Play() => RequestState(GstState.Playing);
+
+    public void Pause() => RequestState(GstState.Paused);
+
+    // Armed before the state lock is taken: the watchdog calls RestartStalledPreroll holding its own lock, so
+    // taking the two in the other order here could deadlock.
+    private void RequestState(GstState state)
     {
-        _playbin.SetState(GstState.Playing);
+        _prerollWatchdog.Arm();
+        lock (_stateLock)
+        {
+            _requestedState = state;
+            _playbin.SetState(state);
+        }
     }
 
-    public void Pause()
+    // From NULL, so decodebin throws away the chain that lost the race and plugs a fresh one.
+    private void RestartStalledPreroll()
     {
-        _playbin.SetState(GstState.Paused);
+        lock (_stateLock)
+        {
+            _logger.LogWarning("Album provider: the pipeline did not preroll within its patience; starting it again");
+            _playbin.SetState(GstState.Null);
+            _playbin.SetState(_requestedState);
+        }
     }
 
     // The decoder-queried duration is the single source of truth for the timeline once the
@@ -355,6 +399,19 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         }
     }
 
+    // Ends the stream so nothing goes on pulling at a pipeline that has stopped, but records *why* separately: an
+    // error is not a track reaching its end, and the two were indistinguishable to everything downstream.
+    private void ReportFailure(string message, string debug)
+    {
+        lock (_lock)
+        {
+            _hasEnded = true;
+            _hasFailed = true;
+        }
+
+        Error?.Invoke(message, debug);
+    }
+
     // Runs on the GLib loop thread as a native→managed bus watch callback. It must NEVER throw: an
     // exception unwinding into the native GLib frame can tear down the shared MainLoop, silently
     // killing all bus dispatch (including the output pipeline's spectrum/VU messages) for the rest
@@ -369,7 +426,10 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
                     if (message.Src == _playbin)
                     {
                         message.ParseStateChanged(out _, out var newState, out _);
-                        if (newState != GstState.Ready)
+
+                        // NULL is reached only by a watchdog restart while the watch is still installed, and is
+                        // no more the player's business than READY.
+                        if (newState is not (GstState.Ready or GstState.Null))
                         {
                             StateChanged?.Invoke(ToPlayerState(newState));
                         }
@@ -379,6 +439,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
                         // where this provider was built straight into a running pipeline.
                         if (newState is GstState.Paused or GstState.Playing)
                         {
+                            _prerollWatchdog.Prerolled();
                             _sourceProbe.Report();
                         }
                     }
@@ -407,16 +468,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 
                 case MessageType.Error:
                     message.ParseError(out var err, out var debug);
-                    lock (_lock)
-                    {
-                        // Ends the stream so nothing goes on pulling at a pipeline that has stopped, but
-                        // records *why* separately: an error is not a track reaching its end, and the two
-                        // were indistinguishable to everything downstream.
-                        _hasEnded = true;
-                        _hasFailed = true;
-                    }
-
-                    Error?.Invoke(err?.Message ?? "Unknown error", debug ?? string.Empty);
+                    ReportFailure(err?.Message ?? "Unknown error", debug ?? string.Empty);
                     break;
             }
         }

@@ -18,6 +18,7 @@
 - Phase 1 (done, PR for `feature/native-gstreamer-phase1`; as built below): non-playback users: encoder + PipelinePump, loudness analyser, silence detection, track preview, duration fix, Mp3DecoderHardening.
   Done only when the two pipeline-leak tests (`GStreamerPcmBridgeDescriptorLeakTests.Analysing_a_track_releases_the_descriptors_it_opened` in Aurena.Tests and `GStreamerPipelineDescriptorLeakTests.Encoding_releases_the_descriptors_its_pipeline_opened` in AudioTransformation) pass on Windows and the `KnownWindowsHandleLeakFact` skip attribute from PR #5 is deleted: under GstSharpBundle each analysis or encode leaks exactly one handle on Windows.
 - Phase 2: playback: GStreamerPcmBridge and AlbumPcmProvider behind the existing real-pipeline tests, then listened to on the Mac (bit-perfect, VU, device follow, seek).
+  Carry `AlbumPcmProvider`'s `PrerollWatchdog` over unchanged: it works around a decodebin race (aiffparse pushes before decodebin links its pad, and the pipeline never prerolls with nothing on the bus), not a binding bug, so the new binding does not fix it. Check whether playbin3/parsebin avoids the race before dropping it. `AlbumPcmProviderDescriptorLeakTests` guards the provider's teardown.
 - Phase 3: remove gstreamer-sharp-netcore, GstSharpBundle, GLibSharp/GioSharp and GstObjectTeardown; Windows ships the official trimmed 1.28 runtime; CI legs on the oldest and newest supported GStreamer.
 
 ## Phase 1 as built
