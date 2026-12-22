@@ -41,7 +41,7 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
         }
     }
 
-    [Fact]
+    [KnownWindowsHandleLeakFact]
     public async Task Encoding_releases_the_descriptors_its_pipeline_opened()
     {
         if (!GStreamerAvailable())

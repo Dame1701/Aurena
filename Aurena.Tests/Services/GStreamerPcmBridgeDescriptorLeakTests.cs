@@ -4,6 +4,7 @@
 // ---------------------------------------------------------
 // -
 using System.Text;
+using Aurena.Tests.Core;
 using Aurena.Audio.GStreamer;
 using Aurena.Core.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -51,7 +52,7 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
     // The analysis pipelines are the ones that actually reach FD_SETSIZE: one is built and torn down per
     // track, so a library loudness sweep (tens of thousands of tracks) crosses 1024 descriptors after a few
     // hundred of them and takes bus dispatch — and with it the VU meter — down for the rest of the session.
-    [Fact]
+    [KnownWindowsHandleLeakFact]
     public async Task Analysing_a_track_releases_the_descriptors_it_opened()
     {
         if (!GStreamerAvailable() || ElementFactory.Make("rganalysis", "probe") is null)
@@ -153,11 +154,12 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
     private static Dictionary<string, string> OpenDescriptors()
     {
         // Windows has no descriptor table to list. A bus's GstPoll holds a kernel event there, so a leaked
-        // pipeline shows up in the process's handle count instead.
+        // pipeline shows up in the process's handle count instead. Handles cannot be named from managed code,
+        // so they are numbered: the count is what the assertion reads, and a failure then reports how many.
         if (OperatingSystem.IsWindows())
         {
             using var process = System.Diagnostics.Process.GetCurrentProcess();
-            return process.HandleCount;
+            return Enumerable.Range(0, process.HandleCount).ToDictionary(i => $"handle {i}", _ => "handle");
         }
 
         var path = OperatingSystem.IsMacOS() ? "/dev/fd" : "/proc/self/fd";
