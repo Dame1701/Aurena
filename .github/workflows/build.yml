@@ -104,7 +104,9 @@ jobs:
       matrix:
         # ubuntu-22.04 is the GStreamer floor the native binding targets (1.20), which no other leg runs:
         # ubuntu-latest, Homebrew and the Windows installer are all 1.28.
-        os: [ubuntu-latest, ubuntu-22.04, macos-latest, windows-latest]
+        # ubuntu-24.04-arm is the Raspberry Pi 5's CPU family: libmpg123's NEON probe races there (x86-64
+        # probes with CPUID and does not), which Mp3DecoderConcurrencyTests exists to catch.
+        os: [ubuntu-latest, ubuntu-22.04, ubuntu-24.04-arm, macos-latest, windows-latest]
     # The macOS leg moves to the self-hosted Mac only on a manual run that asks for it (see mac_runner).
     # The check keeps its name, build-and-test (macos-latest), wherever it runs.
     runs-on: ${{ (matrix.os == 'macos-latest' && github.event_name == 'workflow_dispatch' && inputs.mac_runner == 'self') && fromJSON('["self-hosted","aurena-mac"]') || matrix.os }}

@@ -18,6 +18,7 @@ namespace Aurena.Tests.Services;
 //
 // The fix is to take it out of autoplugging, but only when something else can decode mp3: an app that
 // cannot play mp3 at all would be a far worse bug than a race, so "no alternative" means "keep mpg123".
+[Collection(Mp3DecoderRank.Collection)]
 public sealed class Mp3DecoderHardeningTests
 {
     [Fact]
