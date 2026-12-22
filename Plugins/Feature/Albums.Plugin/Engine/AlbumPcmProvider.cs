@@ -3,19 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
-using Aurena.Audio.GStreamer;
+using Aurena.Audio.GStreamer.Native;
 using Aurena.Core;
-using GLib;
-using Gst;
-using Gst.App;
 using Microsoft.Extensions.Logging;
-using Array = System.Array;
-using EventArgs = System.EventArgs;
-using EventHandler = System.EventHandler;
-using GstFormat = Gst.Format;
-using GstState = Gst.State;
-using GstConstants = Gst.Constants;
-using SeekType = Gst.SeekType;
 
 namespace Albums.Plugin.Engine;
 
@@ -23,13 +13,16 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 {
     private const double SeekEndGuardSeconds = 0.5;
 
-    private readonly AppSink _appsink;
-    private readonly Bus _bus;
-    private readonly BusMessageWatch _busWatch;
+    // AIFF and AIFF-C: the files aiffparse reads.
+    private static readonly HashSet<string> AiffExtensions = new(StringComparer.OrdinalIgnoreCase) { ".aif", ".aiff", ".aifc" };
+
+    // Ours, released after the pipeline: playbin and a plain pipeline both take references of their own.
+    private readonly GstElement _appsink;
+    private readonly GstBusWatch _busWatch;
     private readonly TimeSpan _estimatedDuration;
     private readonly Lock _lock = new();
     private readonly ILogger _logger;
-    private readonly Element _playbin;
+    private readonly GstPipeline _pipeline;
     private readonly PrerollWatchdog _prerollWatchdog;
     private readonly Queue<byte[]> _samples = new();
 
@@ -67,30 +60,22 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         _busFormat = busFormat;
         _logger = logger;
 
-        _playbin = ElementFactory.Make("playbin", null)
-                   ?? throw new InvalidOperationException("Failed to create GStreamer playbin element");
-
-        var uri = PlaybackUri.Resolve(filePath);
-        _playbin["uri"] = uri.Uri;
-        _playbin["flags"] = 2;
-
-        _appsink = new AppSink("audio-sink");
-        _appsink.Caps = Caps.FromString(RequestedCaps(busFormat, sourceFormat));
-        _appsink.EmitSignals = true;
-        _appsink.MaxBuffers = 16;
-        _appsink.Drop = false;
-        _appsink.Sync = true;
-
-        _playbin["audio-sink"] = _appsink;
+        _appsink = GstElement.MakeRequired("appsink", "audio-sink");
+        _appsink["caps"] = RequestedCaps(busFormat, sourceFormat);
+        _appsink["max-buffers"] = 16u;
+        _appsink["drop"] = false;
+        _appsink["sync"] = true;
 
         _sourceProbe = new SourceFormatProbe(logger);
-        _playbin["audio-filter"] = _sourceProbe.Element;
 
-        _appsink.NewSample += OnNewSample;
-        _appsink.Eos += OnAppsinkEos;
+        var uri = PlaybackUri.Resolve(filePath);
+        _pipeline = IsAiff(filePath, uri) ? BuildAiffPipeline(filePath) : BuildPlaybin(uri.Uri);
 
-        _bus = _playbin.Bus ?? throw new InvalidOperationException("Failed to get playbin bus");
-        _busWatch = new BusMessageWatch(_bus, OnBusMessage);
+        // GStreamer roots the callbacks until the appsink is finalised, after the pipeline and this provider have
+        // both released it.
+        new GstAppSink(_appsink).SetNewSampleCallback(OnNewSample, OnAppsinkEos);
+
+        _busWatch = _pipeline.Bus.Watch(OnBusMessage);
 
         // A stream buffers for as long as the network makes it, and its source reports its own timeouts, so only
         // a local file is held to the watchdog's patience.
@@ -98,6 +83,54 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
             uri.IsStreamed ? System.Threading.Timeout.InfiniteTimeSpan : prerollPatience, RestartStalledPreroll,
             () => ReportFailure("The track did not start",
                 $"The pipeline did not preroll within {prerollPatience.TotalSeconds:0.#} s, twice"));
+    }
+
+    // A local AIFF gets a fixed chain rather than playbin, so long as aiffparse is installed.
+    private static bool IsAiff(string filePath, PlaybackUri uri)
+        => !uri.IsStreamed
+           && AiffExtensions.Contains(Path.GetExtension(filePath))
+           && GstElement.IsAvailable("aiffparse");
+
+    private GstPipeline BuildPlaybin(string uri)
+    {
+        var playbin = GstPipeline.Own(GstElement.MakeRequired("playbin"));
+        playbin.SetText("uri", uri);
+
+        // GST_PLAY_FLAG_AUDIO alone: no video, no subtitles, no soft volume.
+        playbin["flags"] = 2;
+        playbin["audio-sink"] = _appsink;
+        playbin["audio-filter"] = _sourceProbe.Element;
+        return playbin;
+    }
+
+    /// <summary>
+    ///     <c>filesrc ! aiffparse ! source-probe ! audioconvert ! audioresample ! appsink</c>, linked before it
+    ///     starts.
+    /// </summary>
+    /// <remarks>
+    ///     decodebin can lose a race against aiffparse, which pushes from its own task the moment it is activated:
+    ///     the first buffer arrives about 30 microseconds before decodebin links the pad, gets not-linked, and the
+    ///     pipeline never prerolls (see <see cref="PrerollWatchdog" />). Here every pad is linked before the state
+    ///     change, so there is no race to lose. The chain is the one playbin builds for an AIFF: the probe in the
+    ///     audio-filter's place, then playsink's converter.
+    /// </remarks>
+    private GstPipeline BuildAiffPipeline(string filePath)
+    {
+        var pipeline = GstPipeline.Create("album-aiff");
+        var source = pipeline.Add("filesrc");
+        source.SetText("location", filePath);
+        var parse = pipeline.Add("aiffparse");
+        pipeline.AddShared(_sourceProbe.Element);
+        var convert = pipeline.Add("audioconvert");
+        var resample = pipeline.Add("audioresample");
+        pipeline.AddShared(_appsink);
+
+        source.Link(parse);
+        parse.Link(_sourceProbe.Element);
+        _sourceProbe.Element.Link(convert);
+        convert.Link(resample);
+        resample.Link(_appsink);
+        return pipeline;
     }
 
     public void Dispose()
@@ -111,23 +144,12 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 
         // Waits out a restart already in progress, so nothing else is driving the pipeline from here on.
         _prerollWatchdog.Dispose();
-
-        // SetState(Null) blocks until the streaming thread has stopped, so it must come
-        // first: detaching handlers or freeing the pipeline while a NewSample/bus callback
-        // is still in flight is a native use-after-free when a track is switched mid-buffer.
-        _playbin.SetState(GstState.Null);
-
-        _appsink.NewSample -= OnNewSample;
-        _appsink.Eos -= OnAppsinkEos;
         _busWatch.Dispose();
 
+        // Stops the pipeline, which joins the streaming threads, and only then releases it and its bus.
+        _pipeline.Dispose();
+        _appsink.Dispose();
         _sourceProbe.Dispose();
-
-        // The bus from playbin.Bus is a reference of our own, and Dispose alone leaves both it and the playbin
-        // alive on gstreamer-sharp-netcore, with the two descriptors behind the bus: one pair per track played.
-        // See GstObjectTeardown.
-        _bus.Release();
-        _playbin.Release();
     }
 
     public event EventHandler? EndReached;
@@ -174,7 +196,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
     public bool TryGetPosition(out TimeSpan position, out TimeSpan duration)
     {
         duration = ResolveEffectiveDuration();
-        if (duration <= TimeSpan.Zero || !_playbin.QueryPosition(GstFormat.Time, out var ns))
+        if (duration <= TimeSpan.Zero || _pipeline.QueryPosition() is not { } ns)
         {
             position = TimeSpan.Zero;
             return false;
@@ -204,14 +226,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         var duration = ResolveEffectiveDuration();
         var targetSeconds = Math.Min(Math.Max(target.TotalSeconds, 0.0),
             Math.Max(duration.TotalSeconds - SeekEndGuardSeconds, 0.0));
-        var nanoseconds = (long)(targetSeconds * GstConstants.SECOND);
-
-        _playbin.Seek(
-            1.0,
-            GstFormat.Time,
-            SeekFlags.Flush | SeekFlags.Accurate,
-            SeekType.Set, nanoseconds,
-            SeekType.None, -1);
+        _pipeline.Seek((long)(targetSeconds * GstClock.Second));
     }
 
     public event Action<PlayerState>? StateChanged;
@@ -245,7 +260,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         lock (_stateLock)
         {
             _requestedState = state;
-            _playbin.SetState(state);
+            _pipeline.SetState(state);
         }
     }
 
@@ -255,8 +270,8 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         lock (_stateLock)
         {
             _logger.LogWarning("Album provider: the pipeline did not preroll within its patience; starting it again");
-            _playbin.SetState(GstState.Null);
-            _playbin.SetState(_requestedState);
+            _pipeline.SetState(GstState.Null);
+            _pipeline.SetState(_requestedState);
         }
     }
 
@@ -272,7 +287,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
             }
         }
 
-        if (_playbin.QueryDuration(GstFormat.Time, out var ns) && ns > 0)
+        if (_pipeline.QueryDuration() is { } ns && ns > 0)
         {
             lock (_lock)
             {
@@ -284,62 +299,48 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         return _estimatedDuration;
     }
 
-    private void OnNewSample(object? sender, SignalArgs e)
+    // Runs on the streaming thread; GstAppSink turns an exception into a flow error.
+    private GstFlowReturn OnNewSample(GstAppSink sink)
     {
-        using var sample = _appsink.TryPullSample(0);
-        if (sample == null)
+        using var sample = sink.TryPullSample(TimeSpan.Zero);
+        if (sample is null)
         {
-            return;
+            return GstFlowReturn.Ok;
         }
 
-        var buffer = sample.Buffer;
-        if (buffer == null)
+        var data = sample.ToArray();
+        if (data.Length == 0)
         {
-            return;
+            return GstFlowReturn.Ok;
         }
 
-        if (!buffer.Map(out var mapInfo, MapFlags.Read))
+        // The first sample is also where the negotiated format becomes knowable: caps are resolved by the time a
+        // buffer exists. Read from the sample rather than the sink's pad so it always describes the block being
+        // enqueued, even if a mid-stream renegotiation changes it.
+        using (var caps = sample.GetCaps())
         {
-            return;
+            CaptureNegotiatedFormat(caps);
         }
 
-        try
+        lock (_lock)
         {
-            if (mapInfo.Data.Length == 0)
-            {
-                return;
-            }
-
-            // The first sample is also where the negotiated format becomes knowable: caps are resolved by
-            // the time a buffer exists. Read it from the sample rather than the sink's static pad so it
-            // always describes the block being enqueued, even if a mid-stream renegotiation changes it.
-            CaptureNegotiatedFormat(sample.Caps);
-
-            var data = new byte[mapInfo.Data.Length];
-            Array.Copy(mapInfo.Data, data, data.Length);
-            lock (_lock)
-            {
-                _samples.Enqueue(data);
-            }
+            _samples.Enqueue(data);
         }
-        finally
-        {
-            buffer.Unmap(mapInfo);
-        }
+
+        return GstFlowReturn.Ok;
     }
 
     // The caps the decoder settled on for this block. The encoding and channel count are fixed by the
     // appsink's own caps so only the rate can surprise us, but all three are read back rather than assumed —
     // the bridge reconfigures itself from whatever this reports, so a wrong answer here is silent noise.
-    private void CaptureNegotiatedFormat(Caps? caps)
+    private void CaptureNegotiatedFormat(GstCaps? caps)
     {
-        if (caps is null || caps.Size == 0)
+        if (caps is null || !caps.TryGetStructure(0, out var structure))
         {
             return;
         }
 
-        var structure = caps.GetStructure(0);
-        if (!structure.GetInt("rate", out var rate) || !structure.GetInt("channels", out var channels))
+        if (!structure.TryGetInt("rate", out var rate) || !structure.TryGetInt("channels", out var channels))
         {
             return;
         }
@@ -391,7 +392,7 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
             _ => PlayerState.NoMedia
         };
 
-    private void OnAppsinkEos(object? sender, EventArgs e)
+    private void OnAppsinkEos()
     {
         lock (_lock)
         {
@@ -416,16 +417,16 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
     // exception unwinding into the native GLib frame can tear down the shared MainLoop, silently
     // killing all bus dispatch (including the output pipeline's spectrum/VU messages) for the rest
     // of the session while audio keeps flowing.
-    private void OnBusMessage(Message message)
+    private void OnBusMessage(GstMessage message)
     {
         try
         {
             switch (message.Type)
             {
-                case MessageType.StateChanged:
-                    if (message.Src == _playbin)
+                case GstMessageType.StateChanged:
+                    if (message.IsFrom(_pipeline))
                     {
-                        message.ParseStateChanged(out _, out var newState, out _);
+                        var (_, newState) = message.ParseStateChanged();
 
                         // NULL is reached only by a watchdog restart while the watch is still installed, and is
                         // no more the player's business than READY.
@@ -441,34 +442,38 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
                         {
                             _prerollWatchdog.Prerolled();
                             _sourceProbe.Report();
+
+                            // The first sample only arrives once the pipeline plays. A next track waits prerolled
+                            // until its fade is due, and the router declines a fade whose formats it cannot compare.
+                            using var pad = _appsink.GetStaticPad("sink");
+                            using var caps = pad?.GetCurrentCaps();
+                            CaptureNegotiatedFormat(caps);
                         }
                     }
 
                     break;
 
-                case MessageType.Tag:
+                case GstMessageType.Tag:
                     using (var tags = message.ParseTag())
                     {
-                        _sourceProbe.NoteTags(tags);
+                        _sourceProbe.NoteTags(tags.View);
                     }
 
                     break;
 
-                case MessageType.Element:
+                case GstMessageType.Element:
                     // Posted by decodebin before it gives up, via gst-pbutils' installer API — so the
                     // description is GStreamer's own and needs no parsing of its English error text.
-                    if (Gst.PbUtils.Global.IsMissingPluginMessage(message)
-                        && Gst.PbUtils.Global.MissingPluginMessageGetDescription(message) is
-                            { Length: > 0 } missing)
+                    if (message.MissingPluginDescription() is { Length: > 0 } missing)
                     {
                         MissingPlugin?.Invoke(missing);
                     }
 
                     break;
 
-                case MessageType.Error:
-                    message.ParseError(out var err, out var debug);
-                    ReportFailure(err?.Message ?? "Unknown error", debug ?? string.Empty);
+                case GstMessageType.Error:
+                    var error = message.ParseError(out var debug);
+                    ReportFailure(error, debug ?? string.Empty);
                     break;
             }
         }

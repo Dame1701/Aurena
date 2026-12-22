@@ -41,6 +41,15 @@ internal static class GstNative
 
     public static Version Version => _version ?? Init();
 
+    private static readonly Lazy<bool> PbUtils = new(() =>
+    {
+        gst_pb_utils_init();
+        return true;
+    });
+
+    // The missing-plugin descriptions come from tables gst_pb_utils_init fills.
+    internal static void InitPbUtils() => _ = PbUtils.Value;
+
     internal static ulong ToClockTime(TimeSpan? timeout)
         => timeout is { } value ? (ulong)value.Ticks * 100 : ulong.MaxValue;
 

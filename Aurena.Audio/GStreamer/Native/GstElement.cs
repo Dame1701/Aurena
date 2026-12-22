@@ -126,6 +126,28 @@ public sealed unsafe class GstElement : IDisposable
         }
     }
 
+    public void Unlink(GstElement destination) => gst_element_unlink(Pointer, destination.Pointer);
+
+    // The bin drops its reference; the caller's is unaffected and still theirs to release.
+    internal void Remove(GstElement child)
+    {
+        if (gst_bin_remove(Pointer, child.Pointer) == 0)
+        {
+            throw new GstException("Could not remove element from bin");
+        }
+    }
+
+    // Throws away everything queued downstream and resets the running time to zero.
+    internal void Flush()
+    {
+        gst_element_send_event(Pointer, gst_event_new_flush_start());
+        gst_element_send_event(Pointer, gst_event_new_flush_stop(1));
+    }
+
+    /// <summary>A flushing, accurate seek to <paramref name="nanoseconds" /> that plays on to the end.</summary>
+    public bool Seek(long nanoseconds)
+        => gst_element_seek_simple(Pointer, GstFormat.Time, GstSeekFlags.Flush | GstSeekFlags.Accurate, nanoseconds) != 0;
+
     // Exposes the target element's static pad (sink or src) as a pad of this bin.
     private void AddGhostPad(string name, GstElement target)
     {
@@ -293,7 +315,7 @@ public sealed unsafe class GstElement : IDisposable
     }
 }
 
-// A reference to a GstBus, read by polling: no watch, no signal, no GLib loop.
+// A reference to a GstBus, read either by polling or through a watch on the GLib loop.
 public sealed class GstBus : IDisposable
 {
     private readonly GstObjectHandle _handle;
@@ -301,6 +323,9 @@ public sealed class GstBus : IDisposable
     internal GstBus(GstObjectHandle handle) => _handle = handle;
 
     public void Dispose() => _handle.Dispose();
+
+    /// <summary>Delivers this bus's messages to <paramref name="onMessage" /> on the GLib loop until disposed.</summary>
+    public GstBusWatch Watch(Action<GstMessage> onMessage) => new(_handle.Pointer, onMessage);
 
     public GstMessage? TimedPop(TimeSpan? timeout, GstMessageType types)
         => GstMiniObjectHandle.TakeFull(gst_bus_timed_pop_filtered(_handle.Pointer, GstNative.ToClockTime(timeout), types)) is { } message
@@ -314,7 +339,33 @@ public sealed unsafe class GstMessage : IDisposable
 
     internal GstMessage(GstMiniObjectHandle handle) => this.handle = handle;
 
-    public GstMessageType Type => ((GstMessageHead*)handle.Pointer)->Type;
+    public GstMessageType Type => Head->Type;
+
+    private GstMessageHead* Head => (GstMessageHead*)handle.Pointer;
+
+    // A message GStreamer lends to a callback, with a reference of our own so it is released the same way.
+    internal static GstMessage Borrow(nint message) => new(GstMiniObjectHandle.Ref(message)!);
+
+    public bool IsFrom(GstPipeline pipeline) => Head->Source == pipeline.Pointer;
+
+    public string ParseWarning(out string? debugText)
+    {
+        gst_message_parse_warning(handle.Pointer, out var error, out var debug);
+        debugText = GstNative.TakeUtf8(debug);
+        return GstException.Take(error, "Unknown GStreamer warning").Message;
+    }
+
+    /// <summary>
+    ///     The missing plugin a decodebin is reporting, in GStreamer's own words ("Wavpack decoder"), or null when
+    ///     this is not a missing-plugin message.
+    /// </summary>
+    public string? MissingPluginDescription()
+    {
+        GstNative.InitPbUtils();
+        return Type == GstMessageType.Element && gst_is_missing_plugin_message(handle.Pointer) != 0
+            ? GstNative.TakeUtf8(gst_missing_plugin_message_get_description(handle.Pointer))
+            : null;
+    }
 
     public void Dispose() => handle.Dispose();
 

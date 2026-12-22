@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer.Native;
 using System.Runtime.Versioning;
-using Gst;
 using Microsoft.Extensions.Logging;
 
 namespace Aurena.Audio.GStreamer;
@@ -26,7 +26,7 @@ internal sealed class LinuxAudioSinkFactory(
 
     public bool SupportsExclusive => true;
 
-    public Element Create(string? deviceName, int exclusiveRate)
+    public GstElement Create(string? deviceName, int exclusiveRate)
     {
         if (exclusiveRate <= 0)
         {
@@ -41,14 +41,14 @@ internal sealed class LinuxAudioSinkFactory(
             return _shared.Create(deviceName, 0);
         }
 
-        var sink = GStreamerNames.Factories.AlsaSink.MakeOptional(GStreamerNames.Elements.Sink);
+        var sink = GstElement.Make(GStreamerNames.Factories.AlsaSink, GStreamerNames.Elements.Sink);
         if (sink is null)
         {
             logger.LogWarning("ALSA: no alsasink in this GStreamer build — staying on the shared sink");
             return _shared.Create(deviceName, 0);
         }
 
-        sink[GStreamerNames.Properties.Device] = alsaDevice;
+        sink.SetText(GStreamerNames.Properties.Device, alsaDevice);
         logger.LogInformation("ALSA: opening {Device} directly at {Rate} Hz", alsaDevice, exclusiveRate);
         return sink;
     }

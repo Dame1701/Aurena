@@ -108,6 +108,36 @@ public sealed class AlbumEngineFailureTests
             w => w.Kind == PlaybackWarningKind.FileMissing);
     }
 
+    // A track the router preloads as the next one is only loaded, never played, until the fade is due. The
+    // fade is declined unless that track's format is already known, so loading must preroll it.
+    [Fact]
+    public void ALoadedTrack_KnowsItsFormatBeforeItPlays()
+    {
+        if (!GStreamerAvailable())
+        {
+            return; // No usable GStreamer runtime in this environment — skip.
+        }
+
+        // Arrange
+        var path = AlbumCrossfadeTests.ToneWav(440);
+        try
+        {
+            using var engine = CreateEngine();
+
+            // Act
+            engine.Load(TestData.Track(path));
+            var known = AlbumPcmProviderSourceFormatTests.WaitFor(
+                () => engine.Provider?.Format.IsValid == true, TimeSpan.FromSeconds(5));
+
+            // Assert
+            Assert.True(known, "the loaded track still reports no format");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private AlbumMediaPlayerEngine CreateEngine()
         => new(new TestBusFormat(), _bus,
             NullLogger<AlbumMediaPlayerEngine>.Instance);

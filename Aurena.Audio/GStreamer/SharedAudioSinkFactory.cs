@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 
 namespace Aurena.Audio.GStreamer;
 
@@ -14,15 +14,15 @@ internal sealed class SharedAudioSinkFactory : IAudioSinkFactory
 {
     public bool SupportsExclusive => false;
 
-    public Element Create(string? deviceName, int exclusiveRate)
+    public GstElement Create(string? deviceName, int exclusiveRate)
     {
         if (!string.IsNullOrEmpty(deviceName))
         {
-            var pulse = GStreamerNames.Factories.PulseSink.MakeRequired(GStreamerNames.Elements.Sink);
-            pulse[GStreamerNames.Properties.Device] = deviceName;
+            var pulse = GstElement.MakeRequired(GStreamerNames.Factories.PulseSink, GStreamerNames.Elements.Sink);
+            pulse.SetText(GStreamerNames.Properties.Device, deviceName);
             return pulse;
         }
 
-        return GStreamerNames.Factories.AutoAudioSink.MakeRequired(GStreamerNames.Elements.Sink);
+        return GstElement.MakeRequired(GStreamerNames.Factories.AutoAudioSink, GStreamerNames.Elements.Sink);
     }
 }

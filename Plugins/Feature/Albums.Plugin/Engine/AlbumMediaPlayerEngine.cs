@@ -68,6 +68,10 @@ internal sealed class AlbumMediaPlayerEngine : PcmProviderEngineBase
         provider.SourceFormatResolved += source => PublishSourceFormat(trackId, source);
 
         DisposeProvider(SetActiveProvider(provider, track));
+
+        // Prerolled now, not at Play: the router preloads the next track this way and fades into it only once
+        // its format is known.
+        provider.Pause();
         UpdateState(PlayerState.Paused);
     }
 

@@ -17,6 +17,8 @@ namespace Albums.Plugin.Engine;
 ///         in its READY to PAUSED transition for good. In the app that is an AIFF track that never starts and says
 ///         nothing (GNOME bugzilla 740693 is the same family). Starting again from NULL rebuilds the decode chain,
 ///         and the race is rare enough that a second attempt practically always wins it.
+///         AlbumPcmProvider now plays a local AIFF through a chain linked in advance, which cannot lose this race;
+///         the watchdog stays for every pipeline decodebin still builds.
 ///     </para>
 ///     <para>
 ///         Both callbacks run on a timer thread while the watchdog's lock is held, so once <see cref="Dispose" />

@@ -22,6 +22,8 @@ public sealed class GstPipeline : IDisposable
 
     private GstPipeline(GstElement element) => _element = element;
 
+    internal nint Pointer => _element.Pointer;
+
     public static GstPipeline Create(string name)
     {
         GstNative.Init();
@@ -45,7 +47,20 @@ public sealed class GstPipeline : IDisposable
         return child;
     }
 
-    /// <summary>Creates the element, adds it, and returns it; it is released with the pipeline.</summary>
+    /// <summary>Adds <paramref name="child" /> and leaves releasing the caller's reference to the caller.</summary>
+    public void AddShared(GstElement child) => _element.Add(child);
+
+    /// <summary>
+    ///     Takes <paramref name="child" /> out of the pipeline and releases it. Only with the pipeline in Null: a
+    ///     running element must not leave its bin.
+    /// </summary>
+    public void Remove(GstElement child)
+    {
+        _element.Remove(child);
+        _children.Remove(child);
+        child.Dispose();
+    }
+
     public GstElement Add(string factory, string? name = null) => Add(GstElement.MakeRequired(factory, name));
 
     /// <summary>An element built into the pipeline by its description, released with the pipeline.</summary>
@@ -69,6 +84,11 @@ public sealed class GstPipeline : IDisposable
     public long? QueryDuration() => _element.QueryDuration();
 
     public bool SeekSegment(long startNanoseconds, long stopNanoseconds) => _element.SeekSegment(startNanoseconds, stopNanoseconds);
+
+    public bool Seek(long nanoseconds) => _element.Seek(nanoseconds);
+
+    /// <summary>Throws away everything queued in the pipeline and restarts its running time at zero.</summary>
+    public void Flush() => _element.Flush();
 
     /// <summary>Sets a property of the pipeline element itself (playbin's "uri", say).</summary>
     public object this[string property]
