@@ -20,8 +20,8 @@
 
     <!-- Single source of truth for the product version. Inherited by the host, Core/Infrastructure/UI and —
          via the explicit import in Plugins/Directory.Build.props — every plugin, so all Aurena assemblies
-         stamp the same AssemblyVersion/FileVersion/InformationalVersion. Bump this one line to cut a release:
-         the packaging scripts read it too (build-scripts/lib/version.sh), so the .flatpak / .AppImage / .dmg /
+         stamp the same AssemblyVersion/FileVersion/InformationalVersion. Bump this one line for a new version
+         (releasing it is a separate, manual step: see docs/ci.md). The packaging scripts read it too (build-scripts/lib/version.sh), so the .flatpak / .AppImage / .dmg /
          .zip names, the Flatpak AppStream &lt;release&gt; and the macOS bundle's Info.plist all follow.
          The vendored Avalonia/IconPacks trees are shielded (Avalonia/Directory.Build.props halts discovery)
          and keep their own versions. The SDK appends the git sha to InformationalVersion (…+<sha>). -->
