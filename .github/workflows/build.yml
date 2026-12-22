@@ -170,6 +170,16 @@ jobs:
           printf '%s\\bin\n' "$(cygpath -w "$root")" >> "$GITHUB_PATH"
           echo "GStreamer at $root"
 
+      # AlbumPcmProviderSeekTests has stalled for 20-60 s on windows-latest only, unexplained. Logs plugin
+      # loading and state changes for the whole test run (one file per test process) so the next failure can
+      # be matched against the timings its assertion message reports.
+      - name: Log GStreamer plugin loading (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          mkdir -p "$RUNNER_TEMP/gst-debug"
+          echo "GST_DEBUG=GST_PLUGIN_LOADING:4,GST_STATES:3" >> "$GITHUB_ENV"
+          echo "GST_DEBUG_FILE=$(cygpath -w "$RUNNER_TEMP/gst-debug")\\gst-%p.log" >> "$GITHUB_ENV"
+
       - name: Restore
         run: dotnet restore Aurena.sln
 
@@ -198,6 +208,15 @@ jobs:
         with:
           name: TestResults-${{ matrix.os }}
           path: ${{ runner.temp }}/TestResults
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload GStreamer log (Windows)
+        if: failure() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gst-debug-${{ matrix.os }}
+          path: ${{ runner.temp }}/gst-debug
           if-no-files-found: ignore
           retention-days: 7
 
