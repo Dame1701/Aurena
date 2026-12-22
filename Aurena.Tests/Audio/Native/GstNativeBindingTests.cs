@@ -5,12 +5,13 @@
 // -
 using System.Runtime.InteropServices;
 using Aurena.Audio.GStreamer.Native;
+using Xunit.Abstractions;
 
 namespace Aurena.Tests.Audio.Native;
 
 // Aurena's own GStreamer binding against the real library. Each test returns early (green) where GStreamer is
 // not installed, as the other real-GStreamer tests do.
-public sealed class GstNativeBindingTests
+public sealed class GstNativeBindingTests(ITestOutputHelper output)
 {
     private const string ThreeTinyBuffers =
         "audiotestsrc num-buffers=3 samplesperbuffer=100 ! audio/x-raw,format=S16LE,rate=8000,channels=1 "
@@ -28,6 +29,7 @@ public sealed class GstNativeBindingTests
 
         // Act
         var version = GstNative.Init();
+        output.WriteLine($"GStreamer {version}");
 
         // Assert
         Assert.True(version >= GstNative.MinimumSupported, $"GStreamer {version}");

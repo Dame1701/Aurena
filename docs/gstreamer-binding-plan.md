@@ -81,8 +81,36 @@
   `LinuxDiscService` (CD ripper), `DurationFixService`, the sink factories and
   `GStreamerElementExtensions`. `RetroFormats.Plugin` references the package too.
 
-### CI
-(see below)
+### CI (PR 6)
+- A spike-only workflow step runs the binding and probe tests on their own before the full run, so a
+  later abort cannot hide them.
+- **ubuntu-latest (GStreamer 1.28.2): all 16 binding and probe tests pass.** The rest of the run
+  fails only on the known descriptor-leak test, as `main` does. The first run also failed the AIFF
+  24-bit `AlbumPcmProviderSourceFormatTests` case (no report within 5 s) and aborted in the
+  descriptor-leak test; neither recurred on the second run, and the AIFF case passes 5/5 locally.
+- **windows-latest (installed 1.28.4): all 16 pass.** The full run then aborts in gstreamer-sharp
+  pipelines (`GLib.ToggleRef` in the PCM-bridge and encoder tests) — the class PR #5 fixes.
+- **macOS:** all green locally (Homebrew 1.28.10), also without `DYLD_FALLBACK_LIBRARY_PATH`; the CI
+  macOS job sat without a runner.
+- The 1.20 floor has not been run anywhere: every leg above is 1.28.
 
-### Recommendation and revised effort
-(see below)
+### Recommendation: proceed with phases 1-3
+The binding is small, its ownership rules are checkable in one file, and it removed the crash classes
+by construction rather than by care. Nothing found argues against it. Conditions:
+- Merge PRs #4 and #5 first, as planned: the old binding stays in the shipped app until phase 2.
+- **Bring the oldest-GStreamer CI leg forward from phase 3 to the start of phase 1** (an Ubuntu 22.04
+  container, 1.20). The hand-laid structs are the binding's one real version risk, and every leg today
+  is 1.28.
+- Phase 1 needs three pieces the spike did not: typed property set/get through `GValue`
+  (`g_value_init`/`g_object_set_property`), the registry and plugin-feature rank calls
+  (`Mp3DecoderHardening`), and queries/seek events. Do those first; the users then port mechanically.
+
+### Revised effort (sessions of this size)
+| Phase | Scope | Estimate |
+|---|---|---|
+| 1 | GValue properties, registry, queries/seek, appsrc push, tag setter; port encoder + `PipelinePump` + format descriptors, loudness, silence detection, track preview/extraction, duration fix, `Mp3DecoderHardening`, `LinuxDiscService`; 22.04 CI leg | 3 |
+| 2 | Bus watch on a GLib loop, `pad-added`, pad probes (VU), playbin/sink properties; port `GStreamerPcmBridge`, `AlbumPcmProvider`, `VuAnalysisProbe`, equaliser, sink factories; listening check on the Mac | 3-4 |
+| 3 | Remove both packages and `GstObjectTeardown`; Windows ships the official trimmed runtime (replaces the GstSharpBundle content files `TrimBundledGStreamer` works on); drop the raw-handle bridges | 2 |
+
+About 8-9 sessions in all. The binding itself should end near 2,000 lines; the larger cost is porting
+6,500 lines of callers and re-verifying playback by ear.
