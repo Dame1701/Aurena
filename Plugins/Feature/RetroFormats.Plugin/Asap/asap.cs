@@ -1,5 +1,6 @@
 // ---------------------------------------------------------
-// Copyright (c) 2026 Damien C Green. All rights reserved.
+// ASAP -- Another Slight Atari Player. Copyright (C) 2005-2026 Piotr Fusik and contributors (see Credits below).
+// SPDX-License-Identifier: GPL-2.0-or-later
 // ---------------------------------------------------------
 // -
 // asap.cs is generated: the ASAP engine transpiled from Fusion to C#, so nothing in it is hand-authored

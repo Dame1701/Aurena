@@ -12,6 +12,8 @@ original license; this file reproduces the relevant notices.
 | Git Credential Manager | OS credential-store interop derived under `Aurena.Infrastructure/Security/` | MIT |
 | Material Design Icons | Remaining play/pause + geometry icons | Apache License 2.0 |
 | Chromaprint (`fpcalc`) | Bundled binary shelled out to for acoustic fingerprinting | GNU LGPL v2.1 or later |
+| ASAP | Atari 8-bit POKEY playback, vendored as generated C# (`Plugins/Feature/RetroFormats.Plugin/Asap/asap.cs`; notice in `COPYING` beside it) | GNU GPL v2 or later |
+| NostalgicPlayer | Retro module playback agents (fork `Dame1701/nostalgic-player-aurena`) | MIT |
 
 ---
 
