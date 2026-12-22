@@ -23,6 +23,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
 
     private readonly AppSrc _appSrc;
     private readonly Bus _bus;
+    private readonly BusMessageWatch _busWatch;
     private readonly GStreamerEqualiserController _equaliserController;
     private readonly Lock _lock = new();
     private readonly ILogger<GStreamerPcmBridge> _logger;
@@ -177,8 +178,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         _appSrc.NeedData += OnNeedData;
 
         _bus = _pipeline.Bus ?? throw new InvalidOperationException("Failed to get pipeline bus");
-        _bus.AddSignalWatch();
-        _bus.Message += OnBusMessage;
+        _busWatch = new BusMessageWatch(_bus, OnBusMessage);
 
         // READY, not PAUSED: PAUSED acquires the audio sink's ring buffer, which anchors its timeline and
         // starts the device clock running. Doing that at construction means the clock accrues all the
@@ -208,9 +208,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         // error/warning messages. Even a bus Error already mid-dispatch can't start one now — RecoverPipeline
         // re-checks _isDisposed under _lock. The timer is disposed under _lock because ScheduleRecoveryRetry
         // assigns that field under _lock too.
-        _bus.Message -= OnBusMessage;
-        _bus.RemoveSignalWatch();
-        _appSrc.NeedData -= OnNeedData;
+        _busWatch.Dispose();
         lock (_lock)
         {
             _recoveryRetryTimer?.Dispose();
@@ -239,6 +237,11 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         // Now the only thread touching _pipeline, tear it down. SetState(Null) runs outside _lock (holding it
         // across SetState would deadlock against OnNeedData on the streaming thread) and synchronously joins
         // that streaming thread, so no OnNeedData callback outlives this call.
+        // Only then is it safe to remove the need-data handler: see BusMessageWatch for what removing a GLib
+        // signal handler while another thread is emitting it does.
+        _pipeline.SetState(GstState.Null);
+        _appSrc.NeedData -= OnNeedData;
+
         _equaliserController.TopBandsShapedChanged -= ReconcileEqualiserOversampling;
         _equaliserController.Unregister(Stage(PcmStage.Equaliser));
 
@@ -246,7 +249,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         _vuProbe.Detach();
 
         // gst_element_get_bus() hands back a NEW reference, so the bus taken in the constructor is ours to
-        // release — RemoveSignalWatch only detaches the watch. Destroy then frees the pipeline itself; see
+        // release; removing the watch does not release it. Destroy then frees the pipeline itself; see
         // GstObjectTeardown for why Dispose alone leaves it alive and leaking descriptors.
         _bus.Release();
         _pipeline.Destroy();
@@ -1050,23 +1053,23 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         }
     }
 
-    // Runs on the GLib loop thread as a native→managed signal callback. It must NEVER throw: an
+    // Runs on the GLib loop thread as a native→managed bus watch callback. It must NEVER throw: an
     // exception unwinding into the native GLib frame can tear down the shared MainLoop, silently
     // killing all bus dispatch (pipeline errors and recovery) for the rest of the session.
-    private void OnBusMessage(object sender, MessageArgs e)
+    private void OnBusMessage(Message message)
     {
         try
         {
-            switch (e.Message.Type)
+            switch (message.Type)
             {
                 case MessageType.Error:
-                    e.Message.ParseError(out _, out var errDebug);
+                    message.ParseError(out _, out var errDebug);
                     _logger.LogError("PCM bridge pipeline error: {Debug}", errDebug ?? string.Empty);
                     RecoverPipeline();
                     return;
 
                 case MessageType.Warning:
-                    e.Message.ParseWarning(out _, out var warnDebug);
+                    message.ParseWarning(out _, out var warnDebug);
                     _logger.LogWarning("PCM bridge pipeline warning: {Debug}", warnDebug ?? string.Empty);
                     return;
 
@@ -1078,7 +1081,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge, IPcmBusFormat,
         catch (Exception ex)
         {
             _logger.LogError(ex, "PCM bridge: bus message handler threw ({Type}) — swallowed to keep the GLib loop alive",
-                e.Message.Type);
+                message.Type);
         }
     }
 
