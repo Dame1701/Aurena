@@ -47,13 +47,17 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
         // DIAGNOSTIC (temporary): trace growth per cycle and by descriptor kind.
         var sb = new StringBuilder();
         for (var i = 0; i < 3; i++) { CreateBridge().Dispose(); }
-        sb.Append("warm=").Append(Kinds()).Append('\n');
-        for (var round = 0; round < 6; round++)
+        sb.Append("warm=").Append(CountOpenDescriptors()).Append(' ').Append(Kinds()).Append('\n');
+        for (var i = 0; i < 20; i++)
         {
-            var b = CountOpenDescriptors();
-            for (var i = 0; i < 20; i++) { CreateBridge().Dispose(); }
-            sb.Append($"round{round}: {b}->{CountOpenDescriptors()} ").Append(Kinds()).Append('\n');
+            CreateBridge().Dispose();
+            sb.Append(CountOpenDescriptors()).Append(' ');
         }
+        sb.Append("\nafter20=").Append(CountOpenDescriptors()).Append(' ').Append(Kinds()).Append('\n');
+        Thread.Sleep(3000);
+        sb.Append("after3s=").Append(CountOpenDescriptors()).Append(' ').Append(Kinds()).Append('\n');
+        GC.Collect(); GC.WaitForPendingFinalizers();
+        sb.Append("afterGC=").Append(CountOpenDescriptors()).Append(' ').Append(Kinds()).Append('\n');
         Assert.Fail("TRACE\n" + sb);
     }
 
