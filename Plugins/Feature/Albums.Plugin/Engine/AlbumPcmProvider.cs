@@ -442,6 +442,12 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
                         {
                             _prerollWatchdog.Prerolled();
                             _sourceProbe.Report();
+
+                            // The first sample only arrives once the pipeline plays. A next track waits prerolled
+                            // until its fade is due, and the router declines a fade whose formats it cannot compare.
+                            using var pad = _appsink.GetStaticPad("sink");
+                            using var caps = pad?.GetCurrentCaps();
+                            CaptureNegotiatedFormat(caps);
                         }
                     }
 
