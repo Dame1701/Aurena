@@ -180,6 +180,10 @@ internal sealed class GStreamerAudioEncoder(
         finally
         {
             await pumpCts.CancelAsync();
+
+            // A pump blocked on a full appsrc queue never sees the cancellation, and a pipeline that has failed
+            // never drains the queue. Stopping the pipeline flushes appsrc, which wakes the push.
+            pipeline.SetState(GstState.Null);
             try
             {
                 await pump;

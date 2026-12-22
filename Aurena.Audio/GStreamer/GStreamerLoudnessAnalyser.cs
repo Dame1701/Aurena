@@ -58,8 +58,8 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
 
             // The pump reads (synthesises) PCM and feeds appsrc on its own thread; the drain loop below blocks
             // on the bus until rganalysis posts its result. Block=true on the appsrc gives backpressure so the
-            // synthesis never runs the whole tune ahead of the analyser. Cancel the pump before tearing the
-            // pipeline down so it never pushes into a disposed appsrc.
+            // synthesis never runs the whole tune ahead of the analyser. The pump finishes before the pipeline
+            // is disposed, so it never pushes into a released appsrc.
             using var pumpCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             pipeline.SetState(GstState.Playing);
             var pump = Task.Run(() => src.PumpAsync(stream.Pcm, pumpCts.Token), CancellationToken.None);
@@ -70,6 +70,10 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
             finally
             {
                 await pumpCts.CancelAsync();
+
+                // A pump blocked on a full appsrc queue never sees the cancellation, and a pipeline that has
+                // failed never drains the queue. Stopping the pipeline flushes appsrc, which wakes the push.
+                pipeline.SetState(GstState.Null);
                 try
                 {
                     await pump;
