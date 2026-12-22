@@ -1,4 +1,4 @@
-# Build, test and (on a new version) release Aurena. Replaces azure-pipelines.yml once the repo
+# Build, test and package Aurena, and release it when asked to. Replaces azure-pipelines.yml once the repo
 # lives on GitHub. See docs/ci.md for the secrets, the release process and the private guard.
 #
 # PRIVATE GUARD. Every job carries
@@ -16,10 +16,12 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: 'Build and package everything, release nothing'
+      # Releasing is deliberate: only a manual run with this ticked, on main, publishes anything.
+      # Left unticked, a manual run builds, tests and packages everything and releases nothing.
+      release:
+        description: 'Publish this version to aurena-showcase (main only; every test and package must pass)'
         type: boolean
-        default: true
+        default: false
       # GitHub's hosted macOS pool is small: a job that gets no runner within 15 minutes is dropped.
       # "self" sends this run's macOS jobs to the maintainer's own Mac (a self-hosted runner labelled
       # aurena-mac, started by hand with ./run.sh) instead.
@@ -44,9 +46,10 @@ env:
 jobs:
   # What version is this, and is it one that has not been released yet.
   #
-  # <Version> in Directory.Build.props is the only place the number is written. Bumping it on main
-  # is the release: the check is whether v<version> already exists in the showcase repository,
-  # which is where releases are published. That makes re-runs and documentation pushes harmless.
+  # <Version> in Directory.Build.props is the only place the number is written. A release happens
+  # only on a manual run with `release` ticked, on main, for a version the showcase does not have
+  # yet. Pushes and pull requests never release: before this, an unreleased <Version> made every
+  # fully green push to main publish on its own, at whatever moment the tests first all passed.
   version:
     if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
@@ -60,7 +63,8 @@ jobs:
       - id: read
         env:
           GH_TOKEN: ${{ secrets.SHOWCASE_TOKEN }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          EVENT: ${{ github.event_name }}
+          RELEASE_REQUESTED: ${{ inputs.release }}
           REF: ${{ github.ref }}
         run: |
           set -eu
@@ -75,9 +79,9 @@ jobs:
           esac
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
 
-          if [ "$DRY_RUN" = "true" ]; then
+          if [ "$EVENT" != "workflow_dispatch" ] || [ "$RELEASE_REQUESTED" != "true" ]; then
             echo "release=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Dry run. Version $version builds and packages, publishes nothing."
+            echo "::notice::Version $version builds and packages; nothing is released without a manual run with release ticked."
           elif [ "$REF" != "refs/heads/main" ]; then
             echo "release=false" >> "$GITHUB_OUTPUT"
             echo "::notice::Version $version - not main, so nothing will be released."
@@ -237,7 +241,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Packaging. Runs for a real release, and for any manual run (dry or not) to prove it works.
+  # Packaging. Runs on every manual run and on every push to main, so a packaging break shows up at
+  # the merge that caused it rather than on release day. Building packages publishes nothing.
   #
   # It needs only the version, not build-and-test, so it runs alongside the tests. Otherwise one red
   # test or one macOS job that never got a runner (GitHub drops those after 15 minutes) would skip every
@@ -245,7 +250,7 @@ jobs:
   # the release job needs build-and-test as well as publish.
   publish:
     needs: [version]
-    if: ${{ (!github.event.repository.private || github.event_name == 'workflow_dispatch') && (needs.version.outputs.release == 'true' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ (!github.event.repository.private || github.event_name == 'workflow_dispatch') && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
     strategy:
       fail-fast: false
       matrix:
