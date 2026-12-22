@@ -148,14 +148,15 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/$exe" "$base/$exe"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/$exe.sha256sum" "$base/$exe.sha256sum"
           (cd "$RUNNER_TEMP" && sha256sum -c "$exe.sha256sum")
-          # Start-Process -Wait, because the burn bootstrapper hands off to a child and a plain
-          # call from bash returns (or hangs) without telling us when the install is done.
-          powershell -NoProfile -Command "\$p = Start-Process -FilePath '$(cygpath -w "$RUNNER_TEMP/$exe")' -ArgumentList '/install','/quiet','/norestart','/log','$(cygpath -w "$RUNNER_TEMP/gst-install.log")' -Wait -PassThru; exit \$p.ExitCode" \
+          # An Inno Setup installer (its /quiet is not a flag it knows, so the first attempt sat on
+          # an invisible wizard until the step timed out). Start-Process -Wait so we see it finish.
+          powershell -NoProfile -Command "\$p = Start-Process -FilePath '$(cygpath -w "$RUNNER_TEMP/$exe")' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/DIR=C:\gstreamer','/LOG=$(cygpath -w "$RUNNER_TEMP/gst-install.log")' -Wait -PassThru; exit \$p.ExitCode" \
             || { tail -40 "$RUNNER_TEMP/gst-install.log" || true; exit 1; }
-          root=$(powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('GSTREAMER_1_0_ROOT_MSVC_X86_64','Machine')" | tr -d '\r')
-          [ -n "$root" ] && [ -d "$root" ] || { echo "GStreamer installed nowhere we can find"; exit 1; }
-          echo "GSTREAMER_1_0_ROOT_MSVC_X86_64=$root" >> "$GITHUB_ENV"
-          echo "$(cygpath -w "$root")bin" >> "$GITHUB_PATH"
+          dll=$(find /c/gstreamer -name gstreamer-1.0-0.dll | head -1)
+          [ -n "$dll" ] || { echo "gstreamer-1.0-0.dll not found under C:\\gstreamer"; find /c/gstreamer -maxdepth 3 | head -30; exit 1; }
+          root=$(dirname "$(dirname "$dll")")
+          echo "GSTREAMER_1_0_ROOT_MSVC_X86_64=$(cygpath -w "$root")" >> "$GITHUB_ENV"
+          echo "$(cygpath -w "$root")\\bin" >> "$GITHUB_PATH"
           echo "GStreamer at $root"
 
       - name: Restore
