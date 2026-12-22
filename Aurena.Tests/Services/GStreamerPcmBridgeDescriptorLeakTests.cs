@@ -15,9 +15,8 @@ using Aurena.Core;
 
 namespace Aurena.Tests.Services;
 
-// Every GStreamer pipeline owns a bus, and every bus owns a GstPoll — off Linux, a socketpair. gstreamer-sharp
-// hands back wrappers holding one more reference than Dispose() releases, so a pipeline that is only disposed
-// stays alive natively and keeps those two descriptors for the life of the process (see GstObjectTeardown).
+// Every GStreamer pipeline owns a bus, and every bus owns a GstPoll — off Linux, a socketpair. A pipeline that
+// is never released stays alive natively and keeps those two descriptors for the life of the process.
 //
 // That is not a slow bleed. GLib's g_poll falls back to select() on macOS, and select() cannot see a
 // descriptor numbered at or above FD_SETSIZE (1024). Once the leak pushes descriptor numbers past that line,

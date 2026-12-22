@@ -31,8 +31,10 @@ the condition is true for every trigger, so the workflow switches itself on with
   runner ever assigned. That is not a test failure; re-run it with `gh run rerun --failed` (or "Re-run
   failed jobs" in the UI).
 - `publish`: macOS DMG (GStreamer.framework cached on the fetch script's hash), Windows zip and Inno Setup
-  installer (built on windows-latest, where ISCC is preinstalled; the installer is installed and
-  uninstalled silently as a smoke test), Linux AppImage (Ubuntu 22.04 container). Runs when releasing or
+  installer (built on windows-latest, where ISCC is preinstalled; the official GStreamer installer that
+  publish unpacks into the zip is cached on `Aurena.Windows.csproj`'s hash and is the same version as the
+  Windows test leg; the Aurena installer is installed, checked for the bundled GStreamer and uninstalled
+  silently as a smoke test), Linux AppImage (Ubuntu 22.04 container). Runs when releasing or
   on any manual run, in parallel with the tests rather than after them, so a red test or a macOS job
   that never got a runner cannot stop the packages being built. Artifacts are kept 14 days.
 - `release`: `gh release create` in aurena-showcase with the source commit in the notes. It needs

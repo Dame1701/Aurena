@@ -13,9 +13,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Aurena.Tests.Services;
 
 /// <summary>
-///     A failure here does not show as a failed assertion. It aborts the test host with a
-///     <c>NullReferenceException</c> in <c>GLib.Signal.ClosureDisposedCB</c> on the GLib loop thread. See
-///     <see cref="BusMessageWatch" />.
+///     A failure here may not show as a failed assertion: it can abort the test host from the GLib loop thread.
+///     See <see cref="GstBusWatch" />.
 /// </summary>
 public sealed class GStreamerPcmBridgeTeardownTests
 {

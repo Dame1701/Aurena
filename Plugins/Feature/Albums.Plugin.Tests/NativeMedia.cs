@@ -16,7 +16,6 @@ internal static class NativeMedia
     {
         try
         {
-            // Both bindings: SourceFormatProbe still makes its element with gstreamer-sharp.
             _ = new GStreamerRuntime(NullLogger<GStreamerRuntime>.Instance);
             return true;
         }

@@ -106,7 +106,7 @@ Availability of the two missing plugins in the packages we already download:
   (component `gstreamer-1.0-codecs`) and `libgstaiff.dylib` (component `gstreamer-1.0-effects`).
   Neither component is in the script's `SKIP_COMPONENTS`, so both are present before the trim and are
   simply being deleted by the allowlist.
-- **Windows** — `gstwavpack.dll` and `gstaiff.dll` are both in `GstSharpBundle.Windows.X64`.
+- **Windows** — `gstwavpack.dll` and `gstaiff.dll` are both in the official runtime and on the trim allowlist.
 - **Linux** — `wavpack` ships in `gstreamer1.0-plugins-good`, `aiff` in `gstreamer1.0-plugins-bad`
   (already a build prerequisite for the binding's `libgstwebrtc`).
 - **Licensing** — `wavpack` is LGPL over a BSD library, `aiff` is LGPL and not patent-encumbered; the

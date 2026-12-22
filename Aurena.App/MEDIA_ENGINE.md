@@ -43,8 +43,8 @@ sudo dnf install gstreamer1-devel \
     gstreamer1-plugins-ugly-free
 ```
 
-**Windows:** The native GStreamer runtime is bundled automatically via the `GstSharpBundle`
-package — no separate install required.
+**Windows:** The official GStreamer runtime is bundled with the app at publish time — no separate
+install required.
 
 **macOS:**
 
@@ -92,8 +92,8 @@ The engine raises C# events as playback progresses:
 ### GStreamer "Failed to create playbin element"
 
 - Ensure GStreamer is installed: `gst-inspect-1.0 playbin`
-- Check that the `gstreamer-sharp-netcore` package is installed (Linux/macOS), or that the
-  bundled runtime is present (Windows)
+- Check that the bundled runtime is present (`gstreamer/win-x64` beside `Aurena.exe` on Windows,
+  `Contents/Frameworks/GStreamer.framework` in a macOS release)
 
 ## Future Enhancements
 

@@ -79,7 +79,7 @@ public static class EventClassificationAssert
         throw new InvalidOperationException(message);
     }
 
-    // Some assemblies (e.g. plugins that bind native deps like gstreamer-sharp) can't fully load every
+    // Some assemblies (e.g. plugins that bind native libraries) can't fully load every
     // referenced type in the test host. AppEvent types don't depend on those, so fall back to the types
     // that did load rather than letting ReflectionTypeLoadException mask a genuine classification gap.
     private static IEnumerable<Type> GetLoadableTypes(Assembly assembly)
