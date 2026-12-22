@@ -191,7 +191,7 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         // Assert
         Assert.True(File.Exists(target));
         Assert.False(File.Exists(current));
-        Assert.Equal(Path.Combine("Artist", "Album", "01 - One.flac"), result.NewRelativePaths[trackId]);
+        Assert.Equal("Artist/Album/01 - One.flac", result.NewRelativePaths[trackId]);
         Assert.Empty(result.Failures);
     }
 

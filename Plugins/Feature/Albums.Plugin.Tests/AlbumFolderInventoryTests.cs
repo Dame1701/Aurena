@@ -70,6 +70,7 @@ public sealed class AlbumFolderInventoryTests : IDisposable
         var files = AlbumFolderInventory.CurrentAudioFiles([folder, Path.Combine(_root, "Missing")], _pool);
 
         // Assert
-        Assert.Equal([Path.Combine("Artist", "Album", "01.flac")], files);
+        // Stored relative paths use '/' on every OS.
+        Assert.Equal(["Artist/Album/01.flac"], files);
     }
 }

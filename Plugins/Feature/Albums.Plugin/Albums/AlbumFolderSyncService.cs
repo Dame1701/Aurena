@@ -141,7 +141,7 @@ internal sealed class AlbumFolderSyncService(
     private static bool IsInsideRoot(string path, string rootFull)
         => path.StartsWith(rootFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsSameDirectory(string left, string right)
+    internal static bool IsSameDirectory(string left, string right)
         => string.Equals(Normalise(left), Normalise(right), StringComparison.OrdinalIgnoreCase);
 
     private static string Normalise(string path)

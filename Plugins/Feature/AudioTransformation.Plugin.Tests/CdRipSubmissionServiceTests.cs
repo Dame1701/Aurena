@@ -8,6 +8,7 @@ using AudioTransformation.Plugin.CdRipper;
 using AudioTransformation.Plugin.Data.Models;
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Workflow;
+using Aurena.Core;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Extensibility;
@@ -76,8 +77,8 @@ public sealed class CdRipSubmissionServiceTests : IDisposable
 
         // The first rip's folder now exists on disk, exactly as album-db-store would have created it.
         var firstDirectory = DirectoryOf(0);
-        Directory.CreateDirectory(Path.Combine(_root, firstDirectory));
-        File.WriteAllText(Path.Combine(_root, firstDirectory, "01 - Track 01.flac"), "audio");
+        Directory.CreateDirectory(FileUtilities.ToAbsolutePath(_root, firstDirectory));
+        File.WriteAllText(Path.Combine(FileUtilities.ToAbsolutePath(_root, firstDirectory), "01 - Track 01.flac"), "audio");
 
         await SubmitAsync(UnnamedDisc(trackCount: 2));
 
@@ -93,12 +94,12 @@ public sealed class CdRipSubmissionServiceTests : IDisposable
         await SubmitAsync(UnnamedDisc(trackCount: 2));
 
         var firstDirectory = DirectoryOf(0);
-        Directory.CreateDirectory(Path.Combine(_root, firstDirectory));
-        File.WriteAllText(Path.Combine(_root, firstDirectory, "01 - Track 01.flac"), "audio");
+        Directory.CreateDirectory(FileUtilities.ToAbsolutePath(_root, firstDirectory));
+        File.WriteAllText(Path.Combine(FileUtilities.ToAbsolutePath(_root, firstDirectory), "01 - Track 01.flac"), "audio");
 
         await SubmitAsync(UnnamedDisc(trackCount: 2));
 
-        var claimed = Path.Combine(_root, DirectoryOf(1));
+        var claimed = FileUtilities.ToAbsolutePath(_root, DirectoryOf(1));
         var encode = Parameters<EncodeNodeParameters>(_submitted[1]);
 
         Assert.All(encode.Files, f => Assert.Equal(claimed, Path.GetDirectoryName(f.DestinationPath)));
@@ -116,7 +117,8 @@ public sealed class CdRipSubmissionServiceTests : IDisposable
             Year = 1977
         });
 
-        Assert.Equal(Path.Combine("Pink Floyd", "Animals"), DirectoryOf(0));
+        // Stored relative paths use '/' on every OS, so a library database stays portable.
+        Assert.Equal("Pink Floyd/Animals", DirectoryOf(0));
     }
 
     private Task SubmitAsync(Disc disc) =>

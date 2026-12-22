@@ -23,7 +23,7 @@ public class FileUtilitiesTests
         var result = FileUtilities.ToAbsolutePath("/music", "Artist/Album/01.flac");
 
         // Assert
-        Assert.Equal(Path.Combine("/music", "Artist/Album/01.flac"), result);
+        Assert.Equal(Path.Combine("/music", "Artist", "Album", "01.flac"), result);
     }
 
     [Fact]

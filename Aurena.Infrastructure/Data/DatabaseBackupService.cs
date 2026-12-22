@@ -131,7 +131,8 @@ internal sealed class DatabaseBackupService(
                 new SqliteConnectionStringBuilder
                     {
                         DataSource = backupPath,
-                        Mode = SqliteOpenMode.ReadOnly
+                        Mode = SqliteOpenMode.ReadOnly,
+                        Pooling = false
                     }
                     .ToString());
             connection.Open();
@@ -165,16 +166,21 @@ internal sealed class DatabaseBackupService(
         using var source = new SqliteConnection(
             new SqliteConnectionStringBuilder
             {
-                DataSource = databasePath
+                DataSource = databasePath,
+                Pooling = false
             }.ToString());
         using var destination = new SqliteConnection(
             new SqliteConnectionStringBuilder
             {
-                DataSource = destinationPath
+                DataSource = destinationPath,
+                Pooling = false
             }.ToString());
         source.Open();
         destination.Open();
 
+        // Unpooled so disposing releases the file at once: a pooled connection keeps its handle open, and
+        // Windows then refuses to delete the backup when it is pruned.
+        //
         // Online backup: copies committed pages into a fresh single file (no -wal/-shm sidecars), consistent
         // even while the app keeps writing through its own connections.
         source.BackupDatabase(destination);

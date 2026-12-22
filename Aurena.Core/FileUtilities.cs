@@ -91,11 +91,19 @@ public static class FileUtilities
     // Media-pool path resolution lives here so the relative⇄absolute boundary has one
     // definition. A path already rooted is returned untouched, which makes both calls
     // idempotent and guards against accidental double-combine.
+    //
+    // Stored relative paths always use '/', whatever the OS, so a library database copied between
+    // machines still resolves. Going back to absolute swaps '/' for the native separator, so a
+    // stored path never leaves a mixed-separator result on Windows.
     public static string ToAbsolutePath(string rootPath, string path)
-        => Path.IsPathRooted(path) ? path : Path.Combine(rootPath, path);
+        => Path.IsPathRooted(path)
+            ? path
+            : Path.Combine(rootPath, path.Replace('/', Path.DirectorySeparatorChar));
 
     public static string ToRelativePath(string rootPath, string path)
-        => Path.IsPathRooted(path) ? Path.GetRelativePath(rootPath, path) : path;
+        => Path.IsPathRooted(path)
+            ? Path.GetRelativePath(rootPath, path).Replace(Path.DirectorySeparatorChar, '/')
+            : path;
 
     public static string SanitizeFileName(string name, string fallback = "Unknown")
     {

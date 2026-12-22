@@ -18,7 +18,7 @@ namespace RetroFormats.Plugin.Tests;
 // the copy path is impossible), and the zero-duration refusal (an unknown length would render silently wrong).
 public sealed class RetroExportContributorTests
 {
-    private const string Scratch = "/scratch";
+    private static readonly string Scratch = Path.Combine(Path.GetTempPath(), "scratch");
     private readonly RetroExportContributor _contributor;
 
     private readonly IMediaPoolService _pools = Substitute.For<IMediaPoolService>();
