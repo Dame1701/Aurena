@@ -19,7 +19,7 @@ public class BundledPayloadDirectoryTests
     private const string BundleExecutables = "/Applications/Aurena.app/Contents/MacOS/";
     private const string BundleResources = "/Applications/Aurena.app/Contents/Resources";
 
-    [Fact]
+    [MacOnlyFact]
     public void Resolves_to_the_bundle_resources_directory_when_running_from_a_macos_app_bundle()
     {
         var resolved = AurenaPaths.ResolveBundledPayloadDirectory(

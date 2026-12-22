@@ -55,7 +55,7 @@ internal sealed class EditorStateLoader(
             artistFolder,
             albumFolder);
         return !string.IsNullOrEmpty(album.DirectoryPath)
-               && !string.Equals(actualDir, expectedDir, StringComparison.OrdinalIgnoreCase);
+               && !AlbumFolderSyncService.IsSameDirectory(actualDir, expectedDir);
     }
 
     // Loads a track's saved sidecar and restores its fingerprint badge/tooltip from the current

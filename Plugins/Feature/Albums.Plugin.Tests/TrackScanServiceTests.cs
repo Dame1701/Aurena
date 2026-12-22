@@ -95,7 +95,7 @@ public sealed class TrackScanServiceTests : IDisposable
 
     private string TrackPath(string relativeDir, string fileName)
     {
-        var dir = Path.Combine(_root, relativeDir);
+        var dir = Path.Combine(_root, relativeDir.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(dir);
         return Path.Combine(dir, fileName);
     }
