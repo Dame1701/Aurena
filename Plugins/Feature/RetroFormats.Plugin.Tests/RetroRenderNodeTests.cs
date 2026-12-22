@@ -152,7 +152,8 @@ public sealed class RetroRenderNodeTests : IDisposable
     {
         // Each render parks until a second one has joined it. A node rendering one tune at a time can never
         // get two in flight, so it would sit here until the timeout — this only goes green if they overlap.
-        // Needs two lanes, so at least four logical processors (see RetroRenderNode.MaxConcurrentRenders).
+        // The lane count is pinned to two: left at its default (half the logical processors) a 3-core CI
+        // runner gets one lane, and the node is then correct to render one tune at a time.
         using var bothArrived = new CountdownEvent(2);
 
         _renderer.When(r => r.RenderAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<TimeSpan>(),
@@ -228,7 +229,7 @@ public sealed class RetroRenderNodeTests : IDisposable
 
     private RetroRenderNode CreateBoundNode(params RetroRenderRequest[] items)
     {
-        var node = new RetroRenderNode(_renderer, NullLogger<RetroRenderNode>.Instance);
+        var node = new RetroRenderNode(_renderer, NullLogger<RetroRenderNode>.Instance) { MaxConcurrentRenders = 2 };
         ((IParameterisedWorkflowNode)node).BindParameters(
             JsonSerializer.Serialize(new RetroRenderNodeParameters([..items])));
         return node;
