@@ -1,0 +1,99 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <Import Project="..\build\Aurena.Heads.props"/>
+
+    <!-- The one head with a platform-specific target framework: SystemMediaTransportControls has no other
+         door, because its CsWinRT projections are published *as* the net10.0-windows TFM. EnableWindowsTargeting
+         lets it compile on macOS and Linux too, so the SMTC code is type-checked on every build; it still
+         cannot RUN there. -->
+    <PropertyGroup>
+        <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+        <EnableWindowsTargeting>true</EnableWindowsTargeting>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <ApplicationIcon>..\Aurena.App\Assets\aurena.ico</ApplicationIcon>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Aurena.Windows.Tests"/>
+    </ItemGroup>
+
+    <!-- The CsWinRT projection assembly is thousands of thin interop stubs, of which the SMTC bridge calls a
+         handful. ReadyToRun compiles every one of them and doubles the file to ~53 MB for no start-up gain,
+         so it ships as plain IL, as it did when it came from the separate Aurena.Platform.Windows publish. -->
+    <ItemGroup>
+        <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll"/>
+    </ItemGroup>
+
+    <!-- Windows only: bundle the native GStreamer runtime so users don't have to install it.
+         Pairs with the GstSharpBundle binding (selected via UseBundledWindowsGStreamer); its contentFiles
+         copy gstreamer/win-x64/{bin,lib,...} next to the exe, and GStreamerRuntime prepends that bin dir
+         to PATH before init. Linux/macOS keep gstreamer-sharp-netcore + system GStreamer, so this is
+         skipped there (no ~190MB pull). -->
+    <ItemGroup Condition="'$(UseBundledWindowsGStreamer)' == 'true'">
+        <PackageReference Include="GstSharpBundle.Windows.X64" IncludeAssets="contentfiles"/>
+    </ItemGroup>
+
+    <!-- Windows only: trim the bundled GStreamer runtime to the same allowlist macOS/Linux already ship.
+         The GstSharpBundle.Windows.X64 contentFiles copy the ENTIRE untrimmed runtime (243 plugins +
+         video/graphics libs) into publish, which is why the Windows zip was ~2x the mac/Linux size. This
+         runs before ZipWindowsPublish (last in its DependsOnTargets) so the zip captures the trimmed
+         tree. All the work — plugin allowlist, dev-cruft removal, PE-import orphan-lib prune, and (on a
+         Windows host) a gst-inspect verify — lives in build-scripts/windows/trim-gstreamer.ps1, run under
+         the same PowerShell used for the zip (powershell.exe on Windows, pwsh when cross-publishing).
+         Set KeepAllGStreamerPlugins=true to ship the untrimmed runtime (debugging a missing element). -->
+    <Target Name="TrimBundledGStreamer" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(UseBundledWindowsGStreamer)' == 'true' and '$(PublishDir)' != ''">
+        <PropertyGroup>
+            <_GstBundleDir>$([System.IO.Path]::GetFullPath('$(PublishDir)gstreamer/win-x64'))</_GstBundleDir>
+            <_TrimScript>$(MSBuildProjectDirectory)/../build-scripts/windows/trim-gstreamer.ps1</_TrimScript>
+            <_TrimPwshExe Condition="$([MSBuild]::IsOSPlatform('Windows'))">powershell.exe</_TrimPwshExe>
+            <_TrimPwshExe Condition="!$([MSBuild]::IsOSPlatform('Windows'))">pwsh</_TrimPwshExe>
+            <_TrimKeepAll Condition="'$(KeepAllGStreamerPlugins)' == 'true'">-KeepAll</_TrimKeepAll>
+        </PropertyGroup>
+        <Warning Condition="!Exists('$(_GstBundleDir)')"
+                 Text="TrimBundledGStreamer: no bundled GStreamer at '$(_GstBundleDir)' — skipping (nothing to trim)."/>
+        <Exec Condition="Exists('$(_GstBundleDir)')"
+              Command="$(_TrimPwshExe) -NoProfile -NonInteractive -File &quot;$(_TrimScript)&quot; -GstDir &quot;$(_GstBundleDir)&quot;$(_TrimKeepAll)"/>
+    </Target>
+
+    <!-- Windows only: zip the publish output for distribution.
+         Runs after all post-publish targets (plugins, R2R copy-back, GStreamer trim) via DependsOnTargets,
+         mirroring the same ordering pattern as CreateMacAppBundle. The zip is placed one level
+         above PublishDir (beside it), named Aurena-&lt;version&gt;-win-x64.zip ($(Version), from
+         Directory.Build.props).
+         The zip work (with an AV retry loop) lives in build-scripts/windows/zip-publish.ps1 — see that file for why
+         a .ps1 rather than an inline command, and why PowerShell rather than a RoslynCodeTaskFactory task. -->
+    <Target Name="ZipWindowsPublish" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish;TrimBundledGStreamer;StageBundledFpcalc" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(PublishDir)' != ''">
+        <PropertyGroup>
+            <_PublishDirFull>$([System.IO.Path]::GetFullPath('$(PublishDir)'))</_PublishDirFull>
+            <!-- $(Version) is the single source of truth (Directory.Build.props) — the same value that
+                 stamps the assemblies — so the zip name matches the macOS .dmg / Linux .AppImage
+                 convention: Aurena-&lt;version&gt;-win-x64.zip. build-zip.sh / build-all.sh read that
+                 same &lt;Version&gt; (build-scripts/lib/version.sh), so a direct `dotnet publish` and the
+                 scripts all produce the identical name. -->
+            <_ZipDestFile>$([System.IO.Path]::Combine($([System.IO.Path]::GetDirectoryName($([System.IO.Path]::GetDirectoryName('$(_PublishDirFull)')))), '$(AssemblyName)-$(Version)-$(RuntimeIdentifier).zip'))</_ZipDestFile>
+            <_ZipDestDir>$([System.IO.Path]::GetDirectoryName('$(_ZipDestFile)'))</_ZipDestDir>
+            <_ZipScript>$(MSBuildProjectDirectory)/../build-scripts/windows/zip-publish.ps1</_ZipScript>
+            <!-- $(PublishDir) (from the .pubxml) carries a trailing slash, kept above because
+                 _ZipDestFile's double GetDirectoryName relies on it. But a trailing backslash right
+                 before the closing quote in a quoted command-line argument (…publish-r2r\") escapes
+                 the quote instead of closing it under Windows argv parsing — swallowing every argument
+                 after it (here, -ZipDest) into $PublishDir and leaving zip-publish.ps1's -ZipDest
+                 unbound. Strip it only for the argument passed on the command line. -->
+            <_PublishDirForExec>$(_PublishDirFull.TrimEnd('\'))</_PublishDirForExec>
+            <!-- PowerShell is `powershell.exe` on Windows but `pwsh` (PowerShell Core) on macOS/Linux,
+                 where this target also runs when cross-publishing for win-x64. -->
+            <_PwshExe Condition="$([MSBuild]::IsOSPlatform('Windows'))">powershell.exe</_PwshExe>
+            <_PwshExe Condition="!$([MSBuild]::IsOSPlatform('Windows'))">pwsh</_PwshExe>
+        </PropertyGroup>
+        <Exec Command="$(_PwshExe) -NoProfile -NonInteractive -File &quot;$(_ZipScript)&quot; -PublishDir &quot;$(_PublishDirForExec)&quot; -ZipDest &quot;$(_ZipDestFile)&quot;"/>
+        <Message Importance="high" Text="Zipped publish output to: $(_ZipDestFile)"/>
+        <!-- Reveal the zip in the host's file manager. Set OpenPublishFolder=false to suppress (e.g. CI).
+             One line per host OS (win-x64 is routinely cross-published from macOS/Linux): Windows Explorer
+             and macOS Finder select the file itself; Linux's xdg-open has no file-select, so it opens the
+             containing folder. IgnoreExitCode so a missing/odd file manager never fails the publish. -->
+        <Exec Command="explorer /select,&quot;$(_ZipDestFile)&quot;" Condition="'$(OpenPublishFolder)' != 'false' and $([MSBuild]::IsOSPlatform('Windows'))" IgnoreExitCode="true"/>
+        <Exec Command="open -R &quot;$(_ZipDestFile)&quot;" Condition="'$(OpenPublishFolder)' != 'false' and $([MSBuild]::IsOSPlatform('OSX'))" IgnoreExitCode="true"/>
+        <Exec Command="xdg-open &quot;$(_ZipDestDir)&quot;" Condition="'$(OpenPublishFolder)' != 'false' and $([MSBuild]::IsOSPlatform('Linux'))" IgnoreExitCode="true"/>
+    </Target>
+
+    <Import Project="..\build\Aurena.Heads.targets"/>
+</Project>

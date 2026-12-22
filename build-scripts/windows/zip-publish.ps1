@@ -1,4 +1,4 @@
-# Zips a publish directory for distribution. Invoked from Aurena.csproj's ZipWindowsPublish target.
+# Zips a publish directory for distribution. Invoked from Aurena.Windows.csproj's ZipWindowsPublish target.
 #
 # Lives in a .ps1 file rather than an inline MSBuild <Exec> command because the script uses
 # PowerShell variables ($i, $_). When the target runs on macOS/Linux (cross-publishing for

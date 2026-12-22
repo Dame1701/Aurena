@@ -59,9 +59,9 @@ the seed shipped in the bundle):
 
 | OS | Path |
 |----|------|
-| macOS | `~/Library/Application Support/Aurena/appsettings.json` |
+| macOS | `~/Library/Application Support/Aurena.App/appsettings.json` |
 | Windows | `%LOCALAPPDATA%\Aurena\appsettings.json` |
-| Linux | `~/.local/share/Aurena/appsettings.json` |
+| Linux | `~/.local/share/Aurena.App/appsettings.json` |
 
 ### Option A — edit the shared settings file (persistent)
 
@@ -92,7 +92,7 @@ file off and flip tracing on for a single launch:
 ```bash
 Tracing__Enabled=true \
 Tracing__OtlpEndpoint=http://localhost:18889 \
-dotnet run --project Aurena/Aurena.csproj
+dotnet run --project Aurena.Mac/Aurena.Mac.csproj
 ```
 
 This is the recommended way for a quick session — the committed default stays `Enabled: false`.

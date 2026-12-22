@@ -302,7 +302,7 @@ leaves the album fully working in place.
 
 ## Observability — the Workflows tab
 
-A host tab (`Aurena/Hosts/Workflows/WorkflowsHubViewModel`) shows the engine's live state. It draws each
+A host tab (`Aurena.App/Hosts/Workflows/WorkflowsHubViewModel`) shows the engine's live state. It draws each
 workflow as a left-to-right chain of node cards, keeps a database-backed history (`MaxRecent` is a *retention*
 limit, not a display one), and offers per-row **cancel / retry / delete** — retry resuming at the faulted node. The engine
 publishes an immutable **`WorkflowStatusChangedEvent`** (an `IIntegrationEvent` in

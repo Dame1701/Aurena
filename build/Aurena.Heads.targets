@@ -1,0 +1,292 @@
+<Project>
+
+    <!-- Where Plugins/Directory.Build.targets stages every plugin build, whichever head asked for it.
+         Spelled at target time because Configuration is not final while the props are read. -->
+    <Target Name="ResolvePluginStageDir">
+        <PropertyGroup>
+            <AurenaPluginStageDir>$([MSBuild]::NormalizeDirectory('$(AurenaHeadsDir)', '..', 'artifacts', 'plugins', '$(Configuration)'))</AurenaPluginStageDir>
+        </PropertyGroup>
+    </Target>
+
+    <!-- Defensively prune what no current plugin project produces from the shared staging dir:
+         - `*.Tests` directories. Test projects sit under Plugins/ but are not plugins; the
+           CopyPluginAfterBuild gate (Plugins/Directory.Build.targets) stops new test output being staged,
+           but it cannot remove dirs left behind by a pre-gate build or a branch switch to an older commit.
+           A stale `*.Plugin.Tests` dir carries a full-closure copy of its plugin-under-test, which the
+           scanner then loads from the test dir's path, colliding with the real plugin in the default load
+           context ("Assembly with same name is already loaded") and dropping its tab.
+         - Folders left by a RENAMED or removed plugin. PluginManager loads <dir>/<dir>.dll from every
+           subfolder of the Plugins output, so e.g. after Album.Plugin -> Albums.Plugin the old dir would
+           load as a second, duplicate plugin and crash startup on a duplicate key. CopyPluginAfterBuild
+           only wipes and recreates the folder for a plugin's CURRENT AssemblyName, so it can never remove
+           one under the old name. A head references every plugin it ships, so any staged folder whose name
+           is not one of those references is stale.
+         Names are semicolon-delimited and bracketed so a Contains test matches a whole folder name
+         (';Albums.Plugin;') and never a substring (guards Album.Plugin vs Albums.Plugin). The extra
+         non-plugin ProjectReference names (Aurena.App, …) are inert: they can never equal a staged folder
+         name, which is always a plugin's assembly name. -->
+    <Target Name="PruneStagedPlugins" AfterTargets="Build" DependsOnTargets="ResolvePluginStageDir">
+        <PropertyGroup>
+            <_KnownPluginNames>;@(ProjectReference->'%(Filename)', ';');</_KnownPluginNames>
+        </PropertyGroup>
+        <ItemGroup Condition="Exists('$(AurenaPluginStageDir)')">
+            <_StagedPluginDir Include="$([System.IO.Directory]::GetDirectories('$(AurenaPluginStageDir)'))"/>
+            <_StalePluginDir Include="@(_StagedPluginDir)"
+                             Condition="!$(_KnownPluginNames.Contains(';%(Filename)%(Extension);')) or $([System.String]::Copy('%(Filename)%(Extension)').EndsWith('.Tests'))"/>
+        </ItemGroup>
+        <Message Condition="'@(_StalePluginDir)' != ''" Importance="high" Text="Pruning stale plugin dirs from the plugin staging dir: @(_StalePluginDir->'%(Filename)%(Extension)')"/>
+        <RemoveDir Directories="@(_StalePluginDir)"/>
+    </Target>
+
+    <!-- Give a plain build its Plugins folder next to the executable, which is where PluginManager looks
+         (AppContext.BaseDirectory/Plugins). Skipped for a RID-specific build: that is a publish, which
+         copies the staged plugins itself (CopyPluginsToPublishDir) and has no use for a second
+         several-hundred-MB copy in the intermediate output. Folders in the output that the staging dir no
+         longer holds are removed, for the same renamed-plugin reason as above. -->
+    <Target Name="CopyPluginsToOutput" AfterTargets="PruneStagedPlugins" Condition="'$(RuntimeIdentifier)' == ''">
+        <PropertyGroup>
+            <_OutPluginsDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(OutDir)', 'Plugins'))</_OutPluginsDir>
+        </PropertyGroup>
+        <ItemGroup Condition="Exists('$(AurenaPluginStageDir)')">
+            <_StagedPluginFile Include="$(AurenaPluginStageDir)**\*.*"/>
+        </ItemGroup>
+        <Copy SourceFiles="@(_StagedPluginFile)"
+              DestinationFiles="@(_StagedPluginFile->'$(_OutPluginsDir)%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true"/>
+        <ItemGroup Condition="Exists('$(_OutPluginsDir)')">
+            <_OutPluginDir Include="$([System.IO.Directory]::GetDirectories('$(_OutPluginsDir)'))"/>
+            <_StaleOutPluginDir Include="@(_OutPluginDir)" Condition="!Exists('$(AurenaPluginStageDir)%(Filename)%(Extension)')"/>
+        </ItemGroup>
+        <Message Condition="'@(_StaleOutPluginDir)' != ''" Importance="high" Text="Pruning stale plugin dirs from Plugins output: @(_StaleOutPluginDir->'%(Filename)%(Extension)')"/>
+        <RemoveDir Directories="@(_StaleOutPluginDir)"/>
+    </Target>
+
+    <!-- dotnet publish overlays files and never clears PublishDir, so a removed or renamed assembly
+         (or a dropped plugin) lingers across publishes. Wipe the target dir first for a clean output.
+         Hooked on PrepareForPublish (not Publish) so it runs before the SDK copies the host's files
+         into PublishDir; hooking Publish would delete them after the fact. Gated on PublishDir so it
+         only runs during a real publish, never on an empty path. -->
+    <!-- RemoveDir intermittently fails with MSB3231 ("Directory not empty") on large/deep trees: it
+         deletes the files then races the OS to drop the now-empty dir (worse on macOS, where Spotlight's
+         mdworker briefly holds freshly written files — e.g. the ~331MB self-contained .app bundle). Retry
+         a few times so a transient lock doesn't fail the whole publish. -->
+    <UsingTask TaskName="RobustRemoveDir" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <Directory ParameterType="System.String" Required="true"/>
+        </ParameterGroup>
+        <Task>
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                for (var attempt = 1; System.IO.Directory.Exists(Directory); attempt++)
+                {
+                    try { System.IO.Directory.Delete(Directory, true); }
+                    catch (System.IO.IOException) when (attempt < 5) { System.Threading.Thread.Sleep(300); }
+                    catch (System.UnauthorizedAccessException) when (attempt < 5) { System.Threading.Thread.Sleep(300); }
+                }
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
+    <Target Name="CleanPublishDir" BeforeTargets="PrepareForPublish" Condition="'$(PublishDir)' != ''">
+        <RobustRemoveDir Directory="$(PublishDir)"/>
+    </Target>
+
+    <!-- Copy plugins into the publish output.
+         The CopyPluginAfterBuild target (in Plugins/Directory.Build.targets) places each
+         plugin's output under artifacts/plugins/<Configuration>/<PluginName>/, shared by every head,
+         so a RID-specific publish reads from there rather than from its own RID-specific output dir. -->
+    <!-- $(ExcludedPlugins) is a semicolon-separated list of plugin folder names (= each plugin's
+         AssemblyName) to leave OUT of the published output — e.g. the Pi kiosk profile drops
+         AudioTransformation.Plugin (CD ripping/encoding) which makes no sense on the appliance.
+         The Kiosk (Kiosk.Plugin) plugin is the inverse: it is a Pi-appliance-only feature, so it is
+         excluded from EVERY publish by default and a profile opts back in with IncludeKioskPlugin=true
+         (only the Pi5 profile does). Default-out means a new desktop profile can never accidentally ship
+         it. The effective set is computed here, at target-execution time, so it doesn't depend on whether
+         a publish profile's properties were imported before or after the project body. -->
+    <Target Name="CopyPluginsToPublishDir" AfterTargets="Publish">
+        <PropertyGroup>
+            <_PluginsSourceDir>$(AurenaPluginStageDir)</_PluginsSourceDir>
+            <_EffectiveExcludedPlugins Condition="'$(IncludeKioskPlugin)' == 'true'">$(ExcludedPlugins)</_EffectiveExcludedPlugins>
+            <_EffectiveExcludedPlugins Condition="'$(IncludeKioskPlugin)' != 'true'">$(ExcludedPlugins);Kiosk.Plugin</_EffectiveExcludedPlugins>
+        </PropertyGroup>
+        <ItemGroup>
+            <_ExcludedPlugin Include="$(_EffectiveExcludedPlugins)"/>
+            <_ExcludedPluginFiles Include="@(_ExcludedPlugin->'$(_PluginsSourceDir)/%(Identity)/**/*.*')"/>
+            <_PublishPluginFiles Include="$(_PluginsSourceDir)/**/*.*" Exclude="@(_ExcludedPluginFiles)"/>
+        </ItemGroup>
+        <Message Condition="'$(_EffectiveExcludedPlugins)' != ''" Importance="high" Text="Excluding plugins from publish: $(_EffectiveExcludedPlugins)"/>
+        <Copy SourceFiles="@(_PublishPluginFiles)" DestinationFolder="$(PublishDir)Plugins/%(RecursiveDir)" SkipUnchangedFiles="true"/>
+    </Target>
+
+    <!-- Prune each published plugin's runtimes/ tree down to the publish RID.
+         Plugins with CopyLocalLockFileAssemblies=true (RetroFormats) drag the full multi-RID NuGet
+         runtimes tree — all ~26 architectures, incl. ~360MB of win-* binaries — into their staged
+         output. Only the publish RID's natives can ever load on the target, so the rest is pure
+         wrong-arch bloat (~550MB). RID-specific publishes only. Runs alongside the slim/R2R staging;
+         it only touches native runtimes/<rid>/ folders, never the managed plugin dlls crossgen copies. -->
+    <UsingTask TaskName="PrunePluginRuntimes" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <PluginsRoot ParameterType="System.String" Required="true"/>
+            <Rid ParameterType="System.String" Required="true"/>
+        </ParameterGroup>
+        <Task>
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                if (System.IO.Directory.Exists(PluginsRoot))
+                {
+                    foreach (var runtimesDir in System.IO.Directory.GetDirectories(PluginsRoot, "runtimes", System.IO.SearchOption.AllDirectories))
+                    {
+                        foreach (var ridDir in System.IO.Directory.GetDirectories(runtimesDir))
+                        {
+                            if (!string.Equals(System.IO.Path.GetFileName(ridDir), Rid, System.StringComparison.OrdinalIgnoreCase))
+                            {
+                                System.IO.Directory.Delete(ridDir, true);
+                            }
+                        }
+                    }
+                }
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
+    <Target Name="PrunePluginRuntimesInPublishDir" AfterTargets="CopyPluginsToPublishDir" Condition="'$(RuntimeIdentifier)' != ''">
+        <PrunePluginRuntimes PluginsRoot="$(PublishDir)Plugins" Rid="$(RuntimeIdentifier)"/>
+    </Target>
+
+    <!-- R2R publish only: crossgen each plugin's own assemblies in place.
+         The R2R flag never reaches the plugins on its own (they are build-only ProjectReferences,
+         staged as plain IL by CopyPluginsToPublishDir), and they are deliberately slim so the SDK's
+         crossgen can't resolve Avalonia/Core to build their R2R images. So each plugin is published
+         to a throwaway temp dir with R2RPluginPublish=true — which re-includes its full closure purely
+         so the SDK's own crossgen has every reference — and then only the plugin's own R2R'd dlls are
+         copied back over the slim staged files (matched by filename against what the slim staging
+         already placed). Shared/host assemblies keep coming from the host's R2R closure in the publish
+         root; the slim deps.json/runtimeconfig.json are left untouched (.dll-only copy-back). Dormant
+         on normal publishes. -->
+    <Target Name="CrossgenPluginsForPublish" AfterTargets="CopyPluginsToPublishDir" Condition="'$(PublishReadyToRun)' == 'true' and '$(CrossgenPlugins)' != 'false'">
+        <PropertyGroup>
+            <_R2RPluginTempRoot>$(MSBuildProjectDirectory)/obj/r2r-plugins</_R2RPluginTempRoot>
+        </PropertyGroup>
+        <ItemGroup>
+            <_R2RPluginProject Include="@(ProjectReference)" Condition="$([System.String]::Copy('%(Identity)').Contains('Plugins'))"/>
+        </ItemGroup>
+        <RemoveDir Directories="$(_R2RPluginTempRoot)"/>
+        <!-- Publish each plugin via a real `dotnet publish` in its own process (not the in-build <MSBuild>
+             task). The plugins are restored as part of the solution WITHOUT R2R props (the build-only refs
+             undefine them), and an in-build <MSBuild> Publish reuses that pre-R2R evaluation and silently
+             no-ops crossgen (assemblies come out plain IL). A fresh `dotnet publish` does its own restore +
+             evaluation with the R2R props, so crossgen actually runs — exactly as a standalone publish
+             would. R2RPluginPublish=true re-includes the full closure so crossgen can resolve every
+             reference; only the plugin's own R2R'd dlls are copied back below. -->
+        <Exec Command="dotnet publish &quot;%(_R2RPluginProject.FullPath)&quot; -c $(Configuration) -r $(RuntimeIdentifier) --no-self-contained -p:PublishReadyToRun=true -p:R2RPluginPublish=true -p:PublishSingleFile=false -p:PublishDir=&quot;$(_R2RPluginTempRoot)/%(_R2RPluginProject.Filename)/&quot;" WorkingDirectory="$(MSBuildProjectDirectory)"/>
+        <ItemGroup>
+            <_R2RPluginDll Include="$(_R2RPluginTempRoot)/**/*.dll"/>
+            <_R2RPluginDllToCopy Include="@(_R2RPluginDll)" Condition="Exists('$(PublishDir)Plugins/%(_R2RPluginDll.RecursiveDir)%(_R2RPluginDll.Filename)%(_R2RPluginDll.Extension)')"/>
+        </ItemGroup>
+        <Copy SourceFiles="@(_R2RPluginDllToCopy)" DestinationFiles="@(_R2RPluginDllToCopy->'$(PublishDir)Plugins/%(RecursiveDir)%(Filename)%(Extension)')" OverwriteReadOnlyFiles="true"/>
+        <!-- Clean up after ourselves: the temp closure dir, plus the RID-specific build dirs that the
+             per-plugin `dotnet publish -r <rid>` above leaves under each plugin's own bin. Left behind,
+             those get re-globbed into the slim staging dir on the next build (the CopyPluginAfterBuild
+             exclude already ignores them, but removing them keeps the tree tidy and the exclude honest). -->
+        <ItemGroup>
+            <_StaleRidBuildDir Include="@(_R2RPluginProject->'%(RootDir)%(Directory)bin/$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)')"/>
+        </ItemGroup>
+        <RemoveDir Directories="$(_R2RPluginTempRoot);@(_StaleRidBuildDir)"/>
+    </Target>
+
+    <!-- Bundle Chromaprint's fpcalc next to the app so AcoustID fingerprinting works out of the box
+         on every distributable, with no package-manager step for the user. FpcalcService.ResolveFpcalcPath
+         already prefers a copy in AppContext.BaseDirectory over PATH, so staging the binary into
+         PublishDir is the whole wiring — no code change, and every downstream packaging script picks it
+         up for free (the macOS .app move, the AppImage/Flatpak/Pi5 `cp -a` of the publish dir).
+
+         The official release binaries are single self-contained executables (Windows/macOS link only
+         system libraries; the Linux ones are fully static, so they carry no glibc floor of their own and
+         stay safe inside the Ubuntu-22.04 AppImage container and the Flatpak sandbox). Each is fetched
+         from the upstream GitHub release, cached under ~/.cache/aurena/fpcalc so repeat publishes are
+         offline, and checksum-verified on every publish — a substituted or truncated download fails the
+         build rather than shipping. Too large (and too much a third-party artefact) to check into the
+         repo, hence the same fetch-and-cache shape as build-scripts/macos/fetch-gstreamer-framework.sh.
+
+         Ordering: listed in ZipWindowsPublish's and CreateMacAppBundle's DependsOnTargets so it has
+         staged the binary before the zip is taken / the payload is moved into Aurena.app/Contents/MacOS.
+         AfterTargets="Publish" covers Linux, which has no such packaging target (MSBuild runs a target
+         once per build, so the dependency edges only enforce order, they don't re-run it).
+
+         macOS note: the upstream binary is ad-hoc "linker-signed", which runs but is not notarizable —
+         Aurena.Mac/macOS/seal-app.sh re-signs it with the rest of the bundle's native code.
+
+         Set BundleFpcalc=false to publish without it (the app then falls back to PATH, and
+         fingerprinting is unavailable unless the user installs Chromaprint themselves). -->
+    <PropertyGroup>
+        <FpcalcVersion Condition="'$(FpcalcVersion)' == ''">1.6.1</FpcalcVersion>
+        <FpcalcCacheDir Condition="'$(FpcalcCacheDir)' == ''">$([System.IO.Path]::Combine($([System.Environment]::GetFolderPath(SpecialFolder.UserProfile)), '.cache', 'aurena', 'fpcalc'))</FpcalcCacheDir>
+    </PropertyGroup>
+
+    <!-- Publish RID -> upstream release asset. Sha256 is of the downloaded archive; re-take all of them
+         when bumping $(FpcalcVersion) (shasum -a 256 on each asset). A RID absent from this table simply
+         gets no bundled fpcalc — upstream ships no Windows arm64 build, so win-arm64 takes the x86_64
+         one and runs it under emulation. -->
+    <ItemGroup>
+        <FpcalcRelease Include="win-x64"      Platform="windows-x86_64"  Archive="zip"     Sha256="735d6182b38e9f364b84ce6f4ccd682c75e2851de89735711d6b762d12b92a4e"/>
+        <FpcalcRelease Include="win-arm64"    Platform="windows-x86_64"  Archive="zip"     Sha256="735d6182b38e9f364b84ce6f4ccd682c75e2851de89735711d6b762d12b92a4e"/>
+        <FpcalcRelease Include="osx-arm64"    Platform="macos-arm64"     Archive="tar.gz"  Sha256="254f23cb2d290069ba1d3d28199414fbf66d2054fc2f6821c2fc62ed39470a95"/>
+        <FpcalcRelease Include="osx-x64"      Platform="macos-x86_64"    Archive="tar.gz"  Sha256="0de8947c09dd93c44cece2f5947d408136a3b6692eed726d1f109506500bd773"/>
+        <FpcalcRelease Include="linux-x64"    Platform="linux-x86_64"    Archive="tar.gz"  Sha256="fc16cd37a70168040bc9ceb45f1d4d1216f5a75bc4c9cf8564bea70ac6a45733"/>
+        <FpcalcRelease Include="linux-arm64"  Platform="linux-arm64"     Archive="tar.gz"  Sha256="7eaf5d655c4aa172ab28e3c870b8bb61dd2c327ac94de145676f88842cf6215a"/>
+    </ItemGroup>
+
+    <Target Name="StageBundledFpcalc" AfterTargets="Publish" Condition="'$(RuntimeIdentifier)' != '' and '$(PublishDir)' != '' and '$(BundleFpcalc)' != 'false'">
+        <PropertyGroup>
+            <_FpcalcPlatform>@(FpcalcRelease->WithMetadataValue('Identity', '$(RuntimeIdentifier)')->'%(Platform)')</_FpcalcPlatform>
+            <_FpcalcArchiveExt>@(FpcalcRelease->WithMetadataValue('Identity', '$(RuntimeIdentifier)')->'%(Archive)')</_FpcalcArchiveExt>
+            <_FpcalcSha256>@(FpcalcRelease->WithMetadataValue('Identity', '$(RuntimeIdentifier)')->'%(Sha256)')</_FpcalcSha256>
+        </PropertyGroup>
+        <Warning Condition="'$(_FpcalcPlatform)' == ''"
+                 Text="StageBundledFpcalc: no upstream fpcalc build mapped for RID '$(RuntimeIdentifier)' — publishing without it (fingerprinting will need an fpcalc on PATH). Add the RID to the FpcalcRelease table if upstream ships one."/>
+
+        <PropertyGroup Condition="'$(_FpcalcPlatform)' != ''">
+            <_FpcalcAsset>chromaprint-fpcalc-$(FpcalcVersion)-$(_FpcalcPlatform)</_FpcalcAsset>
+            <_FpcalcUrl>https://github.com/acoustid/chromaprint/releases/download/v$(FpcalcVersion)/$(_FpcalcAsset).$(_FpcalcArchiveExt)</_FpcalcUrl>
+            <_FpcalcArchive>$([System.IO.Path]::Combine('$(FpcalcCacheDir)', '$(_FpcalcAsset).$(_FpcalcArchiveExt)'))</_FpcalcArchive>
+            <_FpcalcExeName>fpcalc</_FpcalcExeName>
+            <_FpcalcExeName Condition="'$(_FpcalcArchiveExt)' == 'zip'">fpcalc.exe</_FpcalcExeName>
+            <_FpcalcExe>$([System.IO.Path]::Combine('$(FpcalcCacheDir)', '$(_FpcalcAsset)', '$(_FpcalcExeName)'))</_FpcalcExe>
+        </PropertyGroup>
+
+        <DownloadFile Condition="'$(_FpcalcPlatform)' != '' and !Exists('$(_FpcalcArchive)')" SourceUrl="$(_FpcalcUrl)" DestinationFolder="$(FpcalcCacheDir)" DestinationFileName="$(_FpcalcAsset).$(_FpcalcArchiveExt)" Retries="2"/>
+
+        <!-- Verify every publish, not only on download: a cached file can rot, and the check is what
+             makes "fetch a binary from the internet and ship it" safe to do unattended. -->
+        <GetFileHash Condition="'$(_FpcalcPlatform)' != ''" Files="$(_FpcalcArchive)" Algorithm="SHA256">
+            <Output TaskParameter="Hash" PropertyName="_FpcalcActualSha256"/>
+        </GetFileHash>
+        <Error Condition="'$(_FpcalcPlatform)' != '' and '$(_FpcalcActualSha256.ToLowerInvariant())' != '$(_FpcalcSha256.ToLowerInvariant())'"
+               Text="fpcalc download failed verification: '$(_FpcalcArchive)' hashes to $(_FpcalcActualSha256), expected $(_FpcalcSha256). Delete the cached file and republish, or update the FpcalcRelease table if you bumped FpcalcVersion."/>
+
+        <!-- The .zip goes through MSBuild's Unzip task; .tar.gz has no MSBuild equivalent, so it shells
+             out to tar — present on macOS/Linux, and bsdtar ships as tar.exe on Windows 10+ for the
+             cross-publish case. tar also preserves the executable bit that the Unix binaries need. -->
+        <Unzip Condition="'$(_FpcalcArchiveExt)' == 'zip' and !Exists('$(_FpcalcExe)')" SourceFiles="$(_FpcalcArchive)" DestinationFolder="$(FpcalcCacheDir)"/>
+        <Exec Condition="'$(_FpcalcArchiveExt)' == 'tar.gz' and !Exists('$(_FpcalcExe)')" Command="tar -xzf &quot;$(_FpcalcArchive)&quot; -C &quot;$(FpcalcCacheDir)&quot;"/>
+        <Error Condition="'$(_FpcalcPlatform)' != '' and !Exists('$(_FpcalcExe)')" Text="fpcalc archive extracted but '$(_FpcalcExe)' is missing — the upstream asset layout changed."/>
+
+        <Copy Condition="'$(_FpcalcPlatform)' != ''" SourceFiles="$(_FpcalcExe)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true"/>
+        <!-- MSBuild's Copy does not carry the Unix mode across, and an fpcalc without +x is a
+             Win32Exception at the first fingerprint. Harmless where chmod does not apply. -->
+        <Exec Condition="'$(_FpcalcPlatform)' != '' and '$(_FpcalcArchiveExt)' != 'zip'" Command="chmod +x &quot;$(PublishDir)$(_FpcalcExeName)&quot;"/>
+
+        <!-- fpcalc is LGPL-2.1-or-later and statically links FFmpeg; we redistribute the upstream
+             binary verbatim and invoke it as a separate process, so the notice + source pointer travel
+             with it in every distributable. The text lives in build/fpcalc-NOTICE.txt with the version
+             and asset URL substituted in, so $(FpcalcVersion) above stays the only place a version bump
+             is edited. Escaping the semicolons keeps MSBuild from splitting the text into items. -->
+        <PropertyGroup Condition="'$(_FpcalcPlatform)' != ''">
+            <_FpcalcNoticeText>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../build/fpcalc-NOTICE.txt').Replace('@FPCALC_EXE@', '$(_FpcalcExeName)').Replace('@FPCALC_VERSION@', '$(FpcalcVersion)').Replace('@FPCALC_URL@', '$(_FpcalcUrl)').Replace(';', '%3B'))</_FpcalcNoticeText>
+        </PropertyGroup>
+        <WriteLinesToFile Condition="'$(_FpcalcPlatform)' != ''" File="$(PublishDir)fpcalc-NOTICE.txt" Lines="$(_FpcalcNoticeText)" Overwrite="true" WriteOnlyWhenDifferent="true"/>
+        <!-- LGPL 2.1 §1 wants the licence itself to travel with the binary, not just a link to it. -->
+        <Copy Condition="'$(_FpcalcPlatform)' != ''" SourceFiles="$(MSBuildProjectDirectory)/../build/fpcalc-LICENSE.txt" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true"/>
+
+        <Message Condition="'$(_FpcalcPlatform)' != ''" Importance="high" Text="Bundled fpcalc $(FpcalcVersion) ($(_FpcalcPlatform)) into $(PublishDir)"/>
+    </Target>
+
+</Project>

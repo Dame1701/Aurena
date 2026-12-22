@@ -1,8 +1,8 @@
 <Project>
 
     <!--
-      Copies each plugin's build output into the main app's Plugins folder.
-      Runs after every plugin build, whether triggered directly or via Aurena's build-only ProjectReferences.
+      Copies each plugin's build output into one shared staging folder, independent of any platform head.
+      Runs after every plugin build, whether triggered directly or via a head's build-only ProjectReferences.
   
       The solution root is computed from $(MSBuildThisFileDirectory) (this targets file always lives at
       <solution>/Plugins/) rather than the project dir, so it is independent of how deeply the plugin
@@ -11,8 +11,9 @@
       always set).
 
       Plugin layout:   <solution>/Plugins/{Feature,Core}/<PluginName>/
-      App output:      <solution>/Aurena/bin/<Configuration>/<TargetFramework>/
-      Plugins folder:  <solution>/Aurena/bin/<Configuration>/<TargetFramework>/Plugins/<PluginName>/  (flat)
+      Staging folder:  <solution>/artifacts/plugins/<Configuration>/<PluginName>/  (flat)
+      Each head (Aurena.Mac/.Windows/.Linux, via build/Aurena.Heads.targets) copies the staged tree into
+      its own output's Plugins folder, or into the publish output.
     -->
     <!-- EfTooling and R2RPluginPublish both force the shared ProjectReferences copy-local so the plugin
          output is a full closure: EfTooling so `dotnet ef` design-time context creation can load
@@ -29,11 +30,11 @@
         <PackageReference Update="@(PackageReference)" ExcludeAssets=""/>
     </ItemGroup>
 
-    <!-- Skip staging into the app Plugins folder during EfTooling / R2R temp publishes (their output is
+    <!-- Skip staging into the plugin staging folder during EfTooling / R2R temp publishes (their output is
          a deliberately bloated full closure that would pollute / duplicate assemblies in the host), and
          for test projects — they sit under Plugins/ but are not plugins. Staging a `*.Plugin.Tests`
          project drops its full-closure copy of the plugin-under-test (CopyLocalLockFileAssemblies=true)
-         into the host Plugins folder; the scanner then loads that duplicate from the test dir's path,
+         into the plugin staging folder; the scanner then loads that duplicate from the test dir's path,
          colliding with the real plugin in the default load context ("Assembly with same name is already
          loaded") and the plugin's tab disappears. -->
     <!-- StageAsPlugin=false opts a project out of staging: it sits under Plugins/ but is a dependency of
@@ -46,7 +47,7 @@
             <!-- This targets file lives at <solution>/Plugins/, so one level up is the solution root —
                  depth-independent, unlike walking up from the (variably-nested) project dir. -->
             <_SolutionRoot>$([MSBuild]::NormalizeDirectory($(MSBuildThisFileDirectory), '..'))</_SolutionRoot>
-            <PluginsDir>$(_SolutionRoot)Aurena\bin\$(Configuration)\$(TargetFramework)\Plugins</PluginsDir>
+            <PluginsDir>$(_SolutionRoot)artifacts\plugins\$(Configuration)</PluginsDir>
         </PropertyGroup>
         <!-- Wipe the staging dir first so removed packages don't leave stale DLLs behind. -->
         <RemoveDir Directories="$(PluginsDir)\$(AssemblyName)"/>
@@ -74,7 +75,7 @@
             Condition="'$(EfTooling)' != 'true' and '$(R2RPluginPublish)' != 'true' and '$(StageAsPlugin)' == 'false'">
         <PropertyGroup>
             <_SolutionRoot>$([MSBuild]::NormalizeDirectory($(MSBuildThisFileDirectory), '..'))</_SolutionRoot>
-            <PluginsDir>$(_SolutionRoot)Aurena\bin\$(Configuration)\$(TargetFramework)\Plugins</PluginsDir>
+            <PluginsDir>$(_SolutionRoot)artifacts\plugins\$(Configuration)</PluginsDir>
         </PropertyGroup>
         <RemoveDir Directories="$(PluginsDir)\$(AssemblyName)"/>
     </Target>

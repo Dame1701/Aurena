@@ -71,7 +71,7 @@ verify with the offenders' `.csproj` references before choosing the home.)
 
 **Known-unguarded sites to convert** (audit each before wrapping — skip any that already try/catch to
 avoid double-logging):
-- `Aurena/Hosts/Workflows/WorkflowsHubViewModel.cs:65` — `_ = ApplyRetentionAsync()` (fired from ctor).
+- `Aurena.App/Hosts/Workflows/WorkflowsHubViewModel.cs:65` — `_ = ApplyRetentionAsync()` (fired from ctor).
 - `Plugins/Feature/Album.Plugin/Tracks/TrackListViewModel.cs:248` — `_ = LoadTracksAsync(...)`.
 - `Plugins/Feature/Album.Plugin/Tracks/TrackListViewModel.cs:430` — `_ = ReloadOpenAlbumAsync(...)`.
 
@@ -181,7 +181,7 @@ existing view/drag tests (if any) pass.
 
 ## Item 6 (optional) — Split SkinService's file-watcher concern 🟢 hygiene, do only if time
 
-**File:** `Aurena/Skins/SkinService.cs` (982 lines — the largest first-party file, but cohesive, **not** a
+**File:** `Aurena.App/Skins/SkinService.cs` (982 lines — the largest first-party file, but cohesive, **not** a
 god class). Not a defect; only tackle if you want to reduce the file.
 
 **Refactor:** the live-reload / `FileSystemWatcher` concern (`StartWatching`/`StopWatching`/

@@ -8,7 +8,7 @@
 > under-weighting. DSD and CUE are scoped but deliberately deferred, each for a stated reason.
 >
 > Every claim about decoder availability in this document was **measured against the framework this
-> repo ships** (`Aurena/macOS/GStreamer.framework`), not read off a feature matrix. The commands
+> repo ships** (`Aurena.Mac/macOS/GStreamer.framework`), not read off a feature matrix. The commands
 > that produced each result are in §3 so any of it can be re-checked after a GStreamer bump.
 
 ## 1. The mechanism — what makes a format supported
@@ -83,7 +83,7 @@ add that guard first.
 Measured against the shipped trimmed framework. Reproduce with:
 
 ```sh
-FW=Aurena/macOS/GStreamer.framework/Versions/1.0
+FW=Aurena.Mac/macOS/GStreamer.framework/Versions/1.0
 export DYLD_FALLBACK_LIBRARY_PATH=$FW/lib GST_PLUGIN_SYSTEM_PATH=$FW/lib/gstreamer-1.0 \
        GST_PLUGIN_PATH="" GST_PLUGIN_SCANNER=$FW/libexec/gstreamer-1.0/gst-plugin-scanner \
        GST_REGISTRY=$(mktemp).bin
@@ -234,7 +234,7 @@ DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib dotnet test Aurena.Tests/Aurena.Tes
 build-scripts/macos/fetch-gstreamer-framework.sh    # the .pkg is cached in ~/.cache/aurena/gstreamer
 
 # Probe the trimmed framework directly (how every claim in §3 was measured).
-FW=Aurena/macOS/GStreamer.framework/Versions/1.0
+FW=Aurena.Mac/macOS/GStreamer.framework/Versions/1.0
 export DYLD_FALLBACK_LIBRARY_PATH=$FW/lib GST_PLUGIN_SYSTEM_PATH=$FW/lib/gstreamer-1.0 \
        GST_PLUGIN_PATH="" GST_PLUGIN_SCANNER=$FW/libexec/gstreamer-1.0/gst-plugin-scanner \
        GST_REGISTRY=$(mktemp).bin

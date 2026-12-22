@@ -2,8 +2,8 @@
 #
 # Fetch + trim the official relocatable GStreamer.framework for macOS bundling (Phase 3).
 #
-# Produces Aurena/macOS/GStreamer.framework, which the osx publish stages into
-# Aurena.app/Contents/Frameworks when built with -p:UseBundledGStreamer=true (see Aurena.csproj),
+# Produces Aurena.Mac/macOS/GStreamer.framework, which the osx publish stages into
+# Aurena.app/Contents/Frameworks when built with -p:UseBundledGStreamer=true (see Aurena.Mac.csproj),
 # and which Program.EnsureBundledGStreamer points DYLD + the GST_* vars at on launch.
 #
 # Steps: download the runtime .pkg (cached) -> extract without sudo -> keep only the plugins in our
@@ -25,7 +25,7 @@ ARCH="${ARCH:-arm64}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-DEST="${DEST:-$REPO_ROOT/Aurena/macOS/GStreamer.framework}"
+DEST="${DEST:-$REPO_ROOT/Aurena.Mac/macOS/GStreamer.framework}"
 CACHE_DIR="${CACHE_DIR:-$HOME/.cache/aurena/gstreamer}"
 
 PKG_NAME="gstreamer-1.0-${GST_VERSION}-universal.pkg"
@@ -274,4 +274,4 @@ mkdir -p "$(dirname "$DEST")"
 ditto "$STAGE" "$DEST"
 SIZE="$(du -sh "$DEST" | cut -f1)"
 log "Done: $DEST ($SIZE, GStreamer $GST_VERSION, $ARCH)"
-log "Build the bundle with:  dotnet publish Aurena/Aurena.csproj -c Release -r osx-arm64 --self-contained -p:UseBundledGStreamer=true"
+log "Build the bundle with:  dotnet publish Aurena.Mac/Aurena.Mac.csproj -c Release -r osx-arm64 --self-contained -p:UseBundledGStreamer=true"

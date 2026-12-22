@@ -57,7 +57,7 @@ Every one of the 6 categories maps to exactly one editor, so the "host never nam
 
 **Changed:**
 - `Aurena.UI/Editors/ServiceCollectionExtensions.cs` — register the 3 new editors as `EditorViewModel` singletons, each passing `sp.GetServices<ISettingsSection>()`; repurpose the Settings registration to the Library editor.
-- `Aurena/Hosts/EditorsHostView.axaml.cs` `RegisterEditorDataTemplates()` — add:
+- `Aurena.App/Hosts/EditorsHostView.axaml.cs` `RegisterEditorDataTemplates()` — add:
   ```
   RegisterTemplate(typeof(LibraryEditorViewModel),      typeof(LibraryEditorView));
   RegisterTemplate(typeof(ConnectivityEditorViewModel), typeof(SettingsSectionListView));

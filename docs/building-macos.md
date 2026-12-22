@@ -29,35 +29,42 @@ That's it. The script:
 
 1. Fetches + trims the GStreamer framework if it isn't already present (runs
    `fetch-gstreamer-framework.sh` for you the first time).
-2. Publishes a self-contained `osx-arm64` build with the framework bundled inside the `.app`.
-3. Ad-hoc signs every native binary.
-4. Builds `dist/macos/Aurena-<version>-arm64.dmg` — a styled window (background art, laid-out icons,
-   volume icon) via `create-dmg` — and opens it in Finder.
+2. Publishes `Aurena.Mac` (profile `macOS-Arm64-R2R`, `-p:UseBundledGStreamer=true`). The publish
+   itself produces the finished `.app`: framework staged in, every native binary signed, bundle
+   sealed and verified (`Aurena.Mac/macOS/seal-app.sh`, run by the `SealMacApp` target). A bundle that
+   will not seal fails the publish.
+3. Runs `Aurena.Mac/dmg/build-dmg.sh` to build `dist/builds/Aurena-<version>-arm64.dmg` — a styled
+   window (background art, laid-out icons, volume icon) via `create-dmg` — and reveals it in Finder.
+
+The two halves are usable on their own (this is what CI does):
+
+```sh
+dotnet publish Aurena.Mac/Aurena.Mac.csproj -p:PublishProfile=macOS-Arm64-R2R -p:UseBundledGStreamer=true
+# -> Aurena.Mac/bin/Release/net10.0/osx-arm64/publish-r2r/Aurena.app   (add -p:CodesignIdentity="Developer ID Application: ..." for a hardened-runtime signature)
+Aurena.Mac/dmg/build-dmg.sh <path/to/Aurena.app> <output.dmg>
+```
 
 The first run downloads ~146 MB of GStreamer (cached afterwards), so it takes a few minutes;
 later runs are much faster.
 
 ### Faster iteration
 
-The default is a Release build with ReadyToRun (crossgen), which is slow. For a quick test build,
-turn R2R off:
+The profile builds with ReadyToRun (crossgen), which is slow. For a quick test build, publish
+directly with R2R off, then run the DMG script by hand:
 
 ```sh
-PUBLISH_READY_TO_RUN=false ./build-scripts/macos/build-dmg.sh
+dotnet publish Aurena.Mac/Aurena.Mac.csproj -p:PublishProfile=macOS-Arm64-R2R -p:PublishReadyToRun=false -p:UseBundledGStreamer=true
 ```
 
 ### Useful environment variables
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `PUBLISH_READY_TO_RUN` | `true` | Set `false` to skip crossgen for a much faster build. |
-| `CONFIGURATION` | `Release` | Build configuration. |
-| `OPEN_DMG` | `1` | Set `0` to not open the DMG in Finder (e.g. on CI). |
+| `OPEN_DIR` | `1` | Set `0` to not reveal the DMG in Finder (e.g. on CI). |
 | `CODESIGN_IDENTITY` | _(empty)_ | Developer ID for a distributable signed build — see below. |
 | `NOTARY_PROFILE` | _(empty)_ | `notarytool` keychain profile to notarize after signing. |
-| `GST_FRAMEWORK` | `Aurena/macOS/GStreamer.framework` | Path to the bundled framework. |
 | `STYLED` | `1` | Set `0` to build a plain (unstyled) DMG without `create-dmg` (headless CI). |
-| `BACKGROUND` | `Aurena/macOS/aurena-dmg-background@2x.png` | DMG window background (authored @2x). |
+| `BACKGROUND` | `Aurena.Mac/dmg/background@2x.png` | DMG window background (authored @2x). |
 
 ## Running a dev build: you get Homebrew's GStreamer, not the bundled one
 
@@ -82,8 +89,8 @@ stops resolving.
 To exercise the bundled plugins, either build the DMG, or run the Debug binary against the framework:
 
 ```sh
-FW=$PWD/Aurena/macOS/GStreamer.framework/Versions/1.0
-DYLD_FALLBACK_LIBRARY_PATH=$FW/lib GST_PLUGIN_SYSTEM_PATH=$FW/lib/gstreamer-1.0 GST_PLUGIN_SCANNER=$FW/libexec/gstreamer-1.0/gst-plugin-scanner GST_REGISTRY=$TMPDIR/aurena-gstreamer-registry.bin   Aurena/bin/Debug/net10.0/Aurena
+FW=$PWD/Aurena.Mac/macOS/GStreamer.framework/Versions/1.0
+DYLD_FALLBACK_LIBRARY_PATH=$FW/lib GST_PLUGIN_SYSTEM_PATH=$FW/lib/gstreamer-1.0 GST_PLUGIN_SCANNER=$FW/libexec/gstreamer-1.0/gst-plugin-scanner GST_REGISTRY=$TMPDIR/aurena-gstreamer-registry.bin   Aurena.Mac/bin/Debug/net10.0/Aurena
 ```
 
 Those are the four variables `ResolveBundledGStreamerEnv` sets for the real `.app`.
@@ -95,17 +102,19 @@ All live in `build-scripts/macos/`.
 - **`fetch-gstreamer-framework.sh`** — downloads the official GStreamer macOS `.pkg`, assembles a
   relocatable `GStreamer.framework` from its component payloads, trims it to just the plugins and
   libraries Aurena needs (~64 MB, down from ~600 MB installed), ad-hoc signs it, and verifies it.
-  Output: `Aurena/macOS/GStreamer.framework` (git-ignored — too large to check in).
-- **`build-dmg.sh`** — publishes the app, stages the framework into `Aurena.app/Contents/Frameworks`,
-  signs, and packages the styled DMG. Calls the fetch script automatically if the framework is
-  missing.
-- **`dmg-arrange.sh`** — helper for re-tuning the DMG window layout when the background art changes.
+  Output: `Aurena.Mac/macOS/GStreamer.framework` (git-ignored — too large to check in).
+- **`build-dmg.sh`** — local wrapper: fetches the framework if missing, publishes `Aurena.Mac`
+  (which signs and seals the `.app`), runs `Aurena.Mac/dmg/build-dmg.sh`, and collects the DMG in
+  `dist/builds`.
+- **`Aurena.Mac/dmg/build-dmg.sh`** — wraps a finished `.app` in the styled DMG and notarises it
+  (see below). `Aurena.Mac/macOS/seal-app.sh` is the signing step of publish.
+- **`Aurena.Mac/dmg/arrange.sh`** — helper for re-tuning the DMG window layout when the background art changes.
   `build` mounts a writable scratch volume so you can drag the icons / resize the window in Finder,
-  `capture` reads the new window size + icon positions back out (paste them into `build-dmg.sh`'s
+  `capture` reads the new window size + icon positions back out (paste them into `Aurena.Mac/dmg/build-dmg.sh`'s
   layout block), and `clean` unmounts + deletes the scratch image.
 
 You normally only run `build-dmg.sh`. Run `fetch-gstreamer-framework.sh` directly only when bumping
-the GStreamer version (below) or to force a clean re-fetch, and `dmg-arrange.sh` only when reworking
+the GStreamer version (below) or to force a clean re-fetch, and `arrange.sh` only when reworking
 the window styling.
 
 ## Bumping the GStreamer version

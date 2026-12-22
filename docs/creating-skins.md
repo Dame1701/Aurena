@@ -30,8 +30,8 @@ directory:
 | Platform | Path |
 | --- | --- |
 | Windows  | `%LOCALAPPDATA%\Aurena\skins\` |
-| macOS    | `~/Library/Application Support/Aurena/skins/` |
-| Linux    | `~/.local/share/Aurena/skins/` |
+| macOS    | `~/Library/Application Support/Aurena.App/skins/` |
+| Linux    | `~/.local/share/Aurena.App/skins/` |
 
 On first launch Aurena seeds this folder with the bundled example skins (**Aurora**, **Clockwork**,
 **Ember**, **Phosphor**) — open any of them to see a complete, working skin. Installing a skin is

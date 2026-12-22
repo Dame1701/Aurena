@@ -5,8 +5,8 @@ original license; this file reproduces the relevant notices.
 
 | Asset | Use in Aurena | License |
 |-------|---------------|---------|
-| Inter | Default UI font (`Aurena/Assets/Inter.ttf`) | SIL Open Font License 1.1 |
-| IBM Plex Mono | Monospace/numeric font (`Aurena/Assets/IBMPlexMono-Light.ttf`) | SIL Open Font License 1.1 |
+| Inter | Default UI font (`Aurena.App/Assets/Inter.ttf`) | SIL Open Font License 1.1 |
+| IBM Plex Mono | Monospace/numeric font (`Aurena.App/Assets/IBMPlexMono-Light.ttf`) | SIL Open Font License 1.1 |
 | Phosphor Icons | Icon path data rendered by `AppIcon` | MIT |
 | IconPacks.Avalonia | Vendored icon enum + path-data source (`Avalonia/IconPacks.Avalonia-main/`) | MIT |
 | Git Credential Manager | OS credential-store interop derived under `Aurena.Infrastructure/Security/` | MIT |
@@ -20,7 +20,7 @@ original license; this file reproduces the relevant notices.
 Every Aurena distributable ships the official, **unmodified** `fpcalc` executable from
 [Chromaprint](https://github.com/acoustid/chromaprint) beside the app, and runs it as a separate
 process to fingerprint tracks for AcoustID / MusicBrainz lookup. The binary is fetched from the
-upstream GitHub release at publish time (`StageBundledFpcalc` in `Aurena/Aurena.csproj`) and
+upstream GitHub release at publish time (`StageBundledFpcalc` in `Aurena.Linux/Aurena.Linux.csproj`) and
 checksum-verified; Aurena links against no part of it.
 
 Chromaprint is licensed under the GNU Lesser General Public License, version 2.1 or later, and the

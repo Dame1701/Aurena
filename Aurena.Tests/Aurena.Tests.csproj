@@ -29,7 +29,7 @@
         <ProjectReference Include="..\Aurena.Audio\Aurena.Audio.csproj"/>
         <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
         <ProjectReference Include="..\Aurena.Infrastructure\Aurena.Infrastructure.csproj"/>
-        <ProjectReference Include="..\Aurena\Aurena.csproj"/>
+        <ProjectReference Include="..\Aurena.App\Aurena.App.csproj"/>
         <ProjectReference Include="..\Aurena.Testing\Aurena.Testing.csproj"/>
     </ItemGroup>
 

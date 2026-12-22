@@ -98,7 +98,7 @@ surface (one file, P/Invokes declared once, "only the plumbing lives here"). `Au
 is the Windows equivalent.
 
 **Settings plumbing** (the pattern, as used by MediaScan / Backup / Onboarding in
-`Aurena/ServiceCollectionExtensions.cs` lines ~96–130):
+`Aurena.App/ServiceCollectionExtensions.cs` lines ~96–130):
 
 1. `services.AddPluginSettings<TSettings>(TSettings.SectionName)` — the live singleton.
 2. `services.AddSettingsPersistence<TChangedEvent>(TSettings.SectionName, (e, s) => { s["Key"] = e.Value; })`
@@ -129,10 +129,10 @@ a file. Retro collections have no artwork yet.
 injected `IDispatcher` seam + `Aurena.UI/Threading/DispatcherExtensions.cs`. Avalonia's UI thread **is**
 the AppKit main thread on macOS, which is what `MediaPlayer.framework` requires.
 
-**macOS bundle:** `Aurena/macOS/Info.plist` already declares `CFBundleIdentifier`
+**macOS bundle:** `Aurena.Mac/macOS/Info.plist` already declares `CFBundleIdentifier`
 `com.damiencgreen.aurena` and `NSPrincipalClass` `NSApplication` — which is exactly what
 `MediaPlayer.framework` needs, so **no plist change is required for Phase 2**. The bundle is assembled
-by the `BundleMacApp` task / `CreateMacAppBundle` target in `Aurena/Aurena.csproj` (~line 534) and
+by the `BundleMacApp` task / `CreateMacAppBundle` target in `Aurena.Linux/Aurena.Linux.csproj` (~line 534) and
 signed by `build-scripts/macos/build-dmg.sh`, which signs **every file in `Contents/MacOS` whatever its
 type** — so a flat `.dylib` there is sealed with no script change. Note the script *relocates
 directories* out of `Contents/MacOS` into `Resources` (line ~110); a flat file is unaffected.
@@ -233,7 +233,7 @@ Pure C#. Every decision above is made and tested here, verifiable on any machine
    (`Play`/`Pause`/`Toggle`/`Next`/`Previous`/`Stop`/`SeekTo(TimeSpan)`).
 2. `Aurena.Core/Playback/ISleepInhibitor.cs` — `Acquire()` / `Release()`, idempotent.
 3. `NullNowPlayingBridge` / `NullSleepInhibitor` — report `None`, do nothing.
-4. `Aurena/Hosts/NowPlaying/NowPlayingCoordinator.cs` — the four `SubscribeAsync` handlers, the four
+4. `Aurena.App/Hosts/NowPlaying/NowPlayingCoordinator.cs` — the four `SubscribeAsync` handlers, the four
    rules above, and `CommandReceived` → `IAudioPlayService` (mirroring `RemoteWebHandlers`, including
    publishing `VolumeChangedEvent` after a volume write).
 5. `SleepInhibitCoordinator` — `MediaPlayerStateChangedEvent` only: acquire on `Playing`, release
@@ -271,6 +271,16 @@ three unticked boxes, and toggling them changes nothing observable yet.
 
 #### As built (2026-09-27)
 
+> **Superseded (platform heads, step 2):** there is no `Aurena.Platform.Windows` project, reflective load or
+> `StageWindowsMediaSurface` target any more, and no `BuildWindowsMediaSurface` switch. The Windows head
+> (`Aurena.Windows`) now targets `net10.0-windows10.0.17763.0` itself and holds `WindowsNowPlayingBridge` (the SMTC
+> code), `WindowsMediaCommands` and `WindowsSleepInhibitor`; each head registers its own bridge and sleep
+> inhibitor through `PlatformIntegration`, and `Aurena.App` keeps only the seam and the null arms. The 24 MB of
+> projections ship in the Windows head's own output. The platform version is 17763 rather than 19041 because
+> `System.Reactive` offers a `net6.0-windows10.0.19041` asset that would pull the whole WindowsDesktop runtime
+> into the head. The sections below describe the design as first built.
+
+
 Solution builds; whole suite green (Aurena.Tests 1378 passed, every other project 0 failed). The **OS Integration**
 section was verified on screen: it renders at the top of General (above Workflows and SMTP), the three
 switches read Off, *respond to the media keys* is greyed until *show what's playing* is on, and the round
@@ -282,7 +292,7 @@ red, restore): anchor-per-tick, volume-source gating, "off" that releases rather
 re-push on re-enable, and the percent→real-time conversion.
 
 Files: `Aurena.Core/Playback/{INowPlayingBridge,ISleepInhibitor,NowPlayingCapabilities,NowPlayingCommand,
-NowPlayingTrack}.cs`; `Aurena/OsIntegration/*` (settings + event, both Null back-ends, both coordinators,
+NowPlayingTrack}.cs`; `Aurena.App/OsIntegration/*` (settings + event, both Null back-ends, both coordinators,
 the section VM + view, `OsIntegrationServiceCollectionExtensions`); `Aurena.Tests/OsIntegration/*`.
 
 **Deviations from the plan above — all deliberate, none re-litigate a decision:**
@@ -295,8 +305,8 @@ the section VM + view, `OsIntegrationServiceCollectionExtensions`); `Aurena.Test
    coordinators subscribe to the changed event themselves and seed from the singleton once in their
    constructor — `LoudnessGainCoordinator`'s shape exactly. Adding a third subscriber to keep a value
    nobody reads would have been pure addition.
-3. **Everything platform-facing lives in `Aurena/OsIntegration/`**, not `Aurena.Audio`: the seams are in Core, but
-   the back-ends belong beside `Aurena.csproj`, which is what builds the macOS bundle the shim goes into.
+3. **Everything platform-facing lives in `Aurena.App/OsIntegration/`**, not `Aurena.Audio`: the seams are in Core, but
+   the back-ends belong beside `Aurena.Mac.csproj`, which is what builds the macOS bundle the shim goes into.
    Phase 2's `MacNowPlayingBridge` + its P/Invoke surface go here.
 4. **The settings section always contributes**, rather than vanishing when `Capabilities == None`. The
    switches are the user's *intent* and are worth remembering on a machine that cannot act on them yet; a
@@ -316,7 +326,7 @@ the section VM + view, `OsIntegrationServiceCollectionExtensions`); `Aurena.Test
 
 ### Phase 2 — macOS (`MediaPlayer.framework` via the shim) ✅ DONE
 
-1. `Aurena/macOS/shim/AurenaMediaShim.m` (+ header) — a flat C ABI over `MPNowPlayingInfoCenter` and
+1. `Aurena.Mac/macOS/shim/AurenaMediaShim.m` (+ header) — a flat C ABI over `MPNowPlayingInfoCenter` and
    `MPRemoteCommandCenter`: `aurena_np_enable(bool acceptCommands)`, `aurena_np_disable()`,
    `aurena_np_set_track(...)`, `aurena_np_set_state(int)`, `aurena_np_set_anchor(double, double, bool)`,
    `aurena_np_set_volume(...)`, and `aurena_np_set_command_callback(fn)` taking a plain function
@@ -346,8 +356,8 @@ surface working on his Mac. The per-item acceptance walk (artwork in the tile, F
 toggle-off) is not individually recorded here, and the second-Mac download test is still the outstanding
 check — the same one the bundle-seal work is waiting on.
 
-Files: `Aurena/macOS/shim/AurenaMediaShim.m`; `Aurena/OsIntegration/{MacMediaShim,MacNowPlayingBridge,
-MacSleepInhibitor}.cs`; `Aurena.Tests/OsIntegration/MacMediaShimTests.cs`; three targets in `Aurena.csproj`
+Files: `Aurena.Mac/macOS/shim/AurenaMediaShim.m`; `Aurena.App/OsIntegration/{MacMediaShim,MacNowPlayingBridge,
+MacSleepInhibitor}.cs`; `Aurena.Tests/OsIntegration/MacMediaShimTests.cs`; three targets in `Aurena.Mac.csproj`
 and the macOS arm of `OsIntegrationServiceCollectionExtensions`.
 
 **Deviations from the plan above — all deliberate:**
@@ -410,10 +420,10 @@ this** — everything below is reasoned and unit-tested, and the acceptance walk
 `dbus-monitor`, a Flatpak run) is still entirely outstanding. That is the same gap `WindowsShareMounter` has,
 except here the hardware is reachable: the Pi 5 is the obvious first target.
 
-Files: `Aurena/OsIntegration/{MprisProtocol,MprisState,MprisPlayerObject,MprisNowPlayingBridge,
+Files: `Aurena.App/OsIntegration/{MprisProtocol,MprisState,MprisPlayerObject,MprisNowPlayingBridge,
 LinuxSleepInhibitor}.cs`; `Aurena.Tests/OsIntegration/{MprisProtocolTests,MprisStateTests}.cs`; the Linux arm
 of `OsIntegrationServiceCollectionExtensions`; a pinned `Tmds.DBus.Protocol` in `Directory.Packages.props`
-and `Aurena.csproj`; `--own-name` in the Flatpak manifest. Commits `a6767be6` (MPRIS) and `9bafaa19` (inhibit).
+and `Aurena.Linux.csproj`; `--own-name` in the Flatpak manifest. Commits `a6767be6` (MPRIS) and `9bafaa19` (inhibit).
 
 **Deviations from the plan above:**
 
@@ -485,8 +495,8 @@ What *was* verified here, because it turned out to be verifiable on a Mac: the p
 all three assemblies; and an `osx-arm64` publish leaks none of them while still getting its dylib.
 
 Files: `Aurena.Platform.Windows/{Aurena.Platform.Windows.csproj,SmtcNowPlayingBridge.cs}`;
-`Aurena/OsIntegration/{WindowsMediaCommands,WindowsNowPlayingBridge,WindowsSleepInhibitor,OsWindowHandle}.cs`;
-`Aurena.Tests/OsIntegration/WindowsMediaCommandsTests.cs`; two blocks in `Aurena.csproj`; the Windows DI arm;
+`Aurena.App/OsIntegration/{WindowsMediaCommands,WindowsNowPlayingBridge,WindowsSleepInhibitor,OsWindowHandle}.cs`;
+`Aurena.Tests/OsIntegration/WindowsMediaCommandsTests.cs`; two blocks in `Aurena.Windows.csproj`; the Windows DI arm;
 one call in `App.axaml.cs`. Commit `1cbda568`.
 
 **Decisions, including the two the plan left open:**
