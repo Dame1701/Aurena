@@ -398,3 +398,7 @@ Aurena.Mac/macOS/GStreamer.framework/
 
 # macOS packaging output (published .app + .dmg)
 dist/
+
+# Claude's project notes stay on the machine that wrote them: they hold working context, some of it personal,
+# and are not part of the source. CLAUDE.md still points sessions at the local copy.
+.claude/memory/
