@@ -20,6 +20,19 @@ on:
         description: 'Build and package everything, release nothing'
         type: boolean
         default: true
+      # GitHub's hosted macOS pool is small: a job that gets no runner within 15 minutes is dropped.
+      # "self" sends this run's macOS jobs to the maintainer's own Mac (a self-hosted runner labelled
+      # aurena-mac, started by hand with ./run.sh) instead.
+      #
+      # Only a manual run can choose it, and only people with write access can start one, so the Mac
+      # only ever builds code already on a branch of this repository. pull_request and push runs always
+      # use hosted runners: a self-hosted runner executes whatever the workflow says, and on a public
+      # repository a pull request from a fork must never get that.
+      mac_runner:
+        description: 'Where the macOS jobs run'
+        type: choice
+        options: [hosted, self]
+        default: hosted
 
 permissions:
   contents: read
@@ -92,7 +105,9 @@ jobs:
         # ubuntu-22.04 is the GStreamer floor the native binding targets (1.20), which no other leg runs:
         # ubuntu-latest, Homebrew and the Windows installer are all 1.28.
         os: [ubuntu-latest, ubuntu-22.04, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    # The macOS leg moves to the self-hosted Mac only on a manual run that asks for it (see mac_runner).
+    # The check keeps its name, build-and-test (macos-latest), wherever it runs.
+    runs-on: ${{ (matrix.os == 'macos-latest' && github.event_name == 'workflow_dispatch' && inputs.mac_runner == 'self') && fromJSON('["self-hosted","aurena-mac"]') || matrix.os }}
     # Azure's whole pipeline takes about two minutes; this is headroom, not an expectation. A wedged
     # GStreamer test once burned an hour of a self-hosted agent (2026-09-28).
     timeout-minutes: 30
@@ -217,7 +232,8 @@ jobs:
           - { name: macos,   runs-on: macos-latest }
           - { name: windows, runs-on: ubuntu-latest }
           - { name: linux,   runs-on: ubuntu-latest }
-    runs-on: ${{ matrix.runs-on }}
+    # As in build-and-test: the DMG builds on the self-hosted Mac only when a manual run asks for it.
+    runs-on: ${{ (matrix.name == 'macos' && github.event_name == 'workflow_dispatch' && inputs.mac_runner == 'self') && fromJSON('["self-hosted","aurena-mac"]') || matrix.runs-on }}
     timeout-minutes: 60
     defaults:
       run:
