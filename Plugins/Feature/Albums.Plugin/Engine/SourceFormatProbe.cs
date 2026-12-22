@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer.Native;
 using Aurena.Core;
-using Gst;
 using Microsoft.Extensions.Logging;
-using GstConstants = Gst.Constants;
+using Element = Gst.Element;
+using ElementFactory = Gst.ElementFactory;
+using TagList = Gst.TagList;
 
 namespace Albums.Plugin.Engine;
 
@@ -22,10 +24,14 @@ namespace Albums.Plugin.Engine;
 // The element is kept in a field rather than dropped after it is installed: left to go out of scope, its wrapper
 // is finalized at some later GC and the reference released from there, on the GLib loop. Deterministic release
 // in Dispose is the point -- a leaked element keeps its pads, and their parent.
+//
+// The pad, its caps and the tags are read through Aurena's own binding (GStreamer/Native). The element itself
+// stays a gstreamer-sharp object for now, because AlbumPcmProvider installs it into a playbin built with that
+// binding; the pad is reached through the element's raw handle until the provider moves over too.
 internal sealed class SourceFormatProbe : IDisposable
 {
     private readonly ILogger _logger;
-    private readonly Pad? _pad;
+    private readonly GstPad? _pad;
     private string? _codecTag;
     private string? _containerTag;
     private AudioSourceFormat? _reported;
@@ -38,7 +44,7 @@ internal sealed class SourceFormatProbe : IDisposable
 
         // Taken once and held: each get/dispose cycle of a static pad leaves the element's reference count
         // one higher than it found it, so asking per message would leak a reference per bus message.
-        _pad = Element.GetStaticPad("sink");
+        _pad = GstPad.GetStaticPad(Element.Handle, "sink");
     }
 
     /// <summary>The passthrough element to install as playbin's audio-filter.</summary>
@@ -59,9 +65,11 @@ internal sealed class SourceFormatProbe : IDisposable
     }
 
     // Takes what a tag message says about the stream, then reports if that completes the answer.
-    public void NoteTags(TagList tags)
+    public void NoteTags(TagList tags) => NoteTags(GstTagListView.Borrow(tags.Handle));
+
+    internal void NoteTags(GstTagListView tags)
     {
-        if (tags.GetString(GstConstants.TAG_AUDIO_CODEC, out var codec) && !string.IsNullOrWhiteSpace(codec))
+        if (tags.TryGetString(GstTagListView.AudioCodec, out var codec) && !string.IsNullOrWhiteSpace(codec))
         {
             _codecTag = codec;
         }
@@ -69,7 +77,7 @@ internal sealed class SourceFormatProbe : IDisposable
         // A container of raw PCM has no codec to decode and so posts no audio-codec tag at all -- an AIFF names
         // itself only here. Kept as the fallback rather than the answer; PipelineSourceFormat reads it only when
         // there is no codec tag.
-        if (tags.GetString(GstConstants.TAG_CONTAINER_FORMAT, out var container)
+        if (tags.TryGetString(GstTagListView.ContainerFormat, out var container)
             && !string.IsNullOrWhiteSpace(container))
         {
             _containerTag = container;
@@ -90,14 +98,13 @@ internal sealed class SourceFormatProbe : IDisposable
 
         // Transfer-full: this reference is ours to release, and the structure below is borrowed from it --
         // so every field must be read before the caps go, not after.
-        using var caps = _pad.CurrentCaps;
-        if (caps is null || caps.Size == 0)
+        using var caps = _pad.GetCurrentCaps();
+        if (caps is null || !caps.TryGetStructure(0, out var structure))
         {
             return;
         }
 
-        var structure = caps.GetStructure(0);
-        if (!structure.GetInt("rate", out var rate) || !structure.GetInt("channels", out var channels))
+        if (!structure.TryGetInt("rate", out var rate) || !structure.TryGetInt("channels", out var channels))
         {
             return;
         }

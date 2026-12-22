@@ -4,6 +4,7 @@
 // ---------------------------------------------------------
 // -
 using System.Runtime.InteropServices;
+using Aurena.Audio.GStreamer.Native;
 using Aurena.Core.Services;
 using GLib;
 using Microsoft.Extensions.Logging;
@@ -30,6 +31,18 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
         logger.LogDebug("GStreamer: calling Application.Init()");
         Application.Init();
         logger.LogDebug("GStreamer: Application.Init() complete");
+
+        // The native binding shares the library the old one just initialised; this proves it resolved.
+        var version = GstNative.Init();
+        if (version < GstNative.MinimumSupported)
+        {
+            logger.LogWarning("GStreamer: version {Version} is older than the oldest supported, {Minimum}",
+                version, GstNative.MinimumSupported);
+        }
+        else
+        {
+            logger.LogDebug("GStreamer: version {Version}", version);
+        }
 
         // Before anything builds a pipeline: libmpg123 cannot safely have two decoders constructed at
         // once, and it is what decodebin picks for mp3 by default. See Mp3DecoderHardening.

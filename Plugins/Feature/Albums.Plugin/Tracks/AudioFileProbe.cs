@@ -3,9 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
-using Gst.PbUtils;
+using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.Logging;
-using GstConstants = Gst.Constants;
 using SystemUri = System.Uri;
 
 namespace Albums.Plugin.Tracks;
@@ -27,56 +26,47 @@ internal sealed class AudioFileProbe(ILogger<AudioFileProbe> logger) : IAudioFil
         try
         {
             var uri = ToUri(filePath);
-            using var discoverer = new Discoverer(5 * GstConstants.SECOND);
+            using var discoverer = GstDiscoverer.Create(TimeSpan.FromSeconds(5));
             using var info = discoverer.DiscoverUri(uri);
 
-            if (info is null || info.Result != DiscovererResult.Ok)
+            if (info.Result != GstDiscovererResult.Ok)
             {
                 return null;
             }
 
-            var audioStream = info.AudioStreams?.OfType<DiscovererAudioInfo>().FirstOrDefault();
+            // Every reference below is ours and released by its using. The structures are borrowed from their
+            // caps, and GstStructure is a ref struct so it cannot be carried past the block that holds them.
+            using var audioStream = info.FirstAudioStream();
+            using var containerStream = info.FirstContainerStream();
 
-            // Caps arrive transfer-full — that reference is ours — while the structure read out of them is
-            // borrowed and stays valid only as long as the caps do. Released here rather than dropped on the
-            // floor: an unreachable wrapper is released only when a finalizer runs, and gstreamer-sharp then
-            // defers the unref onto the GLib loop on a 50 ms timeout, so the reference is held for an
-            // unbounded time by a probe that may run per dialog open.
-            //
-            // The structure survives that either way here — measured: the caps sit at refcount 2, the stream
-            // info owning the other, so our reference is never the last one. That is what makes this a leak
-            // rather than a use-after-free. Keep every read inside the using block regardless: where the
-            // wrapper does hold the only reference (Pad.CurrentCaps across a renegotiation, say) the same
-            // shape frees the caps under a structure still being read.
             var container = string.Empty;
-            var containerStream = info.ContainerStreams?.OfType<DiscovererContainerInfo>().FirstOrDefault();
-            using (var containerCaps = containerStream?.Caps)
+            using (var containerCaps = containerStream?.GetCaps())
             {
-                if (containerCaps?.GetStructure(0) is { } containerStructure)
+                if (containerCaps is not null && containerCaps.TryGetStructure(0, out var containerStructure))
                 {
                     container = ProbeFormatNames.Container(containerStructure.Name);
                 }
             }
 
             var codec = string.Empty;
-            using (var audioCaps = audioStream?.Caps)
+            using (var audioCaps = audioStream?.GetCaps())
             {
-                if (audioCaps?.GetStructure(0) is { } audioStructure)
+                if (audioCaps is not null && audioCaps.TryGetStructure(0, out var audioStructure))
                 {
                     codec = ProbeFormatNames.Codec(
                         audioStructure.Name,
-                        audioStructure.GetInt("layer", out var layer) ? layer : null,
-                        audioStructure.GetInt("mpegversion", out var mpegVersion) ? mpegVersion : null);
+                        audioStructure.TryGetInt("layer", out var layer) ? layer : null,
+                        audioStructure.TryGetInt("mpegversion", out var mpegVersion) ? mpegVersion : null);
                 }
             }
 
-            var channels = (int)(audioStream?.Channels ?? 0u);
-            var sampleRate = (int)(audioStream?.SampleRate ?? 0u);
+            var channels = audioStream?.Channels ?? 0;
+            var sampleRate = audioStream?.SampleRate ?? 0;
 
             // Only formats that actually quantise samples have a bit depth. For a lossy stream GStreamer
             // reports its decoder's output width here (16), which reads as a property of the file and is
             // not one — the samples are reconstructed from a transform, not stored at a depth.
-            var bitDepth = ProbeFormatNames.CarriesBitDepth(codec) ? (int)(audioStream?.Depth ?? 0u) : 0;
+            var bitDepth = ProbeFormatNames.CarriesBitDepth(codec) ? (audioStream?.Depth ?? 0) : 0;
 
             var bitrateKbps = (int)((audioStream?.Bitrate ?? 0u) / 1000);
             if (bitrateKbps == 0)
@@ -125,7 +115,7 @@ internal sealed class AudioFileProbe(ILogger<AudioFileProbe> logger) : IAudioFil
             return 0;
         }
 
-        var seconds = durationNanoseconds / (double)GstConstants.SECOND;
+        var seconds = durationNanoseconds / (double)GstClock.Second;
         return (int)Math.Round(new FileInfo(filePath).Length * 8.0 / seconds / 1000.0);
     }
 
