@@ -89,10 +89,14 @@
   fails only on the known descriptor-leak test, as `main` does. The first run also failed the AIFF
   24-bit `AlbumPcmProviderSourceFormatTests` case (no report within 5 s) and aborted in the
   descriptor-leak test; neither recurred on the second run, and the AIFF case passes 5/5 locally.
+  After merging `main` (with PR #4) the whole ubuntu job is green.
 - **windows-latest (installed 1.28.4): all 16 pass.** The full run then aborts in gstreamer-sharp
   pipelines (`GLib.ToggleRef` in the PCM-bridge and encoder tests) — the class PR #5 fixes.
-- **macOS:** all green locally (Homebrew 1.28.10), also without `DYLD_FALLBACK_LIBRARY_PATH`; the CI
-  macOS job sat without a runner.
+- **macOS:** all green locally (Homebrew 1.28.10), also without `DYLD_FALLBACK_LIBRARY_PATH`, and the
+  16 pass on macos-latest in CI.
+- Not established: which `gstreamer-1.0-0.dll` the Windows test host loads — GstSharpBundle's 1.24.3
+  or the installed 1.28.4. Both bindings take whichever the loader finds first, so they share it either
+  way; the test prints the version, but xUnit hides passing tests' output at this verbosity.
 - The 1.20 floor has not been run anywhere: every leg above is 1.28.
 
 ### Recommendation: proceed with phases 1-3
