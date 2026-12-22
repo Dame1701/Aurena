@@ -131,6 +131,14 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
     // opens one descriptor of its own, but identically for both readings, so it cancels out.
     private static int CountOpenDescriptors()
     {
+        // Windows has no descriptor table to list. A bus's GstPoll holds a kernel event there, so a leaked
+        // pipeline shows up in the process's handle count instead.
+        if (OperatingSystem.IsWindows())
+        {
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            return process.HandleCount;
+        }
+
         var path = OperatingSystem.IsMacOS() ? "/dev/fd" : "/proc/self/fd";
         return Directory.EnumerateFileSystemEntries(path).Count();
     }

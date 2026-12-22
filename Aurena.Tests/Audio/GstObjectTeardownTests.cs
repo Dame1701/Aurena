@@ -59,32 +59,6 @@ public sealed class GstObjectTeardownTests
         Assert.Equal(IntPtr.Zero, element.Handle);
     }
 
-    // TEMPORARY: reports the reference counts each binding hands back, for the CI log. Removed before merge.
-    [Fact]
-    public void Diagnostic_reference_counts()
-    {
-        if (!GStreamerAvailable())
-        {
-            return;
-        }
-
-        var element = ElementFactory.Make("identity", null);
-        var elementCount = ReferenceCount(element.Handle);
-        var pipeline = new Pipeline("diag");
-        var pipelineCount = ReferenceCount(pipeline.Handle);
-        var bus = pipeline.Bus;
-        var busHandle = bus.Handle;
-        var busCount = ReferenceCount(busHandle);
-        bus.Release();
-        var busAfter = ReferenceCount(busHandle);
-        pipeline.Destroy();
-        element.Release();
-
-        Assert.Fail(
-            $"REFCOUNT-DIAG binding={typeof(Gst.Object).Assembly.GetName().Name} os={RuntimeInformation.OSDescription} " +
-            $"element={elementCount} pipeline={pipelineCount} bus={busCount} busAfterRelease={busAfter}");
-    }
-
     private static int ReferenceCount(IntPtr handle) => Marshal.ReadInt32(handle, 8);
 
     private static bool GStreamerAvailable()
