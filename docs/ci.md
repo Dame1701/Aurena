@@ -50,9 +50,16 @@ More info, then Run anyway. Keep the `AppId` GUID fixed, or upgrades stop recogn
 
 ## Cutting a release
 
-1. Bump `<Version>` in `Directory.Build.props` and merge to `main`. That run releases it.
-2. To rehearse: Actions, Build, Run workflow, leave `dry_run` ticked (builds and packages, releases nothing).
-3. To release from a manual run, untick `dry_run` and run it on `main`.
+Releasing is a deliberate act: nothing is ever published by a push or a pull request.
+
+1. Make sure `<Version>` in `Directory.Build.props` is the version you want and has no release in
+   aurena-showcase yet (bump it in a normal PR if needed).
+2. Rehearse: Actions, Build, Run workflow on `main` with `release` unticked. It builds, tests and
+   packages everything and publishes nothing; check the artifacts (the DMG on a second Mac, the
+   Windows installer by hand).
+3. Release: Run workflow on `main` with `release` ticked. It publishes `v<version>` to
+   aurena-showcase only if every build-and-test leg and every package succeeds. If GitHub's macOS
+   runners do not turn up, start the self-hosted Mac and set `mac_runner` to `self`.
 
 ## The self-hosted Mac (fallback for the macOS jobs)
 
