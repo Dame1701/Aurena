@@ -22,6 +22,11 @@
         <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
     </ItemGroup>
 
+    <!-- The two bindings disagree on how many references a wrapper holds; GstObjectTeardown branches on this. -->
+    <PropertyGroup Condition="'$(UseBundledWindowsGStreamer)' == 'true'">
+        <DefineConstants>$(DefineConstants);GST_SHARP_BUNDLE</DefineConstants>
+    </PropertyGroup>
+
     <ItemGroup>
         <PackageReference Include="gstreamer-sharp-netcore" Condition="'$(UseBundledWindowsGStreamer)' != 'true'"/>
         <PackageReference Include="GstSharpBundle" Condition="'$(UseBundledWindowsGStreamer)' == 'true'"/>

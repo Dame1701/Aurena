@@ -114,10 +114,15 @@ Also:
   — 125 finalizer-deferred unrefs landing on the GLib loop. The symptom appeared nowhere near the cause,
   which is the whole reason this rule is absolute.
 - **Pipelines and buses need `GstObjectTeardown`** (`Destroy()` / `Release()`), not `Dispose()` —
-  `Dispose()` alone leaks, and a leaked pipeline holds two file descriptors. Read that type's remarks
-  before touching pipeline teardown; do **not** extrapolate its Unref+Dispose rule to other objects
-  (for a pad or caps, `Dispose()` alone is already exactly right, and Unref+Dispose would over-release
-  and destroy something still in use).
+  on gstreamer-sharp-netcore (macOS, Linux) `Dispose()` alone leaks, and a leaked pipeline holds two
+  file descriptors. **The two bindings differ here:** netcore's `Gst.Object` wrapper keeps the reference
+  it was handed *plus* a toggle reference (fresh element 2, pipeline 2, `pipeline.Bus` 3), so teardown
+  needs Unref then Dispose; GstSharpBundle (Windows) swaps the handed reference for its toggle
+  reference, so its wrapper holds exactly one and Unref+Dispose frees the object and then crashes in
+  `g_object_remove_toggle_ref` (0xC0000005). `GstObjectTeardown` branches on `GST_SHARP_BUNDLE`; never
+  call `Unref()` on a GObject wrapper anywhere else. Do **not** extrapolate its rule to other objects
+  either (for a pad or caps, `Dispose()` alone is already exactly right, and Unref+Dispose would
+  over-release and destroy something still in use).
 - **Never let a finalizer release a GStreamer object** you can release deterministically. The deferred
   unref runs on the GLib loop at an arbitrary later moment, which is precisely when the object is
   still in use somewhere.

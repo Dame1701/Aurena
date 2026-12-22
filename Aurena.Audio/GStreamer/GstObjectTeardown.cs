@@ -13,14 +13,25 @@ namespace Aurena.Audio.GStreamer;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         <c>Dispose()</c> alone does <b>not</b> free these objects. gstreamer-sharp hands back a wrapper
-///         holding one more reference than <c>Dispose()</c> releases — measured: a fresh <see cref="Pipeline" />
-///         arrives at reference count 2 and <c>Dispose()</c> leaves it at 1; a <c>Bus</c> from
-///         <c>pipeline.Bus</c> arrives at 3 and is left at 2 (one of which is the pipeline's own, legitimately).
-///         The object therefore stays alive natively, forever. Nothing in managed code reclaims it: not a
-///         second <c>Dispose()</c>, not <c>Unref()</c> <i>after</i> <c>Dispose()</c> (the wrapper's handle is
-///         gone by then, so the call is a no-op), and not a forced <c>GC.Collect()</c> with finalizers
-///         drained. All of those were measured and all of them leak.
+///         How many references a wrapper holds depends on the binding, so <c>Dispose()</c> alone is right on
+///         one and a leak on the other.
+///     </para>
+///     <para>
+///         gstreamer-sharp-netcore (macOS and Linux) keeps the reference it was handed and adds a toggle
+///         reference on top, then releases only the toggle reference on <c>Dispose()</c>. Measured: a fresh
+///         <see cref="Pipeline" /> arrives at reference count 2 and <c>Dispose()</c> leaves it at 1; a
+///         <c>Bus</c> from <c>pipeline.Bus</c> arrives at 3 and is left at 2 (one of which is the pipeline's
+///         own, legitimately). The object therefore stays alive natively, forever. Nothing reclaims it once
+///         the wrapper is disposed: not a second <c>Dispose()</c>, not <c>Unref()</c> <i>after</i>
+///         <c>Dispose()</c> (the handle is gone by then, so the call is a no-op), and not a forced
+///         <c>GC.Collect()</c>. So on this binding we <c>Unref()</c> first, while the handle is still live.
+///     </para>
+///     <para>
+///         GstSharpBundle (Windows) swaps the reference it was handed for its toggle reference, so the
+///         wrapper holds exactly one and <c>Dispose()</c> releases it. An extra <c>Unref()</c> there drops
+///         that last reference early. An unparented element is freed under its wrapper, and <c>Dispose()</c>
+///         then removes a toggle reference from freed memory: an access violation in
+///         <c>g_object_remove_toggle_ref</c>. A bus would be freed while its pipeline still points at it.
 ///     </para>
 ///     <para>
 ///         Every pipeline owns a bus, and every bus owns a <c>GstPoll</c> — which on any platform without
@@ -74,11 +85,13 @@ public static class GstObjectTeardown
     /// </summary>
     public static void Release(this Object gstObject) => ReleaseReference(gstObject);
 
-    // Order matters: Unref drops the reference Dispose leaves behind, and it has to happen while the wrapper
-    // still holds a live handle. Reversing these two lines silently reinstates the leak.
+    // On gstreamer-sharp-netcore, order matters: Unref drops the reference Dispose leaves behind, and it has to
+    // happen while the wrapper still holds a live handle. Reversing the two lines silently reinstates the leak.
     private static void ReleaseReference(Object handle)
     {
+#if !GST_SHARP_BUNDLE
         handle.Unref();
+#endif
         handle.Dispose();
     }
 }
