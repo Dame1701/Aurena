@@ -116,7 +116,10 @@ public sealed class NewFormatEncoderTests : IDisposable
 
         using var readBack = TagLibFile.Create(destination);
         Assert.Equal(TestData.Seconds, Math.Round(readBack.Properties.Duration.TotalSeconds));
-        Assert.Equal(16, readBack.Properties.BitsPerSample);
+
+        // The tone is 16-bit. Newer wavpackenc keeps it at 16; the 1.20 floor (measured on ubuntu-22.04) stores
+        // the same samples at 32. Either is lossless, and the width is the element's negotiation to make.
+        Assert.Contains(readBack.Properties.BitsPerSample, new[] { 16, 32 });
     }
 
     // A lossless profile has no bitrate to reduce, so a streaming client's maxBitRate must leave it alone —
