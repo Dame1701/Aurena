@@ -27,7 +27,7 @@ public sealed class AlbumRelocateDescriptorProviderTests : IDisposable
         _root = Path.Combine(Path.GetTempPath(), $"aurena-relocate-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
         _mediaPools.Resolve(Arg.Any<Aurena.Core.TypedIds.MediaPoolId>(), Arg.Any<string>())
-            .Returns(ci => Path.Combine(_root, ci.ArgAt<string>(1)));
+            .Returns(ci => Path.Combine(_root, ci.ArgAt<string>(1).Replace('/', Path.DirectorySeparatorChar)));
     }
 
     public void Dispose()
