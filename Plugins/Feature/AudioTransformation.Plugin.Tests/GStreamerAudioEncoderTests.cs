@@ -33,7 +33,7 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
         }
     }
 
-    [Fact]
+    [GStreamerFact]
     public async Task EncodeAsync_TranscodesWavToFlac_AndReportsProgress()
     {
         Application.Init(); // idempotent
@@ -68,7 +68,7 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
         Assert.All(reported, p => Assert.InRange(p, 0d, 1d));
     }
 
-    [Fact]
+    [GStreamerFact]
     public async Task EncodeAsync_CancelledToken_Throws()
     {
         Application.Init();
@@ -94,7 +94,7 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
             encoder.EncodeAsync(source, destination, profile, null, cts.Token));
     }
 
-    [Fact]
+    [GStreamerFact]
     public async Task EncodePcmToStreamAsync_EncodesRawPcmProgressively()
     {
         Application.Init();

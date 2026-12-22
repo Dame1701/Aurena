@@ -42,7 +42,7 @@ public sealed class NewFormatEncoderTests : IDisposable
         }
     }
 
-    [Fact]
+    [GStreamerFact]
     public async Task Opus_EncodesToAnOggOpusFile()
     {
         // Arrange
@@ -64,7 +64,7 @@ public sealed class NewFormatEncoderTests : IDisposable
         Assert.Equal(TestData.Seconds, Math.Round(readBack.Properties.Duration.TotalSeconds));
     }
 
-    [Fact]
+    [GStreamerFact]
     public async Task Aiff_EncodesToAnAiffFileAtTheChosenWidth()
     {
         // Arrange
@@ -91,7 +91,7 @@ public sealed class NewFormatEncoderTests : IDisposable
         Assert.Equal(TestData.Seconds, Math.Round(readBack.Properties.Duration.TotalSeconds));
     }
 
-    [Fact]
+    [GStreamerFact]
     public async Task WavPack_EncodesToALosslessWavPackFile()
     {
         // Arrange
@@ -121,7 +121,7 @@ public sealed class NewFormatEncoderTests : IDisposable
 
     // A lossless profile has no bitrate to reduce, so a streaming client's maxBitRate must leave it alone —
     // the alternative would be silently re-encoding a lossless target at a lossy rate.
-    [Fact]
+    [GStreamerFact]
     public void A_lossless_profile_ignores_a_streaming_bitrate_cap()
     {
         // Arrange
@@ -141,7 +141,7 @@ public sealed class NewFormatEncoderTests : IDisposable
 
     // Opus is the one new format with a rate to cap, and unlike Vorbis every one of its modes has a bitrate
     // number — so the clamp always applies rather than only in a "bitrate mode".
-    [Fact]
+    [GStreamerFact]
     public void Opus_clamps_its_bitrate_to_a_streaming_cap()
     {
         // Arrange
