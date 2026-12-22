@@ -24,8 +24,12 @@ the condition is true for every trigger, so the workflow switches itself on with
   run, and no `v<version>` release yet in aurena-showcase. A hyphen in the version marks a pre-release.
 - `build-and-test`: Ubuntu, macOS, Windows. Restore, build, `dotnet test` with `--blame-hang`, then
   the separate `Aurena.UI.Tests` step (xunit v3 on Microsoft.Testing.Platform, which VSTest skips).
-  GStreamer is installed on Linux (apt) and macOS (brew, `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`)
-  so the real-pipeline tests run; on Windows they skip.
+  GStreamer is installed on Linux (apt), macOS (brew, `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`) and
+  Windows (the official MSVC runtime installer, checksum-verified, its `bin` added to `PATH`) so the
+  real-pipeline tests run everywhere. Where GStreamer cannot load anyway, those tests skip rather than fail.
+  The macOS runner pool is small: a job can wait 15 minutes for a runner and be cancelled with no
+  runner ever assigned. That is not a test failure; re-run it with `gh run rerun --failed` (or "Re-run
+  failed jobs" in the UI).
 - `publish`: macOS DMG (GStreamer.framework cached on the fetch script's hash), Windows zip
   (cross-built on Ubuntu with pwsh), Linux AppImage (Ubuntu 22.04 container). Runs when releasing or
   on any manual run. Artifacts are kept 14 days.

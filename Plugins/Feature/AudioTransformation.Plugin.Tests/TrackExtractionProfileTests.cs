@@ -37,7 +37,7 @@ public sealed class TrackExtractionProfileTests : IDisposable
         }
     }
 
-    [Fact]
+    [GStreamerFact]
     public async Task A_split_is_written_in_the_profiles_own_format()
     {
         // Arrange
@@ -83,7 +83,7 @@ public sealed class TrackExtractionProfileTests : IDisposable
 
     // The segment bounds still have to survive the extra WAV stage — a two-stage encode that lost the seek
     // would quietly write the whole source under each track's name.
-    [Fact]
+    [GStreamerFact]
     public async Task A_split_covers_only_its_own_segment()
     {
         // Arrange

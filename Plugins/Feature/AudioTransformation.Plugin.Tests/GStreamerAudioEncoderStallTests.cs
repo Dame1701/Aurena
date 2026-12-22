@@ -36,7 +36,7 @@ public sealed class GStreamerAudioEncoderStallTests
     // bound fails the test rather than hanging the whole run, which is exactly what it did to the agent.
     private static readonly TimeSpan TestDeadline = TimeSpan.FromSeconds(30);
 
-    [Fact]
+    [GStreamerFact]
     public async Task A_pipeline_that_posts_neither_end_of_stream_nor_an_error_is_given_up_on()
     {
         if (!GStreamerAvailable())
@@ -85,7 +85,7 @@ public sealed class GStreamerAudioEncoderStallTests
     // The bound is a stall, not a deadline. A slow source is quiet between one buffer and the next for as long
     // as it likes, and the encode must run to completion — otherwise this "fix" would cut a long encode off
     // partway and call the result finished.
-    [Fact]
+    [GStreamerFact]
     public async Task A_slow_source_that_keeps_producing_is_never_given_up_on()
     {
         if (!GStreamerAvailable())
@@ -111,7 +111,7 @@ public sealed class GStreamerAudioEncoderStallTests
     // are optional so the container need not know about either. Nothing else resolves this type from a real
     // ServiceProvider, so without this an unresolvable parameter would first be heard about as a failure to
     // start the app.
-    [Fact]
+    [GStreamerFact]
     public void The_container_can_still_build_the_encoder()
     {
         var services = new ServiceCollection();

@@ -26,13 +26,13 @@ public sealed class Mp3FormatDescriptorTests
         JsonSerializer.Serialize(settings, EncodingJsonContext.Default.Mp3ProfileSettings);
 
     // One per mode rather than a Theory: Mp3Mode is internal, and a mode is not worth making public over.
-    [Fact]
+    [GStreamerFact]
     public void ConstantBitrate_BuildsAnEncoder() => AssertBuilds(Mp3Mode.CBR);
 
-    [Fact]
+    [GStreamerFact]
     public void VariableBitrate_BuildsAnEncoder() => AssertBuilds(Mp3Mode.VBR);
 
-    [Fact]
+    [GStreamerFact]
     public void AverageBitrate_BuildsAnEncoder() => AssertBuilds(Mp3Mode.ABR);
 
     private static void AssertBuilds(Mp3Mode mode)
@@ -48,7 +48,7 @@ public sealed class Mp3FormatDescriptorTests
         Assert.NotNull(encoder);
     }
 
-    [Fact]
+    [GStreamerFact]
     public void TheDefaultProfile_BuildsAnEncoder()
     {
         Application.Init();
@@ -58,7 +58,7 @@ public sealed class Mp3FormatDescriptorTests
         Assert.NotNull(descriptor.BuildGStreamerEncoder(descriptor.CreateDefaultData()));
     }
 
-    [Fact]
+    [GStreamerFact]
     public async Task EncodingToMp3_ProducesAPlayableFile()
     {
         // The build-only tests above would still pass if the properties were set to nonsense, so this drives
@@ -99,7 +99,7 @@ public sealed class Mp3FormatDescriptorTests
         }
     }
 
-    [Fact]
+    [GStreamerFact]
     public async Task TheChosenBitrate_ActuallyReachesTheEncoder()
     {
         // Building an encoder proves only that the properties exist. If "target" were left on its default
