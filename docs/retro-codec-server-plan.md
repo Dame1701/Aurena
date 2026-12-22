@@ -1,5 +1,8 @@
 # Retro Codec Server — plan
 
+**Superseded (2026-12-22).** Aurena itself is now GPL-3.0-or-later, which is compatible with ASAP's GPL v2+, so
+ASAP can stay in-process and neither a relicence nor this out-of-process host is needed. Kept for the record.
+
 **Status: ON HOLD (2026-08-17).** Preferred path first: **ask Piotr Fusik (ASAP author) to grant a different / more permissive licence** for `asap.cs`. This whole codec-server effort is a lot of work for little gain and would overcomplicate the current in-process design — so it is the *fallback*, only to be built if the author declines. If ASAP can be had under a permissive/LGPL licence, none of this is needed and Aurena keeps the cores in-process as they are today. Decision gate: the author's answer.
 
 Also worth raising with the author, if relevant: the vendored `asap.cs` is fut-generated (see [[asap-pokey-agent]]); any relicence should cover the generated C# output we ship, not just the upstream `.fu` sources.

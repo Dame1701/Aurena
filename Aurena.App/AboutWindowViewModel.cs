@@ -1,5 +1,6 @@
 // ---------------------------------------------------------
-// Copyright (c) 2026 Damien C Green. All rights reserved.
+// Copyright (c) 2026 Damien C Green.
+// SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
 using System.Reflection;
@@ -12,7 +13,7 @@ internal sealed class AboutWindowViewModel
 
     public string Author => "Written by Damien Green";
 
-    public string Copyright => "Copyright © 2025 Damien C Green. All rights reserved.";
+    public string Copyright => "Copyright © 2025-2026 Damien C Green. Free software under the GNU GPL v3 or later.";
 
     public string Tagline => "Own your music. Play it anywhere.";
 
@@ -37,6 +38,8 @@ internal sealed class AboutWindowViewModel
         new("QRCoder", "MIT License", new Uri("https://github.com/codebude/QRCoder")),
         new("Git Credential Manager", "MIT License", new Uri("https://github.com/git-ecosystem/git-credential-manager")),
         new("RetroSound.Ayumi (AY emulation)", "MIT License", new Uri("https://github.com/skodapilot/RetroSound")),
+        new("ASAP (Atari 8-bit playback)", "GNU GPL v2 or later", new Uri("https://asap.sourceforge.net/")),
+        new("NostalgicPlayer (retro module playback)", "MIT License", new Uri("https://github.com/neumatho/NostalgicPlayer")),
         new("TagLib#", "GNU LGPL v2.1", new Uri("https://github.com/mono/taglib-sharp")),
         new("GStreamer / gstreamer-sharp", "GNU LGPL v2.1", new Uri("https://gstreamer.freedesktop.org/")),
         new("Inter font", "SIL Open Font License 1.1", new Uri("https://github.com/rsms/inter")),

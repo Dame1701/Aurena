@@ -125,4 +125,6 @@ Found a bug or have a feature idea? Reports and suggestions are very welcome —
 
 ## 📄 License
 
-Aurena is **free to use**, but it is **not open source**. The source code is not currently available, and all rights are reserved by the author. You're welcome to download, install, and enjoy it at no cost.
+Aurena is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE), version 3 or (at your option) any later version. It is distributed in the hope that it will be useful, but without any warranty; see the licence for details.
+
+Bundled third-party components keep their own licences, listed in [docs/THIRD-PARTY-LICENSES.md](docs/THIRD-PARTY-LICENSES.md) and in the app's About box. The ASAP engine (Atari 8-bit playback) is GPL v2 or later, which is why Aurena as a whole is GPL.

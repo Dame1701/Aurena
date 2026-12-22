@@ -81,6 +81,9 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- The GPL travels with every copy of the program: copied beside the executable, so it is in the zip,
+             the AppImage and (via Contents/MacOS) the macOS bundle. -->
+        <None Include="..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest"/>
         <None Update="appsettings.json">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
