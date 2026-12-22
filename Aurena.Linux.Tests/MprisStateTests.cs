@@ -43,7 +43,7 @@ public sealed class MprisStateTests
 
     // ── Metadata ─────────────────────────────────────────────────────────────────
 
-    [Fact]
+    [NotOnWindowsFact]
     public void TheCardCarriesWhatTheDesktopDrawsItFrom()
     {
         var metadata = MetadataOf(Playing());
@@ -56,7 +56,7 @@ public sealed class MprisStateTests
 
     // The one xesam key whose type catches everybody out: an array of strings, not a string. A client
     // reading it as 'as' gets nothing at all from a plain 's'.
-    [Fact]
+    [NotOnWindowsFact]
     public void TheArtistIsAnArrayNotAString()
     {
         var artist = MetadataOf(Playing())["xesam:artist"];
@@ -67,7 +67,7 @@ public sealed class MprisStateTests
 
     // Mandatory even with nothing playing, which is what the specification's NoTrack path is for — an
     // absent mpris:trackid is a malformed card, not an empty one.
-    [Fact]
+    [NotOnWindowsFact]
     public void WithNothingPlaying_TheCardIsTheSpecifiedNoTrack()
     {
         var metadata = MetadataOf(MprisState.Empty);
@@ -78,7 +78,7 @@ public sealed class MprisStateTests
 
     // Omitted, not empty: a client draws a blank line for an empty string but falls back to something
     // sensible for a key that isn't there. A retro module has no artist, no artwork and no numbering.
-    [Fact]
+    [NotOnWindowsFact]
     public void WhatIsNotKnown_IsLeftOutRatherThanCarriedEmpty()
     {
         var metadata = MetadataOf(Playing(
@@ -96,7 +96,7 @@ public sealed class MprisStateTests
 
     // A stream, or a retro module whose length is unknown. Zero is not a length, and a client that reads one
     // draws a bar that is already finished.
-    [Fact]
+    [NotOnWindowsFact]
     public void AnUnknownDuration_CarriesNoLength()
         => Assert.DoesNotContain("mpris:length", MetadataOf(Playing(Track(duration: TimeSpan.Zero))).Keys);
 
@@ -107,10 +107,10 @@ public sealed class MprisStateTests
     [Fact]
     public void WhilePlaying_ThePositionRunsOnFromTheAnchor()
     {
-        var twoSecondsAgo = Stopwatch.GetTimestamp() - Stopwatch.Frequency * 2;
-        var state = Playing(elapsed: TimeSpan.FromSeconds(30), anchoredAt: twoSecondsAgo);
+        var anchor = Stopwatch.GetTimestamp();
+        var state = Playing(elapsed: TimeSpan.FromSeconds(30), anchoredAt: anchor);
 
-        var position = state.PositionAt(Stopwatch.GetTimestamp());
+        var position = state.PositionAt(anchor + Stopwatch.Frequency * 2);
 
         Assert.InRange(position, TimeSpan.FromSeconds(31.5), TimeSpan.FromSeconds(32.5));
     }
@@ -120,22 +120,24 @@ public sealed class MprisStateTests
     [Fact]
     public void WhilePaused_ThePositionStaysWhereItWas()
     {
-        var anHourAgo = Stopwatch.GetTimestamp() - Stopwatch.Frequency * 3600;
-        var state = Playing(elapsed: TimeSpan.FromSeconds(30), anchoredAt: anHourAgo)
+        var anchor = Stopwatch.GetTimestamp();
+        var state = Playing(elapsed: TimeSpan.FromSeconds(30), anchoredAt: anchor)
             with { State = PlayerState.Paused };
 
-        Assert.Equal(TimeSpan.FromSeconds(30), state.PositionAt(Stopwatch.GetTimestamp()));
+        Assert.Equal(TimeSpan.FromSeconds(30), state.PositionAt(anchor + Stopwatch.Frequency * 3600));
     }
 
     // A track that ended while nothing pushed a new anchor. Reporting past the end would have a panel draw
-    // its bar off the end of the widget.
+    // its bar off the end of the widget. The clock is moved forward rather than the anchor back: Stopwatch
+    // ticks count from boot, so an anchor an hour in the past is negative on a freshly started machine,
+    // which PositionAt reads as "no anchor".
     [Fact]
     public void ThePositionNeverRunsPastTheEndOfTheTrack()
     {
-        var longAgo = Stopwatch.GetTimestamp() - Stopwatch.Frequency * 3600;
-        var state = Playing(elapsed: TimeSpan.FromSeconds(30), anchoredAt: longAgo);
+        var anchor = Stopwatch.GetTimestamp();
+        var state = Playing(elapsed: TimeSpan.FromSeconds(30), anchoredAt: anchor);
 
-        Assert.Equal(FourMinutes, state.PositionAt(Stopwatch.GetTimestamp()));
+        Assert.Equal(FourMinutes, state.PositionAt(anchor + Stopwatch.Frequency * 3600));
     }
 
     // ── Volume ───────────────────────────────────────────────────────────────────

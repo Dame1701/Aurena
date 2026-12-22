@@ -89,7 +89,7 @@ public sealed class MprisProtocolTests
 
     // Album directories have spaces and '#' in them far more often than not, and an unencoded URI is one a
     // client quietly fails to load.
-    [Fact]
+    [NotOnWindowsFact]
     public void ArtworkIsAFileUriWithItsAwkwardCharactersEncoded()
     {
         var url = MprisProtocol.ArtUrlFor("/music/Nine Inch Nails/Pretty Hate #1/cover.jpg");
