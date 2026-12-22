@@ -10,11 +10,20 @@ using static Aurena.Audio.GStreamer.Native.GstApi;
 namespace Aurena.Audio.GStreamer.Native;
 
 // The appsink half of a pipeline the caller owns. Holds no reference of its own: the element must stay alive
-// (in its pipeline) for as long as this is used.
-internal sealed unsafe class GstAppSink(GstElement element)
+// (in its pipeline) for as long as this is used. Holding none matters for the callback below, whose state
+// GStreamer keeps until the element is finalised: a reference held from there would keep it alive for ever.
+internal sealed unsafe class GstAppSink
 {
+    private readonly nint _element;
+
+    public GstAppSink(GstElement element) : this(element.Pointer)
+    {
+    }
+
+    private GstAppSink(nint element) => _element = element;
+
     public GstSample? TryPullSample(TimeSpan? timeout)
-        => GstMiniObjectHandle.TakeFull(gst_app_sink_try_pull_sample(element.Pointer, GstNative.ToClockTime(timeout))) is { } sample
+        => GstMiniObjectHandle.TakeFull(gst_app_sink_try_pull_sample(_element, GstNative.ToClockTime(timeout))) is { } sample
             ? new GstSample(sample)
             : null;
 
@@ -23,14 +32,14 @@ internal sealed unsafe class GstAppSink(GstElement element)
     // delegate lives exactly as long as GStreamer can call it -- no closure bookkeeping on our side.
     public void SetNewSampleCallback(Func<GstAppSink, GstFlowReturn> onNewSample)
     {
-        var state = GCHandle.Alloc(new CallbackState(this, onNewSample));
+        var state = GCHandle.Alloc(new CallbackState(new GstAppSink(_element), onNewSample));
         var callbacks = new GstAppSinkCallbacks
         {
             NewSample = (nint)(delegate* unmanaged[Cdecl]<nint, nint, GstFlowReturn>)&OnNewSample
         };
 
         gst_app_sink_set_callbacks(
-            element.Pointer,
+            _element,
             &callbacks,
             GCHandle.ToIntPtr(state),
             (nint)(delegate* unmanaged[Cdecl]<nint, void>)&FreeState);

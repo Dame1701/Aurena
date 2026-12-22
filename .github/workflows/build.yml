@@ -165,6 +165,17 @@ jobs:
       - name: Build
         run: dotnet build Aurena.sln --configuration Release --no-restore
 
+      # Spike only (PR 6): the native-binding and probe tests on their own, listed one by one, so an abort
+      # later in the full run cannot hide whether they passed.
+      - name: Native binding tests
+        run: |
+          set -eu
+          dotnet test Aurena.Tests/Aurena.Tests.csproj --configuration Release --no-build \
+            --filter "FullyQualifiedName~GstNativeBinding" --logger "console;verbosity=normal"
+          dotnet test Plugins/Feature/Albums.Plugin.Tests/Albums.Plugin.Tests.csproj --configuration Release --no-build \
+            --filter "FullyQualifiedName~AudioFileProbe|FullyQualifiedName~SourceFormatProbe" \
+            --logger "console;verbosity=normal"
+
       # A test host silent for three minutes is hung: --blame-hang kills it and names the test.
       - name: Test
         run: >-
