@@ -9,6 +9,8 @@ using Albums.Plugin.Engine;
 namespace Albums.Plugin.Tests;
 
 // The pipeline is stood in for by the two callbacks: a stalled one is simply one that never reports Prerolled.
+// Positive outcomes are awaited with a generous ceiling, because the timer runs on a thread pool the rest of the
+// suite is keeping busy; only the absence of a callback is judged after a fixed wait.
 public sealed class PrerollWatchdogTests
 {
     [Fact]
@@ -35,21 +37,26 @@ public sealed class PrerollWatchdogTests
         // Arrange
         var restarts = 0;
         var gaveUp = false;
+        using var restarted = new ManualResetEventSlim();
         PrerollWatchdog? watchdog = null;
         watchdog = new PrerollWatchdog(TestData.Patience, () =>
         {
             restarts++;
             watchdog?.Prerolled();
+            restarted.Set();
         }, () => gaveUp = true);
 
         // Act
+        bool retried;
         using (watchdog)
         {
             watchdog.Arm();
+            retried = restarted.Wait(TestData.Ceiling);
             Thread.Sleep(TestData.Patience * 4);
         }
 
         // Assert
+        Assert.True(retried);
         Assert.Equal(1, restarts);
         Assert.False(gaveUp);
     }
@@ -66,7 +73,7 @@ public sealed class PrerollWatchdogTests
         // Act
         stopwatch.Start();
         watchdog.Arm();
-        var reported = gaveUp.Wait(TestData.Patience * 10);
+        var reported = gaveUp.Wait(TestData.Ceiling);
         stopwatch.Stop();
 
         // Assert
@@ -92,7 +99,7 @@ public sealed class PrerollWatchdogTests
         watchdog.Arm();
         Thread.Sleep(TestData.Patience / 2);
         watchdog.Arm();
-        var retried = restarted.Wait(TestData.Patience * 10);
+        var retried = restarted.Wait(TestData.Ceiling);
 
         // Assert
         Assert.True(retried);
@@ -121,5 +128,6 @@ public sealed class PrerollWatchdogTests
     {
         public static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(150);
         public static readonly TimeSpan TimerSlack = TimeSpan.FromMilliseconds(20);
+        public static readonly TimeSpan Ceiling = TimeSpan.FromSeconds(30);
     }
 }

@@ -13,6 +13,10 @@ namespace Albums.Plugin.Tests;
 // descriptors behind its bus on every track change. A long listening session then walks descriptor numbers past
 // FD_SETSIZE, which starves the GLib loop and freezes the VU meter (see GstObjectTeardown). Environment-gated like
 // the other real-GStreamer tests.
+//
+// The count is the whole process's, so it runs alone: tests running beside it load assemblies and open sockets of
+// their own, which measured as up to 18 descriptors of noise in the Linux container.
+[Collection(nameof(AlbumPcmProviderDescriptorLeakTests))]
 public sealed class AlbumPcmProviderDescriptorLeakTests
 {
     private const int TrackChanges = 20;
@@ -112,3 +116,6 @@ public sealed class AlbumPcmProviderDescriptorLeakTests
         }
     }
 }
+
+[CollectionDefinition(nameof(AlbumPcmProviderDescriptorLeakTests), DisableParallelization = true)]
+public sealed class AlbumPcmProviderDescriptorLeakCollection;
