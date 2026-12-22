@@ -3,10 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.Logging;
-using ElementFactory = Gst.ElementFactory;
-using GstCaps = Gst.Caps;
-using GstRank = Gst.Rank;
 
 namespace Aurena.Audio.GStreamer;
 
@@ -56,6 +54,8 @@ internal static class Mp3DecoderHardening
     private const ulong DecoderFactories = 1UL << 0;
     private const ulong AudioMediaFactories = 1UL << 50;
 
+    private const uint GstRankNone = 0;
+
     private const string Mp3Caps = "audio/mpeg, mpegversion=(int)1, layer=(int)3";
 
     /// <summary>
@@ -83,7 +83,7 @@ internal static class Mp3DecoderHardening
                 return;
             }
 
-            SetRank(Mpg123FactoryName, (uint)GstRank.None);
+            SetRank(Mpg123FactoryName, GstRankNone);
             logger.LogInformation(
                 "GStreamer: demoted mpg123audiodec (unsafe to construct concurrently); mp3 will now decode "
                 + "with one of {Alternatives}", string.Join(", ", alternatives));
@@ -106,19 +106,15 @@ internal static class Mp3DecoderHardening
            && alternatives.Count > 0
            && !NamesMpg123(featureRankOverride);
 
-    // Both ElementFactory.Find and ElementFactory.ListGetElements hand back references that are ours —
-    // measured: a factory arrives at refcount 3 and Dispose() returns it to 2, and a fresh enumeration puts
-    // it back at 3. Every one is therefore released here and now. Leaving 125 of them to finalizers instead
-    // pushes that many deferred unrefs onto the GLib loop, which crashed the test host inside
-    // GLib.SignalClosure.Dispose — the deterministic-release rule earning its keep.
+    // Every factory the registry hands back is a reference of ours, released here and now.
 
     /// <summary>The factory names of every installed decoder that accepts mp3 on its sink pad.</summary>
     internal static IReadOnlyList<string> FindMp3Decoders()
     {
-        using var caps = GstCaps.FromString(Mp3Caps);
+        using var caps = GstCaps.Parse(Mp3Caps);
         var names = new List<string>();
 
-        foreach (var factory in ElementFactory.ListGetElements(DecoderFactories | AudioMediaFactories, GstRank.None))
+        foreach (var factory in GstElementFactory.List(DecoderFactories | AudioMediaFactories, GstRankNone))
         {
             using (factory)
             {
@@ -134,13 +130,13 @@ internal static class Mp3DecoderHardening
 
     internal static uint? RankOf(string factoryName)
     {
-        using var factory = ElementFactory.Find(factoryName);
+        using var factory = GstElementFactory.Find(factoryName);
         return factory?.Rank;
     }
 
     internal static void SetRank(string factoryName, uint rank)
     {
-        using var factory = ElementFactory.Find(factoryName);
+        using var factory = GstElementFactory.Find(factoryName);
         if (factory is not null)
         {
             factory.Rank = rank;

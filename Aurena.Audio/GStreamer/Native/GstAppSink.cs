@@ -12,7 +12,7 @@ namespace Aurena.Audio.GStreamer.Native;
 // The appsink half of a pipeline the caller owns. Holds no reference of its own: the element must stay alive
 // (in its pipeline) for as long as this is used. Holding none matters for the callback below, whose state
 // GStreamer keeps until the element is finalised: a reference held from there would keep it alive for ever.
-internal sealed unsafe class GstAppSink
+public sealed unsafe class GstAppSink
 {
     private readonly nint _element;
 
@@ -67,8 +67,12 @@ internal sealed unsafe class GstAppSink
     private sealed record CallbackState(GstAppSink Sink, Func<GstAppSink, GstFlowReturn> Callback);
 }
 
-internal sealed unsafe class GstSample(GstMiniObjectHandle handle) : IDisposable
+public sealed unsafe class GstSample : IDisposable
 {
+    private readonly GstMiniObjectHandle handle;
+
+    internal GstSample(GstMiniObjectHandle handle) => this.handle = handle;
+
     public void Dispose() => handle.Dispose();
 
     // The sample's caps, with a reference of our own so they may outlive the sample.

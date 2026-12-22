@@ -11,8 +11,8 @@ using System.Text.Json;
 using AudioTransformation.Plugin.Data.Models;
 using AudioTransformation.Plugin.Encoding;
 using Aurena.Audio.GStreamer;
+using Aurena.Audio.GStreamer.Native;
 using Aurena.Core.Services.RateLimiting;
-using Gst;
 using Microsoft.Extensions.Logging;
 using DateTime = System.DateTime;
 using Task = System.Threading.Tasks.Task;
@@ -45,7 +45,7 @@ internal class LinuxDiscService : IDiscService
     private readonly CdRipperSettings _settings;
     private CancellationTokenSource? _playbackCts;
 
-    private Pipeline? _playbackPipeline;
+    private GstPipeline? _playbackPipeline;
 
     public LinuxDiscService(
         HttpClient httpClient,
@@ -186,7 +186,7 @@ internal class LinuxDiscService : IDiscService
             _playbackCts?.Cancel();
             if (_playbackPipeline is { } pipeline)
             {
-                await Task.Run(() => pipeline.SetState(State.Null));
+                await Task.Run(() => pipeline.SetState(GstState.Null));
             }
         }
         finally
@@ -247,24 +247,24 @@ internal class LinuxDiscService : IDiscService
 
         await Task.Run(async () =>
         {
-            var pipeline = new Pipeline($"preview-{track.Number}");
+            using var pipeline = GstPipeline.Create($"preview-{track.Number}");
 
-            var source = ElementFactory.Make("cdparanoiasrc", "src")
+            var source = GstElement.Make("cdparanoiasrc", "src")
                          ?? throw new InvalidOperationException(
                              "GStreamer element 'cdparanoiasrc' not found. " +
                              "Install gstreamer1.0-plugins-base.");
+            pipeline.Add(source);
 
-            source["device"] = device;
+            source.SetText("device", device);
             source["track"] = track.Number;
 
-            var convert = ElementFactory.Make("audioconvert", "convert");
-            var resample = ElementFactory.Make("audioresample", "resample");
-            var sink = ElementFactory.Make("autoaudiosink", "sink")
-                       ?? ElementFactory.Make("alsasink", "sink")
-                       ?? throw new InvalidOperationException(
-                           "No audio sink found. Install gstreamer1.0-plugins-good.");
+            var convert = pipeline.Add("audioconvert", "convert");
+            var resample = pipeline.Add("audioresample", "resample");
+            var sink = pipeline.Add(GstElement.Make("autoaudiosink", "sink")
+                                    ?? GstElement.Make("alsasink", "sink")
+                                    ?? throw new InvalidOperationException(
+                                        "No audio sink found. Install gstreamer1.0-plugins-good."));
 
-            pipeline.Add(source, convert, resample, sink);
             source.Link(convert);
             convert.Link(resample);
             resample.Link(sink);
@@ -273,13 +273,12 @@ internal class LinuxDiscService : IDiscService
             _playbackPipeline = pipeline;
             _playbackLock.Release();
 
-            var bus = pipeline.Bus;
-            pipeline.SetState(State.Playing);
+            pipeline.SetState(GstState.Playing);
 
             try
             {
                 var finished = await PipelinePump.RunAsync(
-                    bus, PipelineStallGuard.Start(), _logger, $"preview of track {track.Number}", linked.Token,
+                    pipeline.Bus, PipelineStallGuard.Start(), _logger, $"preview of track {track.Number}", linked.Token,
                     onQuiet: PipelinePump.WatchPosition(pipeline));
 
                 if (finished)
@@ -289,9 +288,8 @@ internal class LinuxDiscService : IDiscService
             }
             finally
             {
-                bus.Release();
-                pipeline.Destroy();
-
+                // Withdrawn under the lock before it is released, so StopPlaybackAsync never reaches a
+                // pipeline that is being disposed.
                 await _playbackLock.WaitAsync(CancellationToken.None);
                 if (_playbackPipeline == pipeline)
                 {

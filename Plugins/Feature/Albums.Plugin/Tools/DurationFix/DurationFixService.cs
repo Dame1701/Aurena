@@ -5,14 +5,11 @@
 // -
 using Albums.Plugin.Data.Repository;
 using Aurena.Audio.GStreamer;
+using Aurena.Audio.GStreamer.Native;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
-using Gst;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using GstState = Gst.State;
-using SystemUri = System.Uri;
-using Task = System.Threading.Tasks.Task;
 
 namespace Albums.Plugin.Tools.DurationFix;
 
@@ -110,50 +107,49 @@ internal sealed class DurationFixService(
 
     private TimeSpan? ProbeFileDuration(string filePath, CancellationToken ct)
     {
-        var playbin = ElementFactory.Make("playbin", null);
-        if (playbin is null)
+        var element = GstElement.Make("playbin");
+        if (element is null)
         {
             logger.LogWarning("GStreamer: playbin element could not be created for {Path}", filePath);
             return null;
         }
 
-        var bus = playbin.Bus;
+        using var playbin = GstPipeline.Own(element);
 
         try
         {
             // fakesink with sync=false: decode as fast as possible without touching the
             // audio device, so the probe never contends with the main playback engine.
-            var fakeSink = ElementFactory.Make("fakesink", null);
-            if (fakeSink is not null)
+            using (var fakeSink = GstElement.Make("fakesink"))
             {
-                fakeSink["sync"] = false;
-                playbin["audio-sink"] = fakeSink;
+                if (fakeSink is not null)
+                {
+                    fakeSink["sync"] = false;
+                    playbin["audio-sink"] = fakeSink;
+                }
             }
 
-            playbin["uri"] = new SystemUri(Path.GetFullPath(filePath)).AbsoluteUri;
+            playbin.SetText("uri", new Uri(Path.GetFullPath(filePath)).AbsoluteUri);
             playbin.SetState(GstState.Playing);
 
             // Poll the bus until EOS, error, or cancellation.
             while (!ct.IsCancellationRequested)
             {
-                using var msg = bus.TimedPop(Constants.SECOND / 2);
+                using var msg = playbin.Bus.TimedPop(TimeSpan.FromSeconds(0.5), GstMessageType.Eos | GstMessageType.Error);
                 if (msg is null)
                 {
                     continue;
                 }
 
-                if (msg.Type == MessageType.Eos)
+                if (msg.Type == GstMessageType.Eos)
                 {
                     break;
                 }
 
-                if (msg.Type == MessageType.Error)
-                {
-                    msg.ParseError(out var err, out var debug);
-                    logger.LogWarning("GStreamer error probing {Path}: {Error} [{Debug}]",
-                        filePath, err.Message, debug);
-                    return null;
-                }
+                var error = msg.ParseError(out var debug);
+                logger.LogWarning("GStreamer error probing {Path}: {Error} [{Debug}]",
+                    filePath, error, debug);
+                return null;
             }
 
             if (ct.IsCancellationRequested)
@@ -162,15 +158,15 @@ internal sealed class DurationFixService(
             }
 
             // Position at EOS = true decoded length.
-            if (playbin.QueryPosition(Format.Time, out var ns) && ns > 0)
+            if (playbin.QueryPosition() is > 0 and var position)
             {
-                return TimeSpan.FromSeconds(ns / (double)Constants.SECOND);
+                return TimeSpan.FromSeconds(position / (double)GstClock.Second);
             }
 
             // Some formats only populate duration after a full decode pass.
-            if (playbin.QueryDuration(Format.Time, out ns) && ns > 0)
+            if (playbin.QueryDuration() is > 0 and var duration)
             {
-                return TimeSpan.FromSeconds(ns / (double)Constants.SECOND);
+                return TimeSpan.FromSeconds(duration / (double)GstClock.Second);
             }
 
             logger.LogWarning("Could not determine duration after full decode for {Path}", filePath);
@@ -180,13 +176,6 @@ internal sealed class DurationFixService(
         {
             logger.LogWarning(ex, "GStreamer probe threw for {Path}", filePath);
             return null;
-        }
-        finally
-        {
-            playbin.SetState(GstState.Null);
-            playbin.GetState(out _, out _, Constants.SECOND * 5);
-            bus.Release();
-            playbin.Release();
         }
     }
 }

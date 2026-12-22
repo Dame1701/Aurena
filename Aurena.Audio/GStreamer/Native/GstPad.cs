@@ -14,6 +14,8 @@ public sealed class GstPad : IDisposable
 
     private GstPad(GstObjectHandle handle) => _handle = handle;
 
+    internal nint Pointer => _handle.Pointer;
+
     public void Dispose() => _handle.Dispose();
 
     internal static GstPad? TakeFull(nint pad) => GstObjectHandle.TakeFull(pad) is { } handle ? new GstPad(handle) : null;

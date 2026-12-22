@@ -8,7 +8,7 @@ using Aurena.Tests.Core;
 using Aurena.Audio.GStreamer;
 using Aurena.Core.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
-using ElementFactory = Gst.ElementFactory;
+using Aurena.Audio.GStreamer.Native;
 using Task = System.Threading.Tasks.Task;
 
 using Aurena.Core;
@@ -52,10 +52,10 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
     // The analysis pipelines are the ones that actually reach FD_SETSIZE: one is built and torn down per
     // track, so a library loudness sweep (tens of thousands of tracks) crosses 1024 descriptors after a few
     // hundred of them and takes bus dispatch — and with it the VU meter — down for the rest of the session.
-    [KnownWindowsHandleLeakFact]
+    [Fact]
     public async Task Analysing_a_track_releases_the_descriptors_it_opened()
     {
-        if (!GStreamerAvailable() || ElementFactory.Make("rganalysis", "probe") is null)
+        if (!GStreamerAvailable() || !GstElement.IsAvailable("rganalysis"))
         {
             return; // No usable GStreamer runtime / rganalysis here — skip.
         }
@@ -183,8 +183,7 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
         try
         {
             _ = new GStreamerRuntime(NullLogger<GStreamerRuntime>.Instance);
-            return ElementFactory.Make("appsrc", "probe") is not null
-                   && ElementFactory.Make("autoaudiosink", "probe-sink") is not null;
+            return GstElement.IsAvailable("appsrc") && GstElement.IsAvailable("autoaudiosink");
         }
         catch
         {
