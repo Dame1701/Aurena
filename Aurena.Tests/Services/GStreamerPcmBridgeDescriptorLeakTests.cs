@@ -105,7 +105,6 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
         var leaked = after.Count - before.Count;
         var opened = after.Except(before).Select(fd => $"{fd.Key} -> {fd.Value}");
 
-        Assert.Fail($"DIAG {noun}: baseline {before.Count}, immediately {immediately}, settled {after.Count}. Opened: {string.Join(", ", opened)}");
         Assert.True(
             leaked <= cycles / 4,
             $"{cycles} {noun} leaked {leaked} file descriptors ({before.Count} → {immediately}, {after.Count} after {SettleTime.TotalSeconds:0} s). Every pipeline and every "
