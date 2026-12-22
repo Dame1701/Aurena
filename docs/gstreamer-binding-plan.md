@@ -16,6 +16,7 @@
 ## Phases
 - Phase 0, spike (this session): core binding (init, objects, pipelines, bus, caps, AppSink), port AudioFileProbe and SourceFormatProbe, green on all three OSes in CI. Deliverable: a PR plus this plan as docs/gstreamer-binding-plan.md with findings.
 - Phase 1: non-playback users: encoder + PipelinePump, loudness analyser, silence detection, track preview, duration fix, Mp3DecoderHardening.
+  Done only when the two pipeline-leak tests (`GStreamerPcmBridgeDescriptorLeakTests.Analysing_a_track_releases_the_descriptors_it_opened` in Aurena.Tests and `GStreamerPipelineDescriptorLeakTests.Encoding_releases_the_descriptors_its_pipeline_opened` in AudioTransformation) pass on Windows and the `KnownWindowsHandleLeakFact` skip attribute from PR #5 is deleted: under GstSharpBundle each analysis or encode leaks exactly one handle on Windows.
 - Phase 2: playback: GStreamerPcmBridge and AlbumPcmProvider behind the existing real-pipeline tests, then listened to on the Mac (bit-perfect, VU, device follow, seek).
 - Phase 3: remove gstreamer-sharp-netcore, GstSharpBundle, GLibSharp/GioSharp and GstObjectTeardown; Windows ships the official trimmed 1.28 runtime; CI legs on the oldest and newest supported GStreamer.
 
@@ -108,7 +109,7 @@ by construction rather than by care. Nothing found argues against it. Conditions
 ### Revised effort (sessions of this size)
 | Phase | Scope | Estimate |
 |---|---|---|
-| 1 | GValue properties, registry, queries/seek, appsrc push, tag setter; port encoder + `PipelinePump` + format descriptors, loudness, silence detection, track preview/extraction, duration fix, `Mp3DecoderHardening`, `LinuxDiscService`; 22.04 CI leg | 3 |
+| 1 | Done when the two Windows pipeline-leak tests pass and `KnownWindowsHandleLeakFact` is deleted. GValue properties, registry, queries/seek, appsrc push, tag setter; port encoder + `PipelinePump` + format descriptors, loudness, silence detection, track preview/extraction, duration fix, `Mp3DecoderHardening`, `LinuxDiscService`; 22.04 CI leg | 3 |
 | 2 | Bus watch on a GLib loop, `pad-added`, pad probes (VU), playbin/sink properties; port `GStreamerPcmBridge`, `AlbumPcmProvider`, `VuAnalysisProbe`, equaliser, sink factories; listening check on the Mac | 3-4 |
 | 3 | Remove both packages and `GstObjectTeardown`; Windows ships the official trimmed runtime (replaces the GstSharpBundle content files `TrimBundledGStreamer` works on); drop the raw-handle bridges | 2 |
 
