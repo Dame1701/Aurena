@@ -249,7 +249,7 @@ jobs:
       matrix:
         include:
           - { name: macos,   runs-on: macos-latest }
-          - { name: windows, runs-on: ubuntu-latest }
+          - { name: windows, runs-on: windows-latest }
           - { name: linux,   runs-on: ubuntu-latest }
     # As in build-and-test: the DMG builds on the self-hosted Mac only when a manual run asks for it.
     runs-on: ${{ (matrix.name == 'macos' && github.event_name == 'workflow_dispatch' && inputs.mac_runner == 'self') && fromJSON('["self-hosted","aurena-mac"]') || matrix.runs-on }}
@@ -307,8 +307,9 @@ jobs:
             Aurena.Mac/bin/Release/net10.0/osx-arm64/publish-r2r/Aurena.app \
             "${{ github.workspace }}/dist/Aurena-$VERSION-osx-arm64.dmg"
 
-      # ---- Windows: cross-built on Linux (crossgen2 cross-compiles; pwsh zips) ----
-      # pwsh is preinstalled on GitHub's Ubuntu runners.
+      # ---- Windows: the portable zip from publish, then an Inno Setup installer around the same folder ----
+      # Built on windows-latest so Inno Setup's compiler (ISCC) is there and the installer can be
+      # installed and uninstalled for real as a smoke test.
       - name: Publish and zip (Windows)
         if: matrix.name == 'windows'
         run: |
@@ -318,6 +319,40 @@ jobs:
           [ -f "$zip" ] || { echo "Publish did not produce $zip"; exit 1; }
           mkdir -p "${{ github.workspace }}/dist"
           cp "$zip" "${{ github.workspace }}/dist/"
+
+      - name: Package (Windows installer)
+        if: matrix.name == 'windows'
+        env:
+          # Git Bash would otherwise rewrite /DAppVersion=... as if it were a path.
+          MSYS_NO_PATHCONV: 1
+        run: |
+          set -eu
+          out="Aurena.Windows/bin/Release/net10.0-windows10.0.17763.0/win-x64"
+          iscc="$(command -v ISCC.exe || echo '/c/Program Files (x86)/Inno Setup 6/ISCC.exe')"
+          "$iscc" "/DAppVersion=$VERSION" "/DPayloadDir=$(cygpath -w "$PWD/$out/publish-r2r")" Aurena.Windows/Aurena.iss
+          setup="$out/Aurena-$VERSION-win-x64-Setup.exe"
+          [ -f "$setup" ] || { echo "ISCC did not produce $setup"; exit 1; }
+          cp "$setup" "${{ github.workspace }}/dist/"
+
+      # Install silently for the current user, check the payload landed, uninstall, check it is gone.
+      - name: Smoke-test the installer (Windows)
+        if: matrix.name == 'windows'
+        run: |
+          set -eu
+          setup="$(cygpath -w "${{ github.workspace }}/dist/Aurena-$VERSION-win-x64-Setup.exe")"
+          dir="$RUNNER_TEMP\\aurena-smoke"
+          log="$RUNNER_TEMP\\aurena-setup.log"
+          powershell -NoProfile -Command "\$p = Start-Process -FilePath '$setup' -ArgumentList '/VERYSILENT','/CURRENTUSER','/SUPPRESSMSGBOXES','/NORESTART','/DIR=$dir','/LOG=$log' -Wait -PassThru; exit \$p.ExitCode" \
+            || { tail -40 "$(cygpath -u "$log")" || true; exit 1; }
+          d="$(cygpath -u "$dir")"
+          [ -f "$d/Aurena.exe" ] || { echo "Aurena.exe missing after install"; ls "$d" || true; exit 1; }
+          [ -d "$d/Plugins" ] || { echo "Plugins missing after install"; exit 1; }
+          unins=$(find "$d" -maxdepth 1 -name "unins*.exe" | head -1)
+          powershell -NoProfile -Command "\$p = Start-Process -FilePath '$(cygpath -w "$unins")' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru; exit \$p.ExitCode"
+          # The uninstaller finishes by relaunching itself from a temp copy, so allow it a moment.
+          for _ in $(seq 1 30); do [ -d "$d" ] || break; sleep 1; done
+          [ ! -d "$d" ] || { echo "Install folder still present after uninstall"; ls "$d"; exit 1; }
+          echo "Installer installs and uninstalls cleanly."
 
       # ---- Linux: AppImage built in the Ubuntu 22.04 container (glibc 2.35 floor) ----
       - name: Package (Linux AppImage)
@@ -367,7 +402,8 @@ jobs:
           Aurena $VERSION, built from source commit $SOURCE_REPO@$SOURCE_SHA.
 
           - macOS (Apple Silicon): the .dmg
-          - Windows: the .zip, unzip and run
+          - Windows: the .exe installer (Windows may warn "Windows protected your PC" because it is not
+          signed: More info, then Run anyway), or the .zip to unzip and run
           - Linux: the .AppImage, \`chmod +x\` and run (needs libfuse2 on recent Ubuntu)
           NOTES
           flags=""
