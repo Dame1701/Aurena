@@ -13,7 +13,7 @@ namespace AudioTransformation.Plugin.Tests;
 /// </summary>
 internal sealed class GStreamerFactAttribute : FactAttribute
 {
-    private static readonly Lazy<bool> Available = new(Probe);
+    internal static readonly Lazy<bool> Available = new(Probe);
 
     public GStreamerFactAttribute()
     {
@@ -33,6 +33,19 @@ internal sealed class GStreamerFactAttribute : FactAttribute
         catch
         {
             return false;
+        }
+    }
+}
+
+
+/// <summary>A <see cref="TheoryAttribute" /> that is skipped, like <see cref="GStreamerFactAttribute" />, where GStreamer cannot be loaded.</summary>
+internal sealed class GStreamerTheoryAttribute : TheoryAttribute
+{
+    public GStreamerTheoryAttribute()
+    {
+        if (!GStreamerFactAttribute.Available.Value)
+        {
+            Skip = "GStreamer cannot be loaded on this machine";
         }
     }
 }

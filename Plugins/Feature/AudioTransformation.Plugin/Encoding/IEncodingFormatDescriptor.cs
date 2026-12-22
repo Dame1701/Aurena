@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 
 namespace AudioTransformation.Plugin.Encoding;
 
@@ -58,7 +58,7 @@ internal interface IEncodingFormatDescriptor
     ///     Builds and configures the GStreamer encoder element for this format,
     ///     applying the settings stored in <paramref name="data" />.
     /// </summary>
-    Element BuildGStreamerEncoder(string data);
+    GstElement BuildGStreamerEncoder(string data);
 
     /// <summary>
     ///     Builds the encoder for <i>progressive streaming</i> — framing that emits from the first buffer with
@@ -66,7 +66,7 @@ internal interface IEncodingFormatDescriptor
     ///     <see cref="BuildGStreamerEncoder" /> (MP3/FLAC/Ogg already stream); AAC overrides it to emit ADTS
     ///     rather than MP4.
     /// </summary>
-    Element BuildStreamingGStreamerEncoder(string data) => BuildGStreamerEncoder(data);
+    GstElement BuildStreamingGStreamerEncoder(string data) => BuildGStreamerEncoder(data);
 
     /// <summary>
     ///     Returns <paramref name="data" /> with its target bitrate reduced to at most

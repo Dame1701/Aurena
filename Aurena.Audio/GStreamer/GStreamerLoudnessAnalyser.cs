@@ -3,16 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
+using Aurena.Audio.GStreamer.Native;
 using Aurena.Core;
 using Aurena.Core.Streaming;
-using Gst;
-using Gst.App;
 using Microsoft.Extensions.Logging;
-using Buffer = Gst.Buffer;
-using Constants = Gst.Constants;
-using Stream = System.IO.Stream;
-using Task = System.Threading.Tasks.Task;
-using Value = GLib.Value;
 
 namespace Aurena.Audio.GStreamer;
 
@@ -29,7 +23,7 @@ namespace Aurena.Audio.GStreamer;
 // null so the caller records a terminal Failed rather than retrying it.
 internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
 {
-    // ReplayGain track/peak tag keys rganalysis emits (Gst.TagList is keyed by these strings).
+    // ReplayGain track/peak tag keys rganalysis emits (a GStreamer tag list is keyed by these strings).
     private const string TrackGainTag = "replaygain-track-gain";
     private const string TrackPeakTag = "replaygain-track-peak";
 
@@ -51,37 +45,27 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
     public Task<LoudnessMeasurement?> AnalyseFileAsync(string filePath, CancellationToken cancellationToken)
         => Task.Run(() =>
         {
-            var pipeline = BuildFilePipeline(filePath);
-            var bus = pipeline.Bus;
+            using var pipeline = BuildFilePipeline(filePath);
 
-            pipeline.SetState(State.Playing);
-            try
-            {
-                return DrainToMeasurement(bus, filePath, cancellationToken);
-            }
-            finally
-            {
-                bus.Release();
-                pipeline.Destroy();
-            }
+            pipeline.SetState(GstState.Playing);
+            return DrainToMeasurement(pipeline.Bus, filePath, cancellationToken);
         }, CancellationToken.None);
 
     public Task<LoudnessMeasurement?> AnalysePcmAsync(PcmStream stream, CancellationToken cancellationToken)
         => Task.Run(async () =>
         {
-            var (pipeline, src) = BuildPcmPipeline(stream.SampleRate, stream.Channels);
-            var bus = pipeline.Bus;
+            using var pipeline = BuildPcmPipeline(stream.SampleRate, stream.Channels, out var src);
 
             // The pump reads (synthesises) PCM and feeds appsrc on its own thread; the drain loop below blocks
             // on the bus until rganalysis posts its result. Block=true on the appsrc gives backpressure so the
             // synthesis never runs the whole tune ahead of the analyser. Cancel the pump before tearing the
             // pipeline down so it never pushes into a disposed appsrc.
             using var pumpCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            pipeline.SetState(State.Playing);
-            var pump = Task.Run(() => PushPcmAsync(src, stream.Pcm, pumpCts.Token), CancellationToken.None);
+            pipeline.SetState(GstState.Playing);
+            var pump = Task.Run(() => src.PumpAsync(stream.Pcm, pumpCts.Token), CancellationToken.None);
             try
             {
-                return DrainToMeasurement(bus, "pcm-stream", cancellationToken);
+                return DrainToMeasurement(pipeline.Bus, "pcm-stream", cancellationToken);
             }
             finally
             {
@@ -110,25 +94,21 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
                     // here is what stops it fail-fasting the app off the pump's pool thread.
                     _logger.LogWarning(ex, "Loudness PCM pump faulted during teardown for '{Source}'", "pcm-stream");
                 }
-
-                bus.Release();
-                src.Dispose();
-                pipeline.Destroy();
             }
         }, CancellationToken.None);
 
     // Pumps the bus until rganalysis has posted its ReplayGain tag and the stream reaches EOS, then builds the
     // measurement. Shared by both front ends — they differ only in how audio reaches rganalysis. Returns null
     // (the caller records Failed) on a decode/produce error or a stream that yields no usable gain.
-    private LoudnessMeasurement? DrainToMeasurement(Bus bus, string description, CancellationToken cancellationToken)
+    private LoudnessMeasurement? DrainToMeasurement(GstBus bus, string description, CancellationToken cancellationToken)
     {
         double? gain = null;
         double? peak = null;
 
         while (!cancellationToken.IsCancellationRequested)
         {
-            var msg = bus.TimedPopFiltered(
-                Constants.SECOND / 2, MessageType.Tag | MessageType.Eos | MessageType.Error);
+            var msg = bus.TimedPop(
+                TimeSpan.FromSeconds(0.5), GstMessageType.Tag | GstMessageType.Eos | GstMessageType.Error);
             if (msg is null)
             {
                 continue;
@@ -136,18 +116,18 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
 
             using (msg)
             {
-                if (msg.Type == MessageType.Tag)
+                if (msg.Type == GstMessageType.Tag)
                 {
                     ReadReplayGainTags(msg, ref gain, ref peak);
                     continue;
                 }
 
-                if (msg.Type == MessageType.Error)
+                if (msg.Type == GstMessageType.Error)
                 {
-                    msg.ParseError(out var err, out var debug);
+                    var error = msg.ParseError(out var debug);
                     _logger.LogWarning(
                         "Loudness analysis failed for '{Source}': {Error} [{Debug}]",
-                        description, err.Message, debug);
+                        description, error, debug);
                     return null;
                 }
 
@@ -168,125 +148,63 @@ internal sealed class GStreamerLoudnessAnalyser : ILoudnessAnalyser
         return new LoudnessMeasurement(trackGain, peak ?? 1.0, ReferenceLufs - trackGain, ReferenceLufs);
     }
 
-    private static void ReadReplayGainTags(Message message, ref double? gain, ref double? peak)
+    private static void ReadReplayGainTags(GstMessage message, ref double? gain, ref double? peak)
     {
         using var tags = message.ParseTag();
-        if (tags.GetDouble(TrackGainTag, out var g))
+        if (tags.TryGetDouble(TrackGainTag, out var g))
         {
             gain = g;
         }
 
-        if (tags.GetDouble(TrackPeakTag, out var p))
+        if (tags.TryGetDouble(TrackPeakTag, out var p))
         {
             peak = p;
         }
     }
 
-    // Reads PCM in chunks (each read synthesises the next chunk) and pushes it into appsrc, signalling
-    // end-of-stream when the source is exhausted — the same pump the streaming encoder uses. Block=true on the
-    // appsrc makes a full queue stall this push, which stalls the read, which stalls the synthesis.
-    private static async Task PushPcmAsync(AppSrc src, Stream pcm, CancellationToken cancellationToken)
+    private static GstPipeline BuildFilePipeline(string filePath)
     {
-        var buffer = new byte[16384];
-        try
-        {
-            while (!cancellationToken.IsCancellationRequested)
-            {
-                var read = await pcm.ReadAsync(buffer, cancellationToken);
-                if (read == 0)
-                {
-                    break;
-                }
+        var pipeline = GstPipeline.Create("loudness-analyse");
 
-                var gstBuffer = new Buffer(null, (ulong)read, AllocationParams.Zero);
-                gstBuffer.Fill(0, read == buffer.Length ? buffer : buffer[..read]);
-                if (src.PushBuffer(gstBuffer) != FlowReturn.Ok)
-                {
-                    break;
-                }
-            }
-        }
-        finally
-        {
-            src.EndOfStream();
-        }
-    }
+        var src = pipeline.Add("filesrc");
+        src.SetText("location", filePath);
+        var decode = pipeline.Add("decodebin");
+        var convert = pipeline.Add("audioconvert");
+        var resample = pipeline.Add("audioresample");
+        var analyse = pipeline.Add("rganalysis");
+        var sink = pipeline.Add("fakesink");
 
-    private static Pipeline BuildFilePipeline(string filePath)
-    {
-        var pipeline = new Pipeline("loudness-analyse");
-
-        var src = Make("filesrc");
-        src["location"] = filePath;
-        var decode = Make("decodebin");
-        var convert = Make("audioconvert");
-        var resample = Make("audioresample");
-        var analyse = Make("rganalysis");
-        var sink = Make("fakesink");
-
-        pipeline.Add(src, decode, convert, resample, analyse, sink);
-
-        if (!src.Link(decode))
-        {
-            throw new InvalidOperationException("Failed to link filesrc → decodebin.");
-        }
-
-        // decodebin exposes its audio pad only once it has detected the stream (the same pad-added pattern
-        // the encoder uses), so link it then.
-        decode.PadAdded += (_, args) =>
-        {
-            var pad = args.NewPad;
-            var caps = pad.CurrentCaps ?? pad.QueryCaps(null);
-            if (!caps.GetStructure(0).Name.StartsWith("audio/"))
-            {
-                return;
-            }
-
-            var sinkPad = convert.GetStaticPad("sink");
-            if (sinkPad is not null && !sinkPad.IsLinked)
-            {
-                pad.Link(sinkPad);
-            }
-        };
-
-        if (!convert.Link(resample) || !resample.Link(analyse) || !analyse.Link(sink))
-        {
-            throw new InvalidOperationException("Failed to link audioconvert → resample → rganalysis → fakesink.");
-        }
+        // decodebin exposes its audio pad only once it has detected the stream, so link it then.
+        src.Link(decode);
+        decode.LinkAudioPadsTo(convert);
+        convert.Link(resample);
+        resample.Link(analyse);
+        analyse.Link(sink);
 
         return pipeline;
     }
 
     // The PCM front end: an appsrc we push raw interleaved S16LE into, mirroring the streaming encoder's PCM
     // source, then the same audioconvert → resample → rganalysis → fakesink tail.
-    private static (Pipeline Pipeline, AppSrc Source) BuildPcmPipeline(int sampleRate, int channels)
+    private static GstPipeline BuildPcmPipeline(int sampleRate, int channels, out GstAppSrc source)
     {
-        var pipeline = new Pipeline("loudness-analyse-pcm");
+        var pipeline = GstPipeline.Create("loudness-analyse-pcm");
 
-        var src = new AppSrc("src")
-        {
-            Caps = Caps.FromString(
-                $"audio/x-raw,format=S16LE,layout=interleaved,rate={sampleRate},channels={channels}"),
-            Block = true
-        };
-        src.SetProperty("format", new Value(Format.Time));
-        var convert = Make("audioconvert");
-        var resample = Make("audioresample");
-        var analyse = Make("rganalysis");
-        var sink = Make("fakesink");
+        var src = pipeline.Add("appsrc", "src");
+        src["caps"] = $"audio/x-raw,format=S16LE,layout=interleaved,rate={sampleRate},channels={channels}";
+        src["block"] = true;
+        src["format"] = "time";
+        var convert = pipeline.Add("audioconvert");
+        var resample = pipeline.Add("audioresample");
+        var analyse = pipeline.Add("rganalysis");
+        var sink = pipeline.Add("fakesink");
 
-        pipeline.Add(src, convert, resample, analyse, sink);
+        src.Link(convert);
+        convert.Link(resample);
+        resample.Link(analyse);
+        analyse.Link(sink);
 
-        if (!src.Link(convert) || !convert.Link(resample) || !resample.Link(analyse) || !analyse.Link(sink))
-        {
-            throw new InvalidOperationException(
-                "Failed to link appsrc → audioconvert → resample → rganalysis → fakesink.");
-        }
-
-        return (pipeline, src);
+        source = new GstAppSrc(src);
+        return pipeline;
     }
-
-    private static Element Make(string factory)
-        => ElementFactory.Make(factory, factory)
-           ?? throw new InvalidOperationException($"GStreamer element '{factory}' not found.");
 }

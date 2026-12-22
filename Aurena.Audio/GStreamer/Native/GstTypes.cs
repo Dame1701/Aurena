@@ -9,7 +9,7 @@ namespace Aurena.Audio.GStreamer.Native;
 
 // Enums mirror GStreamer's values exactly; they cross the boundary as ints.
 
-internal enum GstState
+public enum GstState
 {
     VoidPending = 0,
     Null = 1,
@@ -18,7 +18,7 @@ internal enum GstState
     Playing = 4
 }
 
-internal enum GstStateChangeReturn
+public enum GstStateChangeReturn
 {
     Failure = 0,
     Success = 1,
@@ -27,7 +27,7 @@ internal enum GstStateChangeReturn
 }
 
 [Flags]
-internal enum GstMessageType : uint
+public enum GstMessageType : uint
 {
     Eos = 1 << 0,
     Error = 1 << 1,
@@ -37,7 +37,7 @@ internal enum GstMessageType : uint
     AsyncDone = 1 << 21
 }
 
-internal enum GstFlowReturn
+public enum GstFlowReturn
 {
     Ok = 0,
     Eos = -3,
@@ -54,7 +54,26 @@ internal enum GstParseFlags
 [Flags]
 internal enum GstMapFlags
 {
-    Read = 1
+    Read = 1,
+    Write = 2
+}
+
+// The one format Aurena queries and seeks in.
+internal enum GstFormat
+{
+    Time = 3
+}
+
+[Flags]
+internal enum GstSeekFlags
+{
+    Flush = 1,
+    Accurate = 2
+}
+
+internal enum GstSeekType
+{
+    Set = 1
 }
 
 public enum GstDiscovererResult
@@ -98,6 +117,16 @@ internal struct GstMessageHead
     public uint PrivateUint;
     public nint PrivatePointer;
     public GstMessageType Type;
+}
+
+// GValue: 24 bytes on every 64-bit target, with the type first. Initialised and read only through the g_value_*
+// functions; it is declared so one can live on the stack while a property is set.
+[StructLayout(LayoutKind.Sequential)]
+internal struct GValue
+{
+    public nuint Type;
+    public long Data0;
+    public long Data1;
 }
 
 // GError: the message is read by field everywhere GLib is used from C.

@@ -4,7 +4,7 @@
 // ---------------------------------------------------------
 // -
 using System.Text.Json;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Ogg;
 
@@ -48,16 +48,16 @@ internal class OggFormatDescriptor : IEncodingFormatDescriptor
     public string CreateDefaultData()
         => JsonSerializer.Serialize(new OggProfileSettings(), EncodingJsonContext.Default.OggProfileSettings);
 
-    public Element BuildGStreamerEncoder(string data)
+    public GstElement BuildGStreamerEncoder(string data)
     {
         var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.OggProfileSettings) ??
                        new OggProfileSettings();
 
-        var vorbisenc = ElementFactory.Make("vorbisenc", "vorbisenc")
+        var vorbisenc = GstElement.Make("vorbisenc", "vorbisenc")
                         ?? throw new InvalidOperationException(
                             "GStreamer element 'vorbisenc' not found. " +
                             "Install gstreamer1.0-plugins-base.");
-        var oggmux = ElementFactory.Make("oggmux", "oggmux")
+        var oggmux = GstElement.Make("oggmux", "oggmux")
                      ?? throw new InvalidOperationException(
                          "GStreamer element 'oggmux' not found. " +
                          "Install gstreamer1.0-plugins-base.");
@@ -81,14 +81,7 @@ internal class OggFormatDescriptor : IEncodingFormatDescriptor
             vorbisenc["quality"] = settings.Quality / 10.0f;
         }
 
-        var bin = new Bin("encoder");
-        bin.Add(vorbisenc, oggmux);
-        vorbisenc.Link(oggmux);
-
-        bin.AddPad(new GhostPad("sink", vorbisenc.GetStaticPad("sink")));
-        bin.AddPad(new GhostPad("src", oggmux.GetStaticPad("src")));
-
-        return bin;
+        return GstElement.LinkedBin("encoder", vorbisenc, oggmux);
     }
 
     // Clamp the managed-bitrate mode to the streaming cap (target and any explicit ceiling; a floor above the

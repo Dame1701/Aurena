@@ -4,7 +4,7 @@
 // ---------------------------------------------------------
 // -
 using System.Text.Json;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Flac;
 
@@ -46,11 +46,11 @@ internal class FlacFormatDescriptor : IEncodingFormatDescriptor
     public string CreateDefaultData()
         => JsonSerializer.Serialize(new FlacProfileSettings(), EncodingJsonContext.Default.FlacProfileSettings);
 
-    public Element BuildGStreamerEncoder(string data)
+    public GstElement BuildGStreamerEncoder(string data)
     {
         var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.FlacProfileSettings) ??
                        new FlacProfileSettings();
-        var encoder = ElementFactory.Make("flacenc", "encoder")
+        var encoder = GstElement.Make("flacenc", "encoder")
                       ?? throw new InvalidOperationException(
                           "GStreamer element 'flacenc' not found. " +
                           "Install gstreamer1.0-plugins-good.");

@@ -6,7 +6,7 @@
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats.Opus;
 using AudioTransformation.Plugin.TrackSplitter;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Task = System.Threading.Tasks.Task;
@@ -41,8 +41,7 @@ public sealed class TrackExtractionProfileTests : IDisposable
     public async Task A_split_is_written_in_the_profiles_own_format()
     {
         // Arrange
-        Application.Init();
-        if (ElementFactory.Make("opusenc", null) is null)
+        if (!GstElement.IsAvailable("opusenc"))
         {
             return;
         }
@@ -87,8 +86,7 @@ public sealed class TrackExtractionProfileTests : IDisposable
     public async Task A_split_covers_only_its_own_segment()
     {
         // Arrange
-        Application.Init();
-        if (ElementFactory.Make("opusenc", null) is null)
+        if (!GstElement.IsAvailable("opusenc"))
         {
             return;
         }

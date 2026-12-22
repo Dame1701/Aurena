@@ -4,7 +4,7 @@
 // ---------------------------------------------------------
 // -
 using System.Text.Json;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Mp3;
 
@@ -54,11 +54,11 @@ internal class Mp3FormatDescriptor : IEncodingFormatDescriptor
     public string CreateDefaultData()
         => JsonSerializer.Serialize(new Mp3ProfileSettings(), EncodingJsonContext.Default.Mp3ProfileSettings);
 
-    public Element BuildGStreamerEncoder(string data)
+    public GstElement BuildGStreamerEncoder(string data)
     {
         var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.Mp3ProfileSettings) ??
                        new Mp3ProfileSettings();
-        var encoder = ElementFactory.Make("lamemp3enc", "encoder")
+        var encoder = GstElement.Make("lamemp3enc", "encoder")
                       ?? throw new InvalidOperationException(
                           "GStreamer element 'lamemp3enc' not found. " +
                           "Install gstreamer1.0-plugins-ugly.");

@@ -5,14 +5,8 @@
 // -
 using AudioTransformation.Plugin.TrackSplitter;
 using Aurena.Audio.GStreamer;
-using Gst;
-using Gst.App;
+using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.Logging;
-using Buffer = Gst.Buffer;
-using Constants = Gst.Constants;
-using Stream = System.IO.Stream;
-using Task = System.Threading.Tasks.Task;
-using Value = GLib.Value;
 
 namespace AudioTransformation.Plugin.Encoding;
 
@@ -91,50 +85,36 @@ internal sealed class GStreamerAudioEncoder(
     {
         await Task.Run(async () =>
         {
-            var (pipeline, encoder) = BuildFrontEnd(inputPath, profile, "encode", false, 0);
-            var sink = Make("filesink");
-            sink["location"] = outputPath;
-            pipeline.Add(sink);
+            using var pipeline = BuildFrontEnd(inputPath, profile, "encode", false, 0, out var encoder);
+            var sink = pipeline.Add("filesink");
+            sink.SetText("location", outputPath);
+            encoder.Link(sink);
 
-            if (!encoder.Link(sink))
-            {
-                throw new InvalidOperationException("Failed to link encoder → filesink.");
-            }
-
-            var bus = pipeline.Bus;
-            pipeline.SetState(State.Playing);
+            pipeline.SetState(GstState.Playing);
             long totalNs = -1;
 
-            try
-            {
-                // Position is the evidence the pipeline is still encoding, and is asked for whether or not
-                // the duration is known: the duration only turns a position into a fraction to report, and
-                // tying the one to the other would give up on a file whose length decodebin cannot state
-                // even while it encoded perfectly well.
-                var reachedEnd = await PipelinePump.RunAsync(
-                    bus, NewStallGuard(), logger, "encode", cancellationToken,
-                    onQuiet: PipelinePump.WatchPosition(pipeline, pos =>
-                    {
-                        if (totalNs <= 0)
-                        {
-                            pipeline.QueryDuration(Format.Time, out totalNs);
-                        }
-
-                        if (totalNs > 0)
-                        {
-                            progress?.Report(Math.Clamp((double)pos / totalNs, 0, 0.99));
-                        }
-                    }));
-
-                if (reachedEnd)
+            // Position is the evidence the pipeline is still encoding, and is asked for whether or not
+            // the duration is known: the duration only turns a position into a fraction to report, and
+            // tying the one to the other would give up on a file whose length decodebin cannot state
+            // even while it encoded perfectly well.
+            var reachedEnd = await PipelinePump.RunAsync(
+                pipeline.Bus, NewStallGuard(), logger, "encode", cancellationToken,
+                onQuiet: PipelinePump.WatchPosition(pipeline, pos =>
                 {
-                    progress?.Report(1.0);
-                }
-            }
-            finally
+                    if (totalNs <= 0)
+                    {
+                        totalNs = pipeline.QueryDuration() ?? 0;
+                    }
+
+                    if (totalNs > 0)
+                    {
+                        progress?.Report(Math.Clamp((double)pos / totalNs, 0, 0.99));
+                    }
+                }));
+
+            if (reachedEnd)
             {
-                bus.Release();
-                pipeline.Destroy();
+                progress?.Report(1.0);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -148,22 +128,11 @@ internal sealed class GStreamerAudioEncoder(
         int maxBitRateKbps,
         CancellationToken cancellationToken)
     {
-        var (pipeline, encoder) =
-            BuildFrontEnd(inputPath, profile, "encode-stream", true, maxBitRateKbps);
-        var (appsink, bus) = AttachStreamSink(pipeline, encoder);
+        using var pipeline = BuildFrontEnd(inputPath, profile, "encode-stream", true, maxBitRateKbps, out var encoder);
+        var appsink = AttachStreamSink(pipeline, encoder);
 
-        pipeline.SetState(State.Playing);
-        try
-        {
-            await DrainToStreamAsync(appsink, bus, output, cancellationToken);
-        }
-        finally
-        {
-            pipeline.SetState(State.Null);
-            bus.Release();
-            appsink.Dispose();
-            pipeline.Destroy();
-        }
+        pipeline.SetState(GstState.Playing);
+        await DrainToStreamAsync(appsink, pipeline.Bus, output, cancellationToken);
     }
 
     public async Task EncodePcmToStreamAsync(
@@ -178,40 +147,35 @@ internal sealed class GStreamerAudioEncoder(
         // appsrc → audioconvert → resample → encoder: the same tail as the file path, but fed raw PCM we push
         // rather than a decoded file. Block gives backpressure (a full queue stalls the pusher, which stalls
         // the synthesis reading the PCM stream), so a slow client throttles the tune instead of racing ahead.
-        var pipeline = new Pipeline("encode-pcm-stream");
-        var src = new AppSrc("src")
-        {
-            Caps = Caps.FromString(
-                $"audio/x-raw,format=S16LE,layout=interleaved,rate={sampleRate},channels={channels}"),
-            Block = true
-        };
-        src.SetProperty("format", new Value(Format.Time));
-        var convert = Make("audioconvert");
-        var resample = Make("audioresample");
-        var encoder = BuildEncoder(profile, true, maxBitRateKbps);
+        using var pipeline = GstPipeline.Create("encode-pcm-stream");
+        var src = pipeline.Add("appsrc", "src");
+        src["caps"] = $"audio/x-raw,format=S16LE,layout=interleaved,rate={sampleRate},channels={channels}";
+        src["block"] = true;
+        src["format"] = "time";
+        var convert = pipeline.Add("audioconvert");
+        var resample = pipeline.Add("audioresample");
+        var encoder = pipeline.Add(BuildEncoder(profile, true, maxBitRateKbps));
 
-        pipeline.Add(src, convert, resample, encoder);
-        if (!src.Link(convert) || !convert.Link(resample) || !resample.Link(encoder))
-        {
-            throw new InvalidOperationException("Failed to link appsrc → audioconvert → resample → encoder.");
-        }
+        src.Link(convert);
+        convert.Link(resample);
+        resample.Link(encoder);
 
-        var (appsink, bus) = AttachStreamSink(pipeline, encoder);
+        var appsink = AttachStreamSink(pipeline, encoder);
 
         // The pump reads PCM (synthesising it) and feeds appsrc on its own task; the main loop drains encoded
-        // buffers to the response. Cancelling the pump before tearing the pipeline down avoids pushing into a
-        // disposed appsrc.
+        // buffers to the response. Cancelling the pump and waiting for it before the pipeline is disposed
+        // avoids pushing into a released appsrc.
         using var pumpCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        pipeline.SetState(State.Playing);
+        pipeline.SetState(GstState.Playing);
 
         // Task.Run, not a bare call: reading PCM completes synchronously (a MemoryStream, or the retro
         // provider's on-demand synthesis), so pushing must run on its own thread — otherwise the pump would
         // fill the pipeline and block on PushBuffer before the drain loop below ever starts pulling, and the
         // two would deadlock.
-        var pump = Task.Run(() => PushPcmAsync(src, pcm, pumpCts.Token), CancellationToken.None);
+        var pump = Task.Run(() => new GstAppSrc(src).PumpAsync(pcm, pumpCts.Token), CancellationToken.None);
         try
         {
-            await DrainToStreamAsync(appsink, bus, output, cancellationToken);
+            await DrainToStreamAsync(appsink, pipeline.Bus, output, cancellationToken);
         }
         finally
         {
@@ -224,36 +188,23 @@ internal sealed class GStreamerAudioEncoder(
             {
                 // The pump was cancelled as part of teardown — expected.
             }
-
-            pipeline.SetState(State.Null);
-            bus.Release();
-            appsink.Dispose();
-            src.Dispose();
-            pipeline.Destroy();
         }
     }
 
-    // Adds the pull sink both streaming paths share and returns it with the pipeline's bus. appsink lets us
-    // pull each encoded buffer as it is produced and forward it to the response. Drop is false — we must never
-    // discard encoded audio — and MaxBuffers gives a little backpressure so a slow client throttles the
-    // pipeline instead of buffering the whole track in memory.
-    private static (AppSink Sink, Bus Bus) AttachStreamSink(Pipeline pipeline, Element encoder)
+    // Adds the pull sink both streaming paths share. appsink lets us pull each encoded buffer as it is
+    // produced and forward it to the response. Drop is false — we must never discard encoded audio — and
+    // max-buffers gives a little backpressure so a slow client throttles the pipeline instead of buffering
+    // the whole track in memory.
+    private static GstAppSink AttachStreamSink(GstPipeline pipeline, GstElement encoder)
     {
-        var appsink = new AppSink("sink")
-        {
-            Sync = false,
-            EmitSignals = false,
-            Drop = false,
-            MaxBuffers = 8
-        };
-        pipeline.Add(appsink);
+        var appsink = pipeline.Add("appsink", "sink");
+        appsink["sync"] = false;
+        appsink["emit-signals"] = false;
+        appsink["drop"] = false;
+        appsink["max-buffers"] = 8u;
+        encoder.Link(appsink);
 
-        if (!encoder.Link(appsink))
-        {
-            throw new InvalidOperationException("Failed to link encoder → appsink.");
-        }
-
-        return (appsink, pipeline.Bus);
+        return new GstAppSink(appsink);
     }
 
     // Pulls encoded buffers from the sink and writes them to the output until EOS. Pull the next buffer first;
@@ -261,138 +212,67 @@ internal sealed class GStreamerAudioEncoder(
     // buffer before we act on EOS — a buffer is pullable before EOS is posted — so the stream is never
     // truncated.
     private async Task DrainToStreamAsync(
-        AppSink appsink, Bus bus, Stream output, CancellationToken cancellationToken)
+        GstAppSink appsink, GstBus bus, Stream output, CancellationToken cancellationToken)
     {
         await PipelinePump.RunAsync(
             bus, NewStallGuard(), logger, "stream-encode", cancellationToken,
             drain: async () =>
             {
-                var sample = appsink.TryPullSample(Constants.SECOND / 10);
+                using var sample = appsink.TryPullSample(TimeSpan.FromSeconds(0.1));
                 if (sample is null)
                 {
                     return false;
                 }
 
-                using (sample)
-                {
-                    await WriteSampleAsync(sample, output, cancellationToken);
-                }
-
+                await output.WriteAsync(sample.ToArray(), cancellationToken);
                 return true;
             });
 
         cancellationToken.ThrowIfCancellationRequested();
     }
 
-    // Reads PCM in chunks (each read synthesises the next chunk) and pushes it into appsrc, signalling
-    // end-of-stream when the source is exhausted. Block=true on the appsrc makes a full queue stall this push,
-    // which stalls the read, which stalls the synthesis — the backpressure that keeps a fast synthesiser from
-    // running the whole tune ahead of a slow client.
-    private static async Task PushPcmAsync(AppSrc src, Stream pcm, CancellationToken cancellationToken)
-    {
-        var buffer = new byte[16384];
-        try
-        {
-            while (!cancellationToken.IsCancellationRequested)
-            {
-                var read = await pcm.ReadAsync(buffer, cancellationToken);
-                if (read == 0)
-                {
-                    break;
-                }
-
-                var gstBuffer = new Buffer(null, (ulong)read, AllocationParams.Zero);
-                gstBuffer.Fill(0, read == buffer.Length ? buffer : buffer[..read]);
-                if (src.PushBuffer(gstBuffer) != FlowReturn.Ok)
-                {
-                    break;
-                }
-            }
-        }
-        finally
-        {
-            src.EndOfStream();
-        }
-    }
-
-    private static async Task WriteSampleAsync(Sample sample, Stream output, CancellationToken cancellationToken)
-    {
-        var buffer = sample.Buffer;
-        if (buffer is null || !buffer.Map(out var mapInfo, MapFlags.Read))
-        {
-            return;
-        }
-
-        try
-        {
-            await output.WriteAsync(mapInfo.Data.AsMemory(), cancellationToken);
-        }
-        finally
-        {
-            buffer.Unmap(mapInfo);
-        }
-    }
-
     // Builds the shared front of the pipeline — filesrc → decodebin → audioconvert → audioresample → encoder —
     // and returns it with the encoder as the tail for the caller to attach its own sink (filesink for a file,
     // appsink for a live stream).
-    private (Pipeline Pipeline, Element Encoder) BuildFrontEnd(
-        string inputPath, EncodingProfileItem profile, string pipelineName, bool streaming, int maxBitRateKbps)
+    private GstPipeline BuildFrontEnd(
+        string inputPath, EncodingProfileItem profile, string pipelineName, bool streaming, int maxBitRateKbps,
+        out GstElement encoder)
     {
-        var pipeline = new Pipeline(pipelineName);
-
-        var src = Make("filesrc");
-        src["location"] = inputPath;
-        var decode = Make("decodebin");
-        var convert = Make("audioconvert");
-        var resample = Make("audioresample");
-        var encoder = BuildEncoder(profile, streaming, maxBitRateKbps);
-
-        pipeline.Add(src, decode, convert, resample, encoder);
-
-        if (!src.Link(decode))
+        var pipeline = GstPipeline.Create(pipelineName);
+        try
         {
-            throw new InvalidOperationException("Failed to link filesrc → decodebin.");
+            var src = pipeline.Add("filesrc");
+            src.SetText("location", inputPath);
+            var decode = pipeline.Add("decodebin");
+            var convert = pipeline.Add("audioconvert");
+            var resample = pipeline.Add("audioresample");
+            encoder = pipeline.Add(BuildEncoder(profile, streaming, maxBitRateKbps));
+
+            src.Link(decode);
+
+            // decodebin exposes its output pad only once it has detected the stream, so link it on pad-added.
+            decode.LinkAudioPadsTo(convert);
+
+            convert.Link(resample);
+            resample.Link(encoder);
+
+            return pipeline;
         }
-
-        // decodebin exposes its output pad only once it has detected the stream, so link it on pad-added
-        // (the proven pattern used by the track-splitter / preview pipelines).
-        decode.PadAdded += (_, args) =>
+        catch
         {
-            var pad = args.NewPad;
-            var caps = pad.CurrentCaps ?? pad.QueryCaps(null);
-            if (!caps.GetStructure(0).Name.StartsWith("audio/"))
-            {
-                return;
-            }
-
-            var sinkPad = convert.GetStaticPad("sink");
-            if (sinkPad is not null && !sinkPad.IsLinked)
-            {
-                pad.Link(sinkPad);
-            }
-        };
-
-        if (!convert.Link(resample) || !resample.Link(encoder))
-        {
-            throw new InvalidOperationException("Failed to link audioconvert → resample → encoder.");
+            pipeline.Dispose();
+            throw;
         }
-
-        return (pipeline, encoder);
     }
 
     // One per pump, not one per encoder: the patience is measured from the start of the run being pumped.
     private PipelineStallGuard NewStallGuard() => PipelineStallGuard.Start(stallPatience, clock);
 
-    private static Element Make(string factory) =>
-        ElementFactory.Make(factory, factory)
-        ?? throw new InvalidOperationException($"GStreamer element '{factory}' not found.");
-
     // No wavenc fallback. It was lossless, but it silently handed someone a WAV when they asked for MP3 —
     // and since the file name comes from IEncodingProfileService.FileExtensionFor, which now refuses the same
     // case, a substitution here could only produce bytes that disagree with their own extension. Failing is
     // visible: the workflow faults and says why, which is what the engine is for.
-    private Element BuildEncoder(EncodingProfileItem profile, bool streaming, int maxBitRateKbps)
+    private GstElement BuildEncoder(EncodingProfileItem profile, bool streaming, int maxBitRateKbps)
     {
         var descriptor = _formats.For(profile.Format);
 

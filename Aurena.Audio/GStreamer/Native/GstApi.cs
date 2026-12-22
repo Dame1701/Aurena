@@ -45,6 +45,34 @@ internal static unsafe partial class GstApi
     [LibraryImport(Gstreamer, StringMarshalling = StringMarshalling.Utf8)]
     internal static partial nint gst_bin_get_by_name(nint bin, string name);
     [LibraryImport(Gstreamer)] internal static partial nint gst_pad_get_current_caps(nint pad);
+    [LibraryImport(Gstreamer)] internal static partial nint gst_pad_query_caps(nint pad, nint filter);
+    [LibraryImport(Gstreamer)] internal static partial int gst_pad_link(nint source, nint destination);
+    [LibraryImport(Gstreamer)] internal static partial int gst_pad_is_linked(nint pad);
+    [LibraryImport(Gstreamer, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial nint gst_pipeline_new(string? name);
+    [LibraryImport(Gstreamer, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial nint gst_bin_new(string? name);
+    [LibraryImport(Gstreamer, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial nint gst_ghost_pad_new(string name, nint target);
+    [LibraryImport(Gstreamer)] internal static partial int gst_element_add_pad(nint element, nint pad);
+    [LibraryImport(Gstreamer)] internal static partial int gst_element_query_position(nint element, GstFormat format, out long position);
+    [LibraryImport(Gstreamer)] internal static partial int gst_element_query_duration(nint element, GstFormat format, out long duration);
+    [LibraryImport(Gstreamer)]
+    internal static partial int gst_element_seek(
+        nint element, double rate, GstFormat format, GstSeekFlags flags,
+        GstSeekType startType, long start, GstSeekType stopType, long stop);
+    [LibraryImport(Gstreamer, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial void gst_util_set_object_arg(nint obj, string name, string value);
+
+    // --- element factories and the plugin registry ---
+    [LibraryImport(Gstreamer, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial nint gst_element_factory_find(string name);
+    [LibraryImport(Gstreamer)] internal static partial nint gst_element_factory_list_get_elements(ulong type, uint minRank);
+    [LibraryImport(Gstreamer)] internal static partial int gst_element_factory_can_sink_any_caps(nint factory, nint caps);
+    [LibraryImport(Gstreamer)] internal static partial void gst_plugin_feature_list_free(nint list);
+    [LibraryImport(Gstreamer)] internal static partial nint gst_object_get_name(nint obj);
+    [LibraryImport(Gstreamer)] internal static partial uint gst_plugin_feature_get_rank(nint feature);
+    [LibraryImport(Gstreamer)] internal static partial void gst_plugin_feature_set_rank(nint feature, uint rank);
 
     // --- bus and messages ---
     [LibraryImport(Gstreamer)] internal static partial nint gst_bus_timed_pop_filtered(nint bus, ulong timeout, GstMessageType types);
@@ -63,17 +91,25 @@ internal static unsafe partial class GstApi
     internal static partial nint gst_structure_get_string(nint structure, string field);
     [LibraryImport(Gstreamer, StringMarshalling = StringMarshalling.Utf8)]
     internal static partial int gst_tag_list_get_string(nint list, string tag, out nint value);
+    [LibraryImport(Gstreamer, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial int gst_tag_list_get_double(nint list, string tag, out double value);
+    [LibraryImport(Gstreamer, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial nint gst_caps_from_string(string caps);
 
     // --- samples and buffers ---
     [LibraryImport(Gstreamer)] internal static partial nint gst_sample_get_buffer(nint sample);
     [LibraryImport(Gstreamer)] internal static partial nint gst_sample_get_caps(nint sample);
     [LibraryImport(Gstreamer)] internal static partial int gst_buffer_map(nint buffer, GstMapInfo* info, GstMapFlags flags);
     [LibraryImport(Gstreamer)] internal static partial void gst_buffer_unmap(nint buffer, GstMapInfo* info);
+    [LibraryImport(Gstreamer)] internal static partial nint gst_buffer_new_allocate(nint allocator, nuint size, nint allocationParams);
 
     // --- app ---
     [LibraryImport(App)] internal static partial nint gst_app_sink_try_pull_sample(nint appSink, ulong timeout);
     [LibraryImport(App)]
     internal static partial void gst_app_sink_set_callbacks(nint appSink, GstAppSinkCallbacks* callbacks, nint userData, nint notify);
+
+    [LibraryImport(App)] internal static partial GstFlowReturn gst_app_src_push_buffer(nint appSrc, nint buffer);
+    [LibraryImport(App)] internal static partial GstFlowReturn gst_app_src_end_of_stream(nint appSrc);
 
     // --- pbutils ---
     [LibraryImport(PbUtils)] internal static partial nint gst_discoverer_new(ulong timeout, out nint error);
@@ -95,6 +131,19 @@ internal static unsafe partial class GstApi
     [LibraryImport(GObject)] internal static partial nint g_object_ref(nint obj);
     [LibraryImport(GObject)] internal static partial void g_object_unref(nint obj);
     [LibraryImport(GObject)] internal static partial int g_object_is_floating(nint obj);
+    [LibraryImport(GObject, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial nint g_object_class_find_property(nint objectClass, string name);
+    [LibraryImport(GObject, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial ulong g_signal_connect_data(nint instance, string signal, nint handler, nint data, nint destroyNotify, int flags);
+    [LibraryImport(GObject, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial nuint g_type_from_name(string name);
+    [LibraryImport(GObject)] internal static partial GValue* g_value_init(GValue* value, nuint type);
+    [LibraryImport(GObject)] internal static partial void g_value_set_object(GValue* value, nint obj);
+    [LibraryImport(GObject, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial void g_value_set_string(GValue* value, string text);
+    [LibraryImport(GObject)] internal static partial void g_value_unset(GValue* value);
+    [LibraryImport(GObject, StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial void g_object_set_property(nint obj, string name, GValue* value);
     [LibraryImport(GLibName)] internal static partial void g_free(nint memory);
     [LibraryImport(GLibName)] internal static partial void g_error_free(nint error);
 }

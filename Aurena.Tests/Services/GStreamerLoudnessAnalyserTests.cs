@@ -7,7 +7,7 @@ using System.Text;
 using Aurena.Audio.GStreamer;
 using Aurena.Core.Streaming;
 using Microsoft.Extensions.Logging.Abstractions;
-using ElementFactory = Gst.ElementFactory;
+using Aurena.Audio.GStreamer.Native;
 using Task = System.Threading.Tasks.Task;
 
 namespace Aurena.Tests.Services;
@@ -92,7 +92,7 @@ public sealed class GStreamerLoudnessAnalyserTests
         try
         {
             var runtime = new GStreamerRuntime(NullLogger<GStreamerRuntime>.Instance);
-            if (ElementFactory.Make("rganalysis", "probe") is null)
+            if (!GstElement.IsAvailable("rganalysis"))
             {
                 return false;
             }

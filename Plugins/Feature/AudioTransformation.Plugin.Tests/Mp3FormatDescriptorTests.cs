@@ -7,7 +7,7 @@ using System.Text.Json;
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats;
 using AudioTransformation.Plugin.Encoding.Formats.Mp3;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.Logging.Abstractions;
 using Task = System.Threading.Tasks.Task;
 
@@ -37,7 +37,6 @@ public sealed class Mp3FormatDescriptorTests
 
     private static void AssertBuilds(Mp3Mode mode)
     {
-        Application.Init(); // idempotent
 
         var encoder = new Mp3FormatDescriptor()
             .BuildGStreamerEncoder(DataFor(new Mp3ProfileSettings
@@ -45,17 +44,18 @@ public sealed class Mp3FormatDescriptorTests
                 Mode = mode
             }));
 
-        Assert.NotNull(encoder);
+        encoder.Dispose();
     }
 
     [GStreamerFact]
     public void TheDefaultProfile_BuildsAnEncoder()
     {
-        Application.Init();
 
         var descriptor = new Mp3FormatDescriptor();
 
-        Assert.NotNull(descriptor.BuildGStreamerEncoder(descriptor.CreateDefaultData()));
+        using var encoder = descriptor.BuildGStreamerEncoder(descriptor.CreateDefaultData());
+
+        Assert.NotNull(encoder);
     }
 
     [GStreamerFact]
@@ -63,7 +63,6 @@ public sealed class Mp3FormatDescriptorTests
     {
         // The build-only tests above would still pass if the properties were set to nonsense, so this drives
         // the whole pipeline and checks real audio came out the other end.
-        Application.Init();
 
         var root = Path.Combine(Path.GetTempPath(), $"aurena-mp3-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
@@ -105,7 +104,6 @@ public sealed class Mp3FormatDescriptorTests
         // Building an encoder proves only that the properties exist. If "target" were left on its default
         // (quality), lamemp3enc would ignore "bitrate" entirely and 320 and 96 would come out the same size
         // — so the settings would look honoured while doing nothing, which is how the original bug hid.
-        Application.Init();
 
         var root = Path.Combine(Path.GetTempPath(), $"aurena-mp3-rate-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);

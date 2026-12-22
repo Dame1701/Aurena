@@ -3,9 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.Logging;
-using Constants = Gst.Constants;
 
 namespace AudioTransformation.Plugin.Encoding;
 
@@ -25,7 +24,7 @@ internal static class PipelinePump
 {
     // How long to wait on the bus when there is no sink to pull from, so the loop notices cancellation and
     // gets a regular chance to report progress without spinning.
-    private static readonly ulong QuietWait = Constants.SECOND / 2;
+    private static readonly TimeSpan QuietWait = TimeSpan.FromSeconds(0.5);
 
     /// <summary>
     ///     Pumps <paramref name="bus" /> until the pipeline ends. Returns <c>true</c> when it reached
@@ -51,7 +50,7 @@ internal static class PipelinePump
     /// <exception cref="InvalidOperationException">The pipeline posted an error.</exception>
     /// <exception cref="TimeoutException">The pipeline made no progress for the guard's patience.</exception>
     public static async Task<bool> RunAsync(
-        Bus bus,
+        GstBus bus,
         PipelineStallGuard stall,
         ILogger logger,
         string description,
@@ -69,8 +68,8 @@ internal static class PipelinePump
                 continue;
             }
 
-            using var msg = bus.TimedPopFiltered(
-                drain is null ? QuietWait : 0, MessageType.Eos | MessageType.Error);
+            using var msg = bus.TimedPop(
+                drain is null ? QuietWait : TimeSpan.Zero, GstMessageType.Eos | GstMessageType.Error);
             if (msg is null)
             {
                 if (onQuiet?.Invoke() == true)
@@ -90,14 +89,14 @@ internal static class PipelinePump
                 continue;
             }
 
-            if (msg.Type == MessageType.Eos)
+            if (msg.Type == GstMessageType.Eos)
             {
                 return true;
             }
 
-            msg.ParseError(out var err, out var debug);
-            logger.LogError("GStreamer {Description} error: {Error} [{Debug}]", description, err.Message, debug);
-            throw new InvalidOperationException($"GStreamer {description} error: {err.Message}");
+            var error = msg.ParseError(out var debug);
+            logger.LogError("GStreamer {Description} error: {Error} [{Debug}]", description, error, debug);
+            throw new InvalidOperationException($"GStreamer {description} error: {error}");
         }
 
         return false;
@@ -108,12 +107,12 @@ internal static class PipelinePump
     ///     <paramref name="report" /> (for progress), and says whether it has moved since the last look — the
     ///     evidence that a pipeline with no sink to drain is still working.
     /// </summary>
-    public static Func<bool> WatchPosition(Pipeline pipeline, Action<long>? report = null)
+    public static Func<bool> WatchPosition(GstPipeline pipeline, Action<long>? report = null)
     {
         var last = -1L;
         return () =>
         {
-            if (!pipeline.QueryPosition(Format.Time, out var position))
+            if (pipeline.QueryPosition() is not { } position)
             {
                 return false;
             }

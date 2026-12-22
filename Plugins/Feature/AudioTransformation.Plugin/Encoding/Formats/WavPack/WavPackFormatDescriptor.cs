@@ -4,7 +4,7 @@
 // ---------------------------------------------------------
 // -
 using System.Text.Json;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.WavPack;
 
@@ -47,12 +47,12 @@ internal class WavPackFormatDescriptor : IEncodingFormatDescriptor
     // file. Lossless only — wavpackenc turns lossy the moment `bitrate` or `bits-per-sample` is set, and its
     // hybrid mode writes the difference to a *second* output (the wvcsrc pad, a .wvc correction file), which is
     // a second filesink this seam has no way to attach. Neither property is touched here for that reason.
-    public Element BuildGStreamerEncoder(string data)
+    public GstElement BuildGStreamerEncoder(string data)
     {
         var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.WavPackProfileSettings) ??
                        new WavPackProfileSettings();
 
-        var encoder = ElementFactory.Make("wavpackenc", "encoder")
+        var encoder = GstElement.Make("wavpackenc", "encoder")
                       ?? throw new InvalidOperationException(
                           "GStreamer element 'wavpackenc' not found. " +
                           "Install gstreamer1.0-plugins-good.");

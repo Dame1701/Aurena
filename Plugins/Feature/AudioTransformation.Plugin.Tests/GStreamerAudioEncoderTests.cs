@@ -5,7 +5,7 @@
 // -
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 using Microsoft.Extensions.Logging.Abstractions;
 using Task = System.Threading.Tasks.Task;
 
@@ -36,7 +36,6 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
     [GStreamerFact]
     public async Task EncodeAsync_TranscodesWavToFlac_AndReportsProgress()
     {
-        Application.Init(); // idempotent
 
         var source = Path.Combine(_root, "tone.wav");
         WriteSineWav(source, 2);
@@ -71,7 +70,6 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
     [GStreamerFact]
     public async Task EncodeAsync_CancelledToken_Throws()
     {
-        Application.Init();
 
         var source = Path.Combine(_root, "long.wav");
         WriteSineWav(source, 60);
@@ -97,7 +95,6 @@ public sealed class GStreamerAudioEncoderTests : IDisposable
     [GStreamerFact]
     public async Task EncodePcmToStreamAsync_EncodesRawPcmProgressively()
     {
-        Application.Init();
 
         // Raw interleaved S16LE PCM (no WAV header) fed straight into the appsrc pipeline — the retro path,
         // where a tune is synthesised to PCM rather than read from a decodable file.

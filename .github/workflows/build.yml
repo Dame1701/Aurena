@@ -89,7 +89,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # ubuntu-22.04 is the GStreamer floor the native binding targets (1.20), which no other leg runs:
+        # ubuntu-latest, Homebrew and the Windows installer are all 1.28.
+        os: [ubuntu-latest, ubuntu-22.04, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     # Azure's whole pipeline takes about two minutes; this is headroom, not an expectation. A wedged
     # GStreamer test once burned an hour of a self-hosted agent (2026-09-28).
@@ -122,8 +124,17 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgstreamer1.0-dev gstreamer1.0-tools gstreamer1.0-libav \
+          # libgstreamer1.0-dev needs libunwind-dev, which conflicts with the 22.04 image's preinstalled
+          # libunwind-14. The tests load the versioned runtime libraries, so they are installed on their own.
+          if [ "${{ matrix.os }}" = "ubuntu-22.04" ]; then
+            runtime="libgstreamer1.0-0 libgstreamer-plugins-base1.0-0"
+          else
+            runtime="libgstreamer1.0-dev"
+          fi
+          sudo apt-get install -y $runtime gstreamer1.0-tools gstreamer1.0-libav \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly
+          # The log's proof of which GStreamer this leg tested against.
+          gst-inspect-1.0 --version
 
       - name: Install GStreamer (macOS)
         if: runner.os == 'macOS'

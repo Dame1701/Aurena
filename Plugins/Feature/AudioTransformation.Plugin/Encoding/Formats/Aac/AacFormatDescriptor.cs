@@ -4,7 +4,7 @@
 // ---------------------------------------------------------
 // -
 using System.Text.Json;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Aac;
 
@@ -50,59 +50,37 @@ internal class AacFormatDescriptor : IEncodingFormatDescriptor
     public string CreateDefaultData()
         => JsonSerializer.Serialize(new AacProfileSettings(), EncodingJsonContext.Default.AacProfileSettings);
 
-    public Element BuildGStreamerEncoder(string data)
+    public GstElement BuildGStreamerEncoder(string data)
     {
         var encoder = BuildAacEncoder(data);
 
         // Wrap in an MP4 (M4A) container. Raw ADTS has no duration field so TagLib can only
         // estimate from bitrate, which is wrong for VBR. mp4mux writes the exact duration in
         // the moov atom header, making it readable by TagLib and all media players.
-        var mux = ElementFactory.Make("mp4mux", "mux")
-                  ?? ElementFactory.Make("qtmux", "mux")
+        var mux = GstElement.Make("mp4mux", "mux")
+                  ?? GstElement.Make("qtmux", "mux")
                   ?? throw new InvalidOperationException(
                       "No MP4 muxer found. " +
                       "Install gstreamer1.0-plugins-good (mp4mux/qtmux).");
 
-        var bin = new Bin("encoder");
-        bin.Add(encoder, mux);
-
-        if (!encoder.Link(mux))
-        {
-            throw new InvalidOperationException("Failed to link AAC encoder → mp4mux.");
-        }
-
-        bin.AddPad(new GhostPad("sink", encoder.GetStaticPad("sink")));
-        bin.AddPad(new GhostPad("src", mux.GetStaticPad("src")));
-
-        return bin;
+        return GstElement.LinkedBin("encoder", encoder, mux);
     }
 
     // The streamable AAC graph: encoder → aacparse framed as ADTS. Each ADTS frame carries its own header, so
     // the stream is playable from the first frame — unlike M4A, which needs the whole file. Duration isn't in
     // ADTS, but a stream doesn't need it: the client already has the track length from the Subsonic metadata.
-    public Element BuildStreamingGStreamerEncoder(string data)
+    public GstElement BuildStreamingGStreamerEncoder(string data)
     {
         var encoder = BuildAacEncoder(data);
 
-        var parse = ElementFactory.Make("aacparse", "parse")
+        var parse = GstElement.Make("aacparse", "parse")
                     ?? throw new InvalidOperationException(
                         "aacparse not found. Install gstreamer1.0-plugins-good.");
-        var adts = ElementFactory.Make("capsfilter", "adts")
+        var adts = GstElement.Make("capsfilter", "adts")
                    ?? throw new InvalidOperationException("GStreamer element 'capsfilter' not found.");
-        adts["caps"] = Caps.FromString("audio/mpeg,mpegversion=4,stream-format=adts");
+        adts["caps"] = "audio/mpeg,mpegversion=4,stream-format=adts";
 
-        var bin = new Bin("encoder");
-        bin.Add(encoder, parse, adts);
-
-        if (!encoder.Link(parse) || !parse.Link(adts))
-        {
-            throw new InvalidOperationException("Failed to link AAC encoder → aacparse → ADTS.");
-        }
-
-        bin.AddPad(new GhostPad("sink", encoder.GetStaticPad("sink")));
-        bin.AddPad(new GhostPad("src", adts.GetStaticPad("src")));
-
-        return bin;
+        return GstElement.LinkedBin("encoder", encoder, parse, adts);
     }
 
     // Clamp CBR's target to the streaming cap; for VBR, clamp the peak (its ceiling) when one is set —
@@ -129,13 +107,13 @@ internal class AacFormatDescriptor : IEncodingFormatDescriptor
     }
 
     // Encoder element only (no container/framing), shared by the file (→ mp4mux) and streaming (→ ADTS) graphs.
-    private static Element BuildAacEncoder(string data)
+    private static GstElement BuildAacEncoder(string data)
     {
         var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.AacProfileSettings) ??
                        new AacProfileSettings();
 
         // Prefer fdkaacenc — supports full CBR/VBR control.
-        var fdkEncoder = ElementFactory.Make("fdkaacenc", "enc");
+        var fdkEncoder = GstElement.Make("fdkaacenc", "enc");
         if (fdkEncoder is not null)
         {
             if (settings.RateControl == AacRateControl.VBR)
@@ -157,7 +135,7 @@ internal class AacFormatDescriptor : IEncodingFormatDescriptor
         }
 
         // Fall back to avenc_aac — CBR bitrate only.
-        var avEncoder = ElementFactory.Make("avenc_aac", "enc")
+        var avEncoder = GstElement.Make("avenc_aac", "enc")
                         ?? throw new InvalidOperationException(
                             "No AAC encoder found. " +
                             "Install gstreamer1.0-plugins-bad (fdkaacenc) or gstreamer1.0-libav (avenc_aac).");

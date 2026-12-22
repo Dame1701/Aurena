@@ -4,7 +4,7 @@
 // ---------------------------------------------------------
 // -
 using Aurena.UI;
-using Gst;
+using Aurena.Audio.GStreamer.Native;
 using ReactiveUI;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Aac;
@@ -30,7 +30,7 @@ internal class AacSettingsViewModel : ViewModelBase, IFormatSettingsViewModel
         RateControlItems[0].IsSelected = true;
     }
 
-    public static bool IsFdkAacAvailable { get; } = ElementFactory.Find("fdkaacenc") is not null;
+    public static bool IsFdkAacAvailable { get; } = GstElement.IsAvailable("fdkaacenc");
 
     public IReadOnlyList<SegmentedButtonItem> RateControlItems { get; }
 
