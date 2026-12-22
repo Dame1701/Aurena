@@ -25,11 +25,16 @@ public sealed class RetroPcmStreamTests
         var buffer = new byte[4096];
         var read = stream.ReadAsync(buffer, cts.Token).AsTask();
 
-        cts.CancelAfter(TimeSpan.FromMilliseconds(50));
+        // Cancel once the read is genuinely waiting on the silent synthesiser, and from here rather than from a
+        // CancelAfter timer: a timer callback needs a pool thread, so on a loaded runner it fired late and the
+        // wall-clock wait below lost to the read it was meant to time.
+        Assert.True(source.Polled.Wait(TimeSpan.FromSeconds(30)), "the read never reached the synthesiser");
+        cts.Cancel();
 
-        // The read must observe the cancel and unwind with OperationCanceledException — well inside the
-        // stream's 10s stall window — rather than spin on to the stall throw on an orphaned pool thread.
-        var finished = await Task.WhenAny(read, Task.Delay(TimeSpan.FromSeconds(2)));
+        // The read must observe the cancel and unwind with OperationCanceledException — inside the stream's
+        // 10s stall window, so a read that ignored the token would still be spinning here — rather than spin
+        // on to the stall throw on an orphaned pool thread.
+        var finished = await Task.WhenAny(read, Task.Delay(TimeSpan.FromSeconds(8)));
         Assert.Same(read, finished);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => read);
     }
@@ -43,7 +48,14 @@ public sealed class RetroPcmStreamTests
         public int ChannelCount => 2;
         public void StartRendering() { }
         public void StopRendering() { }
-        public (byte[] Data, bool HasEnded) FillBuffer() => ([], false);
-        public void Dispose() { }
+        public ManualResetEventSlim Polled { get; } = new();
+
+        public (byte[] Data, bool HasEnded) FillBuffer()
+        {
+            Polled.Set();
+            return ([], false);
+        }
+
+        public void Dispose() => Polled.Dispose();
     }
 }
