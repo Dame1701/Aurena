@@ -32,8 +32,10 @@ the condition is true for every trigger, so the workflow switches itself on with
   failed jobs" in the UI).
 - `publish`: macOS DMG (GStreamer.framework cached on the fetch script's hash), Windows zip
   (cross-built on Ubuntu with pwsh), Linux AppImage (Ubuntu 22.04 container). Runs when releasing or
-  on any manual run. Artifacts are kept 14 days.
-- `release`: `gh release create` in aurena-showcase with the source commit in the notes.
+  on any manual run, in parallel with the tests rather than after them, so a red test or a macOS job
+  that never got a runner cannot stop the packages being built. Artifacts are kept 14 days.
+- `release`: `gh release create` in aurena-showcase with the source commit in the notes. It needs
+  every `build-and-test` leg as well as `publish`, so nothing ships unless all the tests passed.
 
 ## Cutting a release
 
