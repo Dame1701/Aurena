@@ -30,12 +30,21 @@ the condition is true for every trigger, so the workflow switches itself on with
   The macOS runner pool is small: a job can wait 15 minutes for a runner and be cancelled with no
   runner ever assigned. That is not a test failure; re-run it with `gh run rerun --failed` (or "Re-run
   failed jobs" in the UI).
-- `publish`: macOS DMG (GStreamer.framework cached on the fetch script's hash), Windows zip
-  (cross-built on Ubuntu with pwsh), Linux AppImage (Ubuntu 22.04 container). Runs when releasing or
+- `publish`: macOS DMG (GStreamer.framework cached on the fetch script's hash), Windows zip and Inno Setup
+  installer (built on windows-latest, where ISCC is preinstalled; the installer is installed and
+  uninstalled silently as a smoke test), Linux AppImage (Ubuntu 22.04 container). Runs when releasing or
   on any manual run, in parallel with the tests rather than after them, so a red test or a macOS job
   that never got a runner cannot stop the packages being built. Artifacts are kept 14 days.
 - `release`: `gh release create` in aurena-showcase with the source commit in the notes. It needs
   every `build-and-test` leg as well as `publish`, so nothing ships unless all the tests passed.
+
+## Windows installer
+
+`Aurena.Windows/Aurena.iss` wraps the same trimmed publish folder as the zip. It installs per user by
+default (no administrator; the dialog can switch to all users), shows the GPL licence, and asks for a
+running Aurena to be closed. Uninstalling leaves `%LOCALAPPDATA%\Aurena` (settings and library) alone.
+The installer is not code-signed, so SmartScreen shows "Windows protected your PC" on first run: click
+More info, then Run anyway. Keep the `AppId` GUID fixed, or upgrades stop recognising the old install.
 
 ## Cutting a release
 
