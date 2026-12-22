@@ -41,7 +41,7 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
         }
     }
 
-    [Fact]
+    [KnownWindowsHandleLeakFact]
     public async Task Encoding_releases_the_descriptors_its_pipeline_opened()
     {
         if (!GStreamerAvailable())
@@ -104,6 +104,14 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
     // opens one descriptor of its own, but identically for both readings, so it cancels out.
     private static int CountOpenDescriptors()
     {
+        // Windows has no descriptor table to list. A bus's GstPoll holds a kernel event there, so a leaked
+        // pipeline shows up in the process's handle count instead.
+        if (OperatingSystem.IsWindows())
+        {
+            using var process = System.Diagnostics.Process.GetCurrentProcess();
+            return process.HandleCount;
+        }
+
         var path = OperatingSystem.IsMacOS() ? "/dev/fd" : "/proc/self/fd";
         return Directory.EnumerateFileSystemEntries(path).Count();
     }
