@@ -207,6 +207,25 @@ jobs:
       - name: Build
         run: dotnet build Aurena.sln --configuration Release --no-restore
 
+      # TEMPORARY diagnostic for the provider use-after-free: loop the two playbin-failure test classes with
+      # GStreamer criticals fatal, so the thread that drops the last reference is the one whose stack is printed.
+      - name: Diagnose provider use-after-free (Windows, temporary)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: bash
+        env:
+          G_DEBUG: fatal-criticals
+        run: |
+          crashes=0
+          for i in $(seq 1 25); do
+            out=$(dotnet test Plugins/Feature/Albums.Plugin.Tests/Albums.Plugin.Tests.csproj --configuration Release --no-build \
+              --filter "FullyQualifiedName~AlbumEngineFailureTests|FullyQualifiedName~AlbumPcmProviderSourceFormatTests|FullyQualifiedName~AlbumEngineExtensionsTests" 2>&1)
+            if echo "$out" | grep -q "Test host process crashed\|Fatal error\|Failed!"; then
+              crashes=$((crashes+1)); echo "=== iteration $i"; echo "$out" | grep -v "^\s*$" | grep -iv "skipped\|warning MTP" | head -80
+            fi
+          done
+          echo "diagnostic: $crashes of 25 iterations crashed or failed"
+
       # A test host silent for three minutes is hung: --blame-hang kills it and names the test.
       - name: Test
         run: >-
