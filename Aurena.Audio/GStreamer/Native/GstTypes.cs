@@ -34,13 +34,17 @@ public enum GstMessageType : uint
     Warning = 1 << 2,
     Tag = 1 << 4,
     StateChanged = 1 << 6,
+    Element = 1 << 15,
     AsyncDone = 1 << 21
 }
 
 public enum GstFlowReturn
 {
     Ok = 0,
+    NotLinked = -1,
+    Flushing = -2,
     Eos = -3,
+    NotNegotiated = -4,
     Error = -5
 }
 
@@ -73,7 +77,25 @@ internal enum GstSeekFlags
 
 internal enum GstSeekType
 {
+    None = 0,
     Set = 1
+}
+
+internal enum GstPadProbeType
+{
+    Buffer = 1 << 4
+}
+
+internal enum GstPadProbeReturn
+{
+    Ok = 1
+}
+
+[Flags]
+internal enum GstBufferFlags
+{
+    // GST_MINI_OBJECT_FLAG_LAST << 2.
+    Discont = 1 << 6
 }
 
 public enum GstDiscovererResult
@@ -102,10 +124,9 @@ internal unsafe struct GstMapInfo
     public fixed long Reserved[4];
 }
 
-// GstMessage begins with a GstMiniObject; its type is the next field. GStreamer exposes it only through the
-// GST_MESSAGE_TYPE macro, which is this field read.
+// The GstMiniObject every message, event and buffer begins with: 64 bytes on every 64-bit target.
 [StructLayout(LayoutKind.Sequential)]
-internal struct GstMessageHead
+internal struct GstMiniObjectHead
 {
     public nuint MiniObjectType;
     public int RefCount;
@@ -116,7 +137,43 @@ internal struct GstMessageHead
     public nint Free;
     public uint PrivateUint;
     public nint PrivatePointer;
+}
+
+// GstMessage's type and source. GStreamer exposes them only through the GST_MESSAGE_TYPE and GST_MESSAGE_SRC
+// macros, which are these field reads.
+[StructLayout(LayoutKind.Sequential)]
+internal struct GstMessageHead
+{
+    public GstMiniObjectHead MiniObject;
     public GstMessageType Type;
+    public ulong Timestamp;
+    public nint Source;
+}
+
+// GstBuffer's timestamps. GStreamer has no setter for them, only the GST_BUFFER_PTS and GST_BUFFER_DURATION
+// macros, which are these field writes. GstNativePlaybackTests proves the offsets by timing a synced sink.
+[StructLayout(LayoutKind.Sequential)]
+internal struct GstBufferHead
+{
+    public GstMiniObjectHead MiniObject;
+    public nint Pool;
+    public ulong Pts;
+    public ulong Dts;
+    public ulong Duration;
+}
+
+// The callbacks gst_app_src_set_callbacks copies: three callbacks and four reserved pointers in every release
+// from 1.20 to 1.28.
+[StructLayout(LayoutKind.Sequential)]
+internal struct GstAppSrcCallbacks
+{
+    public nint NeedData;
+    public nint EnoughData;
+    public nint SeekData;
+    public nint Reserved0;
+    public nint Reserved1;
+    public nint Reserved2;
+    public nint Reserved3;
 }
 
 // GValue: 24 bytes on every 64-bit target, with the type first. Initialised and read only through the g_value_*

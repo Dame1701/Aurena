@@ -21,10 +21,11 @@ public sealed class GstPad : IDisposable
     internal static GstPad? TakeFull(nint pad) => GstObjectHandle.TakeFull(pad) is { } handle ? new GstPad(handle) : null;
 
     /// <summary>
-    ///     A static pad of an element the old gstreamer-sharp binding owns, through its raw handle. A bridge for
-    ///     the migration only: it goes once its callers' pipelines are on this binding.
+    ///     Shows <paramref name="observer" /> every buffer that passes this pad until the returned probe is
+    ///     disposed. The probe takes a reference of its own to the pad.
     /// </summary>
-    public static GstPad? GetStaticPad(nint element, string name) => TakeFull(gst_element_get_static_pad(element, name));
+    internal GstBufferProbe AddBufferProbe(GstBufferObserver observer)
+        => new(GstObjectHandle.Ref(Pointer)!, observer);
 
     /// <summary>The caps the pad has negotiated, or null before negotiation. Ours to dispose.</summary>
     public GstCaps? GetCurrentCaps() => GstCaps.TakeFull(gst_pad_get_current_caps(_handle.Pointer));

@@ -6,9 +6,6 @@
 using Aurena.Audio.GStreamer.Native;
 using Aurena.Core;
 using Microsoft.Extensions.Logging;
-using Element = Gst.Element;
-using ElementFactory = Gst.ElementFactory;
-using TagList = Gst.TagList;
 
 namespace Albums.Plugin.Engine;
 
@@ -21,13 +18,7 @@ namespace Albums.Plugin.Engine;
 // report when the pipeline reaches preroll.
 //
 // Everything here runs on the one GLib loop thread that delivers bus messages, so it needs no lock of its own.
-// The element is kept in a field rather than dropped after it is installed: left to go out of scope, its wrapper
-// is finalized at some later GC and the reference released from there, on the GLib loop. Deterministic release
-// in Dispose is the point -- a leaked element keeps its pads, and their parent.
-//
-// The pad, its caps and the tags are read through Aurena's own binding (GStreamer/Native). The element itself
-// stays a gstreamer-sharp object for now, because AlbumPcmProvider installs it into a playbin built with that
-// binding; the pad is reached through the element's raw handle until the provider moves over too.
+// The element and its pad are references of our own, released in Dispose once the pipeline has stopped.
 internal sealed class SourceFormatProbe : IDisposable
 {
     private readonly ILogger _logger;
@@ -39,16 +30,12 @@ internal sealed class SourceFormatProbe : IDisposable
     public SourceFormatProbe(ILogger logger)
     {
         _logger = logger;
-        Element = ElementFactory.Make("identity", "source-probe")
-                  ?? throw new InvalidOperationException("Failed to create GStreamer identity element");
-
-        // Taken once and held: each get/dispose cycle of a static pad leaves the element's reference count
-        // one higher than it found it, so asking per message would leak a reference per bus message.
-        _pad = GstPad.GetStaticPad(Element.Handle, "sink");
+        Element = GstElement.MakeRequired("identity", "source-probe");
+        _pad = Element.GetStaticPad("sink");
     }
 
     /// <summary>The passthrough element to install as playbin's audio-filter.</summary>
-    public Element Element { get; }
+    public GstElement Element { get; }
 
     /// <summary>
     ///     Raised once per distinct answer: the codec tag and the negotiated caps arrive in either order, so an
@@ -56,8 +43,6 @@ internal sealed class SourceFormatProbe : IDisposable
     /// </summary>
     public event Action<AudioSourceFormat>? Resolved;
 
-    // The references we were handed for the element and its pad, released now the pipeline is stopped and no
-    // handler can still be reading caps through them. Pad first: it holds one on its element.
     public void Dispose()
     {
         _pad?.Dispose();
@@ -65,9 +50,7 @@ internal sealed class SourceFormatProbe : IDisposable
     }
 
     // Takes what a tag message says about the stream, then reports if that completes the answer.
-    public void NoteTags(TagList tags) => NoteTags(GstTagListView.Borrow(tags.Handle));
-
-    internal void NoteTags(GstTagListView tags)
+    public void NoteTags(GstTagListView tags)
     {
         if (tags.TryGetString(GstTagListView.AudioCodec, out var codec) && !string.IsNullOrWhiteSpace(codec))
         {

@@ -4,9 +4,9 @@
 // ---------------------------------------------------------
 // -
 using Aurena.Core.Configuration;
+using Aurena.Audio.GStreamer.Native;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
-using Gst;
 using Microsoft.Extensions.Logging;
 
 namespace Aurena.Audio.GStreamer;
@@ -16,7 +16,7 @@ internal sealed class GStreamerEqualiserController
     private readonly double[] _gains = new double[EqualiserSettings.BandCount];
     private readonly Lock _lock = new();
     private readonly ILogger<GStreamerEqualiserController> _logger;
-    private readonly HashSet<Element> _registered = [];
+    private readonly HashSet<GstElement> _registered = [];
 
     // The bands near Nyquist, whose designed curve is the one the bilinear transform warps. Only these
     // decide whether oversampling is worth its two conversions: a curve that leaves them alone has nothing
@@ -39,7 +39,7 @@ internal sealed class GStreamerEqualiserController
         messageBus.Subscribe<EqualiserGainsChangedEvent>(OnGainsChanged);
     }
 
-    public void Register(Element? eq)
+    public void Register(GstElement? eq)
     {
         if (eq == null)
         {
@@ -52,7 +52,9 @@ internal sealed class GStreamerEqualiserController
         }
     }
 
-    public void Unregister(Element? eq)
+    // Bands are set under the same lock, so once this returns nothing touches the element again and the bridge
+    // may release it.
+    public void Unregister(GstElement? eq)
     {
         if (eq == null)
         {
@@ -86,7 +88,7 @@ internal sealed class GStreamerEqualiserController
 
     public event Action? TopBandsShapedChanged;
 
-    public void ApplyGains(Element? eq)
+    public void ApplyGains(GstElement? eq)
     {
         if (eq == null)
         {
@@ -104,23 +106,19 @@ internal sealed class GStreamerEqualiserController
 
     private void OnGainsChanged(EqualiserGainsChangedEvent e)
     {
-        List<Element> targets;
         bool topBandsChanged;
         lock (_lock)
         {
             var wasShaped = HasShapedTopBands();
             CopyGains(e.Gains.AsSpan());
             topBandsChanged = HasShapedTopBands() != wasShaped;
-            targets = [.. _registered];
+            foreach (var eq in _registered)
+            {
+                ApplyGains(eq);
+            }
         }
 
-        foreach (var eq in targets)
-        {
-            ApplyGains(eq);
-        }
-
-        // Outside the lock: the handler rebuilds part of the pipeline, and the streaming thread takes this
-        // lock through ApplyGains.
+        // Outside the lock: the handler reconfigures the bridge, which takes its own locks.
         if (topBandsChanged)
         {
             TopBandsShapedChanged?.Invoke();
@@ -165,20 +163,17 @@ internal sealed class GStreamerEqualiserController
             return;
         }
 
-        List<Element> targets;
         lock (_lock)
         {
             _gains[e.BandIndex] = e.Gain;
-            targets = [.. _registered];
-        }
-
-        foreach (var eq in targets)
-        {
-            SetBand(eq, e.BandIndex, e.Gain);
+            foreach (var eq in _registered)
+            {
+                SetBand(eq, e.BandIndex, e.Gain);
+            }
         }
     }
 
-    private void SetBand(Element? eq, int bandIndex, double gain)
+    private void SetBand(GstElement? eq, int bandIndex, double gain)
     {
         if (eq == null)
         {

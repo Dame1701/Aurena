@@ -146,4 +146,35 @@ internal static unsafe partial class GstApi
     internal static partial void g_object_set_property(nint obj, string name, GValue* value);
     [LibraryImport(GLibName)] internal static partial void g_free(nint memory);
     [LibraryImport(GLibName)] internal static partial void g_error_free(nint error);
+
+    // --- playback: rebuilding a chain, flushing, seeking ---
+    [LibraryImport(Gstreamer)] internal static partial int gst_bin_remove(nint bin, nint element);
+    [LibraryImport(Gstreamer)] internal static partial void gst_element_unlink(nint source, nint destination);
+    [LibraryImport(Gstreamer)] internal static partial int gst_element_send_event(nint element, nint gstEvent);
+    [LibraryImport(Gstreamer)] internal static partial nint gst_event_new_flush_start();
+    [LibraryImport(Gstreamer)] internal static partial nint gst_event_new_flush_stop(int resetTime);
+    [LibraryImport(Gstreamer)]
+    internal static partial int gst_element_seek_simple(nint element, GstFormat format, GstSeekFlags flags, long position);
+    [LibraryImport(Gstreamer)] internal static partial void gst_message_parse_warning(nint message, out nint error, out nint debug);
+    [LibraryImport(Gstreamer)] internal static partial int gst_buffer_set_flags(nint buffer, GstBufferFlags flags);
+
+    // --- playback: callbacks ---
+    [LibraryImport(Gstreamer)] internal static partial nint gst_bus_create_watch(nint bus);
+    [LibraryImport(Gstreamer)]
+    internal static partial ulong gst_pad_add_probe(nint pad, GstPadProbeType mask, nint callback, nint userData, nint destroyData);
+    [LibraryImport(Gstreamer)] internal static partial void gst_pad_remove_probe(nint pad, ulong id);
+    [LibraryImport(Gstreamer)] internal static partial nint gst_pad_probe_info_get_buffer(nint info);
+    [LibraryImport(App)]
+    internal static partial void gst_app_src_set_callbacks(nint appSrc, GstAppSrcCallbacks* callbacks, nint userData, nint notify);
+    [LibraryImport(PbUtils)] internal static partial void gst_pb_utils_init();
+    [LibraryImport(PbUtils)] internal static partial int gst_is_missing_plugin_message(nint message);
+    [LibraryImport(PbUtils)] internal static partial nint gst_missing_plugin_message_get_description(nint message);
+    [LibraryImport(GLibName)] internal static partial void g_source_set_callback(nint source, nint func, nint data, nint notify);
+    [LibraryImport(GLibName)] internal static partial uint g_source_attach(nint source, nint context);
+    [LibraryImport(GLibName)] internal static partial void g_source_destroy(nint source);
+    [LibraryImport(GLibName)] internal static partial void g_source_unref(nint source);
+    [LibraryImport(GLibName)] internal static partial nint g_main_loop_new(nint context, int isRunning);
+    [LibraryImport(GLibName)] internal static partial void g_main_loop_run(nint loop);
+    [LibraryImport(GLibName)] internal static partial void g_main_loop_quit(nint loop);
+    [LibraryImport(GLibName)] internal static partial void g_main_loop_unref(nint loop);
 }
