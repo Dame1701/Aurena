@@ -74,17 +74,13 @@ KEEP_PLUGINS=(
     pulseaudio alsa cdparanoia                          # Linux output sinks + CD ripping (alsa/cdparanoia optional)
 )
 
-# Core GStreamer shared libraries the gstreamer-sharp-netcore binding P/Invokes by leaf name and loads
-# EAGERLY in Gst.Application's static ctor — before any plugin/element exists. None of the kept audio
-# plugins link gstwebrtc/gstcontroller/gstnet/gstrtsp/gstsdp/gstrtp/gstfft/gstvideo, so linuxdeploy's
-# plugin-dep walk never bundles them and Application.Init() dies with DllNotFoundException (e.g.
-# 'gstwebrtc-1.0-0.dll'). Fed to linuxdeploy as --library so they (and their deps) are bundled anyway.
-# This is the binding's full DllImport set — mirrors fetch-gstreamer-framework.sh's BINDING_LIBS.
+# Core GStreamer shared libraries Aurena's own binding (Aurena.Audio/GStreamer/Native/GstLibraries.cs)
+# loads by name. linuxdeploy's plugin-dep walk would bundle these anyway, but passing them as --library
+# makes their presence a build-time check: a missing one is a DllNotFoundException at startup, not a
+# missing element. glib and gobject arrive with libgstreamer. Mirrors fetch-gstreamer-framework.sh's
+# BINDING_LIBS.
 BINDING_LIBS=(
-    libgstreamer-1.0.so.0 libgstbase-1.0.so.0 libgstapp-1.0.so.0 libgstaudio-1.0.so.0
-    libgstvideo-1.0.so.0 libgstpbutils-1.0.so.0 libgsttag-1.0.so.0 libgstfft-1.0.so.0
-    libgstrtp-1.0.so.0 libgstcontroller-1.0.so.0 libgstnet-1.0.so.0 libgstrtsp-1.0.so.0
-    libgstsdp-1.0.so.0 libgstwebrtc-1.0.so.0
+    libgstreamer-1.0.so.0 libgstapp-1.0.so.0 libgstpbutils-1.0.so.0
 )
 
 # Aurena's ISecretStore reaches the desktop keyring through SecretServiceStore, which P/Invokes
@@ -219,9 +215,9 @@ for lib in "${BINDING_LIBS[@]}"; do
         missing_binding+=("$lib")
     fi
 done
-# A missing binding lib is fatal-at-runtime (DllNotFoundException in Application.Init), not a missing
+# A missing binding lib is fatal at runtime (DllNotFoundException at startup), not a missing
 # element, so the §7 element check won't catch it — fail the build here instead.
-[[ ${#missing_binding[@]} -eq 0 ]] || die "gstreamer-sharp binding libs absent from $LIB_ARCH_DIR: ${missing_binding[*]} — install the owning package (libgstwebrtc → libgstreamer-plugins-bad1.0-0)."
+[[ ${#missing_binding[@]} -eq 0 ]] || die "GStreamer binding libs absent from $LIB_ARCH_DIR: ${missing_binding[*]} — install the owning package (libgstreamer1.0-0, libgstreamer-plugins-base1.0-0)."
 
 # Same --library mechanism for libsecret, but a miss only degrades secret storage (see SECRET_LIBS).
 for lib in "${SECRET_LIBS[@]}"; do

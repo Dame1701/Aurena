@@ -159,8 +159,8 @@ jobs:
           brew install gstreamer
           echo "DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib" >> "$GITHUB_ENV"
 
-      # The official MSVC runtime installer (no development files are needed: gstreamer-sharp only
-      # P/Invokes the DLLs). It sets its environment variables machine-wide, which this job's later
+      # The official MSVC runtime installer, the same one publish bundles (no development files are
+      # needed: the binding only P/Invokes the DLLs). It sets its environment variables machine-wide, which this job's later
       # steps do not see, so the PATH entry is added here.
       - name: Install GStreamer (Windows)
         if: runner.os == 'Windows'
@@ -310,6 +310,15 @@ jobs:
       # ---- Windows: the portable zip from publish, then an Inno Setup installer around the same folder ----
       # Built on windows-latest so Inno Setup's compiler (ISCC) is there and the installer can be
       # installed and uninstalled for real as a smoke test.
+      # The official GStreamer installer (~880 MB) that publish unpacks into the zip; see
+      # StageGStreamerRuntime in Aurena.Windows.csproj, which pins the version and sha256.
+      - name: Cache the GStreamer runtime (Windows)
+        if: matrix.name == 'windows'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/aurena/gstreamer
+          key: gstreamer-windows-${{ hashFiles('aurena/Aurena.Windows/Aurena.Windows.csproj', 'aurena/build-scripts/windows/extract-gstreamer-runtime.ps1') }}
+
       - name: Publish and zip (Windows)
         if: matrix.name == 'windows'
         run: |
@@ -347,6 +356,9 @@ jobs:
           d="$(cygpath -u "$dir")"
           [ -f "$d/Aurena.exe" ] || { echo "Aurena.exe missing after install"; ls "$d" || true; exit 1; }
           [ -d "$d/Plugins" ] || { echo "Plugins missing after install"; exit 1; }
+          gst="$d/gstreamer/win-x64/bin/gstreamer-1.0-0.dll"
+          [ -f "$gst" ] || { echo "The bundled GStreamer is missing after install"; exit 1; }
+          echo "Bundled GStreamer: $(powershell -NoProfile -Command "(Get-Item '$(cygpath -w "$gst")').VersionInfo.ProductVersion")"
           unins=$(find "$d" -maxdepth 1 -name "unins*.exe" | head -1)
           powershell -NoProfile -Command "\$p = Start-Process -FilePath '$(cygpath -w "$unins")' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru; exit \$p.ExitCode"
           # The uninstaller finishes by relaunching itself from a temp copy, so allow it a moment.

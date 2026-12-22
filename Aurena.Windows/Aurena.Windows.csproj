@@ -23,24 +23,52 @@
         <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll"/>
     </ItemGroup>
 
-    <!-- Windows only: bundle the native GStreamer runtime so users don't have to install it.
-         Pairs with the GstSharpBundle binding (selected via UseBundledWindowsGStreamer); its contentFiles
-         copy gstreamer/win-x64/{bin,lib,...} next to the exe, and GStreamerRuntime prepends that bin dir
-         to PATH before init. Linux/macOS keep gstreamer-sharp-netcore + system GStreamer, so this is
-         skipped there (no ~190MB pull). -->
-    <ItemGroup Condition="'$(UseBundledWindowsGStreamer)' == 'true'">
-        <PackageReference Include="GstSharpBundle.Windows.X64" IncludeAssets="contentfiles"/>
-    </ItemGroup>
+    <!-- Windows only: bundle the official GStreamer runtime so users do not have to install it. The MSVC
+         x86_64 installer from gstreamer.freedesktop.org, at the version CI tests against
+         (.github/workflows/build.yml), is downloaded once into ~/.cache/aurena/gstreamer, checked against
+         its sha256 on every publish, unpacked by build-scripts/windows/extract-gstreamer-runtime.ps1 and
+         copied to gstreamer/win-x64/{bin,lib,libexec,share} beside the exe. GStreamerRuntime puts that bin
+         directory on PATH before initialising, and GStreamer finds its plugins relative to its own dll.
+         Bump GStreamerWindowsVersion and GStreamerWindowsSha256 together (the sha256 is the installer's
+         published .sha256sum). Set BundleGStreamer=false to publish without it. -->
+    <PropertyGroup>
+        <GStreamerWindowsVersion>1.28.4</GStreamerWindowsVersion>
+        <GStreamerWindowsSha256>1a745d67225e43394a4a5db929c97397cb56e74b1c38bb77c6ded4b037d3c040</GStreamerWindowsSha256>
+        <GStreamerCacheDir Condition="'$(GStreamerCacheDir)' == ''">$([System.IO.Path]::Combine($([System.Environment]::GetFolderPath(SpecialFolder.UserProfile)), '.cache', 'aurena', 'gstreamer'))</GStreamerCacheDir>
+    </PropertyGroup>
+
+    <Target Name="StageGStreamerRuntime" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(PublishDir)' != '' and '$(BundleGStreamer)' != 'false'">
+        <PropertyGroup>
+            <_GstInstallerName>gstreamer-1.0-msvc-x86_64-$(GStreamerWindowsVersion).exe</_GstInstallerName>
+            <_GstInstallerUrl>https://gstreamer.freedesktop.org/data/pkg/windows/$(GStreamerWindowsVersion)/msvc/$(_GstInstallerName)</_GstInstallerUrl>
+            <_GstInstaller>$([System.IO.Path]::Combine('$(GStreamerCacheDir)', '$(_GstInstallerName)'))</_GstInstaller>
+            <_GstStageDir>$([System.IO.Path]::GetFullPath('$(PublishDir)gstreamer/win-x64'))</_GstStageDir>
+            <_GstExtractScript>$(MSBuildProjectDirectory)/../build-scripts/windows/extract-gstreamer-runtime.ps1</_GstExtractScript>
+            <_GstPwshExe Condition="$([MSBuild]::IsOSPlatform('Windows'))">powershell.exe</_GstPwshExe>
+            <_GstPwshExe Condition="!$([MSBuild]::IsOSPlatform('Windows'))">pwsh</_GstPwshExe>
+        </PropertyGroup>
+
+        <DownloadFile Condition="!Exists('$(_GstInstaller)')" SourceUrl="$(_GstInstallerUrl)" DestinationFolder="$(GStreamerCacheDir)" DestinationFileName="$(_GstInstallerName)" Retries="2"/>
+
+        <!-- Every publish, not only on download: a cached file can rot. -->
+        <GetFileHash Files="$(_GstInstaller)" Algorithm="SHA256">
+            <Output TaskParameter="Hash" PropertyName="_GstActualSha256"/>
+        </GetFileHash>
+        <Error Condition="'$(_GstActualSha256.ToLowerInvariant())' != '$(GStreamerWindowsSha256.ToLowerInvariant())'"
+               Text="GStreamer download failed verification: '$(_GstInstaller)' hashes to $(_GstActualSha256), expected $(GStreamerWindowsSha256). Delete the cached file and republish, or update GStreamerWindowsSha256 if you bumped GStreamerWindowsVersion."/>
+
+        <Exec Command="$(_GstPwshExe) -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(_GstExtractScript)&quot; -Installer &quot;$(_GstInstaller)&quot; -CacheDir &quot;$(GStreamerCacheDir)&quot; -Dest &quot;$(_GstStageDir)&quot;"/>
+        <Message Importance="high" Text="Bundled GStreamer $(GStreamerWindowsVersion) (official MSVC x86_64 runtime) into $(_GstStageDir)"/>
+    </Target>
 
     <!-- Windows only: trim the bundled GStreamer runtime to the same allowlist macOS/Linux already ship.
-         The GstSharpBundle.Windows.X64 contentFiles copy the ENTIRE untrimmed runtime (243 plugins +
-         video/graphics libs) into publish, which is why the Windows zip was ~2x the mac/Linux size. This
-         runs before ZipWindowsPublish (last in its DependsOnTargets) so the zip captures the trimmed
+         StageGStreamerRuntime copies the ENTIRE official runtime (every plugin, video/graphics libs and
+         development files) into publish. This runs before ZipWindowsPublish (last in its DependsOnTargets) so the zip captures the trimmed
          tree. All the work — plugin allowlist, dev-cruft removal, PE-import orphan-lib prune, and (on a
          Windows host) a gst-inspect verify — lives in build-scripts/windows/trim-gstreamer.ps1, run under
          the same PowerShell used for the zip (powershell.exe on Windows, pwsh when cross-publishing).
          Set KeepAllGStreamerPlugins=true to ship the untrimmed runtime (debugging a missing element). -->
-    <Target Name="TrimBundledGStreamer" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(UseBundledWindowsGStreamer)' == 'true' and '$(PublishDir)' != ''">
+    <Target Name="TrimBundledGStreamer" DependsOnTargets="StageGStreamerRuntime" Condition="$(RuntimeIdentifier.StartsWith('win')) and '$(PublishDir)' != '' and '$(BundleGStreamer)' != 'false'">
         <PropertyGroup>
             <_GstBundleDir>$([System.IO.Path]::GetFullPath('$(PublishDir)gstreamer/win-x64'))</_GstBundleDir>
             <_TrimScript>$(MSBuildProjectDirectory)/../build-scripts/windows/trim-gstreamer.ps1</_TrimScript>
