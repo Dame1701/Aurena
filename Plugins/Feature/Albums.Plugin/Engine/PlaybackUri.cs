@@ -9,6 +9,8 @@ namespace Albums.Plugin.Engine;
 // what an http(s) URL and a file are.
 internal readonly record struct PlaybackUri(string Uri, bool IsPlayable)
 {
+    public bool IsStreamed => !Uri.StartsWith("file:", StringComparison.Ordinal);
+
     // Local tracks must exist on disk; streamed tracks (e.g. podcast enclosures) carry an http(s) URL that
     // playbin opens directly, so those are not gated on File.Exists.
     public static PlaybackUri Resolve(string filePath)

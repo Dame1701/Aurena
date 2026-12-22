@@ -80,8 +80,10 @@ public sealed class AlbumPcmProviderSourceFormatTests
                 NullLogger.Instance);
             provider.SourceFormatResolved += format => reported = format;
 
+            // Past the watchdog's restart: aiffparse can lose a race with decodebin and never preroll, and the
+            // second attempt is what recovers it.
             provider.Pause();
-            WaitFor(() => reported?.Codec is { Length: > 0 }, TimeSpan.FromSeconds(5));
+            WaitFor(() => reported?.Codec is { Length: > 0 }, PrerollWatchdog.DefaultPatience * 2);
 
             Assert.Equal("PCM", reported?.Codec);
             Assert.Equal(44100, reported?.SampleRate);
