@@ -44,8 +44,24 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
             return; // No usable GStreamer runtime in this environment — skip.
         }
 
-        AssertNoDescriptorLeak(() => CreateBridge().Dispose(), Cycles, "bridges");
+        // DIAGNOSTIC (temporary): trace growth per cycle and by descriptor kind.
+        var sb = new StringBuilder();
+        for (var i = 0; i < 3; i++) { CreateBridge().Dispose(); }
+        sb.Append("warm=").Append(Kinds()).Append('\n');
+        for (var round = 0; round < 6; round++)
+        {
+            var b = CountOpenDescriptors();
+            for (var i = 0; i < 20; i++) { CreateBridge().Dispose(); }
+            sb.Append($"round{round}: {b}->{CountOpenDescriptors()} ").Append(Kinds()).Append('\n');
+        }
+        Assert.Fail("TRACE\n" + sb);
     }
+
+    private static string Kinds()
+        => string.Join(", ", Directory.EnumerateFileSystemEntries("/proc/self/fd")
+            .Select(f => { try { return new FileInfo(f).LinkTarget ?? "?"; } catch { return "gone"; } })
+            .Select(t => System.Text.RegularExpressions.Regex.Replace(t, @"\d+", "N"))
+            .GroupBy(t => t).OrderBy(g => g.Key).Select(g => $"{g.Key}x{g.Count()}"));
 
     // The analysis pipelines are the ones that actually reach FD_SETSIZE: one is built and torn down per
     // track, so a library loudness sweep (tens of thousands of tracks) crosses 1024 descriptors after a few
