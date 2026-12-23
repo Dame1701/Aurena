@@ -81,47 +81,15 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
         }
 
         GioApplicationScan.WaitUntilDone();
-        var leaked = 0;
-        var before = 0;
-        var after = 0;
-        var worst = 0;
-        for (var round = 0; round < 6; round++)
+        var before = CountOpenDescriptors();
+
+        for (var i = 0; i < Cycles; i++)
         {
-            var s0 = DiagHandleCensus.Take();
-            DiagHandleCensus.Note($"round {round} baseline", s0);
-            before = CountOpenDescriptors();
-            var prev = s0;
-            for (var i = 0; i < Cycles; i++)
-            {
-                await EncodeOnce();
-                var si = DiagHandleCensus.Take();
-                if (si.HandleCount != prev.HandleCount)
-                {
-                    DiagHandleCensus.Diff($"round {round} encode {i}", prev, si);
-                }
-
-                prev = si;
-            }
-
-            after = CountOpenDescriptors();
-            var s1 = DiagHandleCensus.Take();
-            DiagHandleCensus.Note($"round {round} after", s1);
-            DiagHandleCensus.Diff($"round {round} total", s0, s1);
-            for (var k = 1; k <= 3; k++)
-            {
-                Thread.Sleep(1000);
-                var sk = DiagHandleCensus.Take();
-                DiagHandleCensus.Diff($"round {round} settle {k}s vs after", s1, sk);
-            }
-
-            leaked = after - before;
-            worst = Math.Max(worst, leaked);
+            await EncodeOnce();
         }
 
-        var dir = Environment.GetEnvironmentVariable("RUNNER_TEMP") is { } rt ? Path.Combine(rt, "TestResults") : Path.GetTempPath();
-        Directory.CreateDirectory(dir);
-        File.WriteAllText(Path.Combine(dir, "fdleak-diag.txt"), DiagHandleCensus.Log.ToString());
-        Assert.Fail($"DIAG worst={worst}\n" + DiagHandleCensus.Log);
+        var after = CountOpenDescriptors();
+        var leaked = after - before;
 
         // Deliberately no forced collection: the production symptom is a process that never gets round to
         // reclaiming these, so the release has to be deterministic.
