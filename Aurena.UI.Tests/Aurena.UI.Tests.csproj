@@ -2,12 +2,16 @@
 
     <PropertyGroup>
         <IsPackable>false</IsPackable>
-        <IsTestProject>true</IsTestProject>
+        <IsTestProject Condition="'$(ExcludeUiTests)' != 'true'">true</IsTestProject>
+        <!-- CI's solution-wide `dotnet test` passes ExcludeUiTests=true: these tests run in their own step,
+             alone, because their animation-timing assertions were flaky when squeezed in with every other
+             test assembly at once. Building is unaffected; only that one run skips the project, by not
+             letting `dotnet test` drive this Microsoft.Testing.Platform host. -->
         <!-- xunit v3 tests are their own host process (Microsoft.Testing.Platform); the .NET 10 SDK no
              longer runs them through VSTest, so there is no Microsoft.NET.Test.Sdk here and the project
              builds as an executable. -->
         <OutputType>Exe</OutputType>
-        <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+        <TestingPlatformDotnetTestSupport Condition="'$(ExcludeUiTests)' != 'true'">true</TestingPlatformDotnetTestSupport>
     </PropertyGroup>
 
     <!-- Avalonia behaviour that only exists once a control is in a visual tree and a frame clock is
