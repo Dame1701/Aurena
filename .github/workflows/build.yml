@@ -229,6 +229,20 @@ jobs:
         if: ${{ !cancelled() }}
         run: dotnet test Aurena.UI.Tests/Aurena.UI.Tests.csproj --configuration Release --no-build
 
+      # The album provider tests again, with GLib CRITICALs made fatal on this step only, so a dropped
+      # reference crashes on the thread that drops it (with a dump) instead of later in Dispose. Guards the
+      # Windows 0xC0000005 in AlbumPcmProvider.Dispose, seen before phase 3 and never reproduced since.
+      # Not suite-wide: other tests provoke harmless CRITICALs on purpose.
+      - name: Test (album provider, fatal GLib criticals)
+        if: ${{ !cancelled() }}
+        env:
+          G_DEBUG: fatal-criticals
+        run: >-
+          dotnet test Plugins/Feature/Albums.Plugin.Tests/Albums.Plugin.Tests.csproj --configuration Release --no-build
+          --filter "FullyQualifiedName~AlbumEngineFailureTests|FullyQualifiedName~AlbumPcmProviderSourceFormatTests|FullyQualifiedName~AlbumEngineExtensionsTests"
+          --blame-crash --blame-hang --blame-hang-timeout 3m
+          --results-directory "${{ runner.temp }}/TestResults"
+
       - name: Upload hang dumps
         if: failure()
         uses: actions/upload-artifact@v4

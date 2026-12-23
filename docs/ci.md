@@ -27,9 +27,18 @@ the condition is true for every trigger, so the workflow switches itself on with
   GStreamer is installed on Linux (apt), macOS (brew, `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`) and
   Windows (the official MSVC runtime installer, checksum-verified, its `bin` added to `PATH`) so the
   real-pipeline tests run everywhere. Where GStreamer cannot load anyway, those tests skip rather than fail.
+  On Windows the install step also runs `gst-inspect-1.0` once, to build the plugin registry with the
+  scanner in its own process: `GStreamerRuntime` sets `GST_REGISTRY_FORK=no`, so otherwise every test
+  process that finds no registry scans all ~270 plugins in-process (7-10 s each, several at once),
+  stalling pipelines past their timeouts and leaving every plugin loaded for the handle-leak tests to count.
   The macOS runner pool is small: a job can wait 15 minutes for a runner and be cancelled with no
   runner ever assigned. That is not a test failure; re-run it with `gh run rerun --failed` (or "Re-run
   failed jobs" in the UI).
+  A second step reruns `AlbumEngineFailureTests`, `AlbumPcmProviderSourceFormatTests` and
+  `AlbumEngineExtensionsTests` with `G_DEBUG=fatal-criticals` (that step only), so a dropped GStreamer
+  reference crashes at the CRITICAL, on the thread that drops it, rather than later in
+  `AlbumPcmProvider.Dispose` (the Windows 0xC0000005 seen before phase 3). Not suite-wide: other tests
+  provoke harmless CRITICALs on purpose.
 - `publish`: macOS DMG (GStreamer.framework cached on the fetch script's hash), Windows zip and Inno Setup
   installer (built on windows-latest, where ISCC is preinstalled; the official GStreamer installer that
   publish unpacks into the zip is cached on `Aurena.Windows.csproj`'s hash and is the same version as the
