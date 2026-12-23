@@ -12,9 +12,8 @@ using Task = System.Threading.Tasks.Task;
 namespace AudioTransformation.Plugin.Tests;
 
 // A pipeline that is not released keeps its bus — and the two file descriptors behind that bus — for the life
-// of the process. See Aurena.Audio's GstObjectTeardown for the full failure chain: past FD_SETSIZE (1024)
-// descriptors, GLib's select()-based g_poll on macOS faults and logs on every main-loop iteration, starving
-// bus dispatch until the VU meter freezes, with nothing logged.
+// of the process. Past FD_SETSIZE (1024) descriptors, GLib's select()-based g_poll on macOS faults and logs on
+// every main-loop iteration, starving bus dispatch until the VU meter freezes, with nothing logged.
 //
 // This plugin builds pipelines of its own for encoding, waveform sampling, silence detection, extraction and
 // disc preview — every one of them a per-operation pipeline, and every one leaked the same two descriptors.

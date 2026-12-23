@@ -11,7 +11,7 @@ namespace Albums.Plugin.Tests;
 
 // One provider is built and torn down per track, so a provider that leaves its playbin alive leaks the two
 // descriptors behind its bus on every track change. A long listening session then walks descriptor numbers past
-// FD_SETSIZE, which starves the GLib loop and freezes the VU meter (see GstObjectTeardown). Environment-gated like
+// FD_SETSIZE, which starves the GLib loop and freezes the VU meter. Environment-gated like
 // the other real-GStreamer tests.
 //
 // The count is the whole process's, so it runs alone: tests running beside it load assemblies and open sockets of

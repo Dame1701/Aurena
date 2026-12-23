@@ -60,7 +60,7 @@ internal static class Mp3DecoderHardening
 
     /// <summary>
     ///     Demotes <c>mpg123audiodec</c> to <c>GST_RANK_NONE</c> when another mp3 decoder is installed.
-    ///     Call once, after <c>Application.Init()</c> and before any pipeline is built.
+    ///     Call once, after GStreamer is initialised and before any pipeline is built.
     /// </summary>
     internal static void Apply(ILogger logger, string? featureRankOverride)
     {

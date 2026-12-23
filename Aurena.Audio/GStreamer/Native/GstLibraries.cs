@@ -10,10 +10,10 @@ namespace Aurena.Audio.GStreamer.Native;
 
 // Maps the logical library names GstApi imports to each OS's file names, and finds them.
 //
-// The loader's default search is tried first on purpose: the old gstreamer-sharp binding loads GStreamer by
-// leaf name, and both bindings must land on the same copy of libgstreamer in one process -- two copies means
-// two registries and two sets of type ids. The fallbacks cover a launch where nothing put GStreamer on the
-// search path: the bundled runtime (macOS framework, Windows zip), then the usual install locations.
+// The loader's default search is tried first, so a GStreamer the launch put on the search path
+// (DYLD_FALLBACK_LIBRARY_PATH, PATH) wins and every library comes from the same copy -- two copies means two
+// registries and two sets of type ids. The fallbacks cover a launch where nothing put GStreamer on the search
+// path: the bundled runtime (macOS framework, Windows zip), then the usual install locations.
 internal static class GstLibraries
 {
     public const string Gstreamer = "gstreamer-1.0";

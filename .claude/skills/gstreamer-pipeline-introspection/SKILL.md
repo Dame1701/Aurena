@@ -1,6 +1,6 @@
 ---
 name: gstreamer-pipeline-introspection
-description: Apply when Aurena code needs to know what a media file is — codec, sample rate, bit depth, channels, duration, tags — or when it creates a GStreamer pipeline, a Discoverer, or handles GstCaps/GstStructure/GstPad through gstreamer-sharp. Catches a second decode pipeline being opened over a file that is already playing, and the native-reference lifetime mistakes that turn into crashes somewhere else entirely.
+description: Apply when Aurena code needs to know what a media file is — codec, sample rate, bit depth, channels, duration, tags — or when it creates a GStreamer pipeline, a Discoverer, or handles GstCaps/GstStructure/GstPad through Aurena's own binding (Aurena.Audio/GStreamer/Native). Catches a second decode pipeline being opened over a file that is already playing, and the native-reference lifetime mistakes that turn into crashes somewhere else entirely.
 user-invocable: false
 ---
 
@@ -61,84 +61,38 @@ answer changes — see `PipelineSourceFormat` and `AlbumPcmProvider.TryReportSou
 playing (the track-info dialog). It is never correct per track, never on the play path, and never
 concurrently with itself.
 
-## Native reference ownership (gstreamer-sharp)
+## Native reference ownership (Aurena's binding)
 
-Measured on this binding, by reading the refcount straight out of the object
-(`Marshal.ReadInt32(handle, 8)` — GObject and GstMiniObject both keep it at offset 8):
+Every GStreamer call goes through `Aurena.Audio/GStreamer/Native` (LibraryImport, GStreamer 1.20 API).
+Each wrapper holds **exactly one** reference, in a SafeHandle (`GstObjectHandle` / `GstMiniObjectHandle`),
+and `Dispose()` releases it, once. Which constructor wraps a pointer says who owns it:
 
-- **Owned — yours to release.** `Pad.CurrentCaps` (11 → 10 on `Dispose()`),
-  `Element.GetStaticPad` (4 → 3), `DiscovererStreamInfo.Caps`. Dispose them.
-- **Borrowed — never release, never outlive the owner.** `Caps.GetStructure(n)` points *into* the
-  caps. The binding marks it non-owning, so nothing frees it — but it dangles the moment the caps go.
+- `TakeFull` — the call returned a reference that is now ours (`gst_element_get_static_pad`,
+  `gst_pad_get_current_caps`, `gst_element_get_bus`, `gst_element_factory_find`). Dispose it.
+- `TakeFloating` — a newly made element; the floating reference is sunk so we own one.
+- `Ref` — a pointer GStreamer only lent us (a callback argument); we add a reference of our own.
+- **Borrowed, never wrapped** — `GstStructure` from `GstCaps.TryGetStructure` points *into* the caps.
+  Read it inside the caps' `using` and never keep it past that.
 
-The trap those two combine into:
+`GstPipeline` owns the pipeline and the reference to every element built into it (`Add`, `Get`); its
+`Dispose()` sets Null, waits for it, then releases everything once. Do not dispose an element the
+pipeline already owns. `GstPipeline.Remove` releases a removed element.
 
-```csharp
-// WRONG: the Caps wrapper is unreachable the instant GetStructure returns, so our reference is
-// released only when a finalizer runs — and the binding then defers that unref onto the GLib loop
-// via Timeout.Add(50).
-if (audioStream?.Caps?.GetStructure(0) is { } structure)
-{
-    codec = FormatCodec(structure);
-}
-
-// RIGHT: one using block, every read of the structure inside it.
-using (var caps = audioStream?.Caps)
-{
-    if (caps?.GetStructure(0) is { } structure)
-    {
-        codec = FormatCodec(structure);
-    }
-}
-```
-
-**How bad the wrong version is depends on who else owns the caps, so check before claiming a
-use-after-free.** Measured for the `Discoverer` case above: the caps sit at refcount 2 — the
-`DiscovererStreamInfo` owns the other — so our reference is never the last one and the structure stays
-valid. That one is a *leak*, held for an unbounded time. It becomes a real use-after-free wherever the
-wrapper does hold the only reference — `Pad.CurrentCaps` once the pad has renegotiated and dropped its
-own — and then the caps are freed under a structure still being read, on the GLib loop thread, tens of
-milliseconds later. Write the `using` version everywhere; the shape is the same and only the blast
-radius differs.
-
-To settle which case you are in, read the refcount straight out of the object:
-`Marshal.ReadInt32(caps.Handle, 8)`.
+To check a count while debugging, read it straight out of the object: `Marshal.ReadInt32(pointer, 8)`
+(GObject and GstMiniObject both keep it at offset 8).
 
 Also:
 
-- **Take a static pad once and hold it.** Each get/dispose cycle leaves the element one reference
-  higher than it found it, so asking per bus message leaks a reference per message.
-- **`ElementFactory.Find` and `ElementFactory.ListGetElements` are transfer-full too** (measured: a
-  factory arrives at refcount 3, `Dispose()` returns it to 2). Enumerating ~125 audio decoders and
-  disposing none crashed the *test host* in `GLib.SignalClosure.Dispose` with a `NullReferenceException`
-  — 125 finalizer-deferred unrefs landing on the GLib loop. The symptom appeared nowhere near the cause,
-  which is the whole reason this rule is absolute.
-- **Pipelines and buses need `GstObjectTeardown`** (`Destroy()` / `Release()`), not `Dispose()` —
-  on gstreamer-sharp-netcore (macOS, Linux) `Dispose()` alone leaks, and a leaked pipeline holds two
-  file descriptors. **The two bindings differ here:** netcore's `Gst.Object` wrapper keeps the reference
-  it was handed *plus* a toggle reference (fresh element 2, pipeline 2, `pipeline.Bus` 3), so teardown
-  needs Unref then Dispose; GstSharpBundle (Windows) swaps the handed reference for its toggle
-  reference, so its wrapper holds exactly one and Unref+Dispose frees the object and then crashes in
-  `g_object_remove_toggle_ref` (0xC0000005). `GstObjectTeardown` branches on `GST_SHARP_BUNDLE`; never
-  call `Unref()` on a GObject wrapper anywhere else. Do **not** extrapolate its rule to other objects
-  either (for a pad or caps, `Dispose()` alone is already exactly right, and Unref+Dispose would
-  over-release and destroy something still in use).
-- **Never let a finalizer release a GStreamer object** you can release deterministically. The deferred
-  unref runs on the GLib loop at an arbitrary later moment, which is precisely when the object is
-  still in use somewhere.
-
-## Binding limitation worth knowing before you design around it
-
-`GLib.Signal.Emit` **cannot emit a signal that returns a value.** It passes an uninitialised `GValue`,
-GLib refuses it, and you get `null` plus:
-
-```
-GLib-GObject-CRITICAL: return value 'GstPad' for signal "get-audio-pad" is of type '(null)'
-```
-
-So playbin's `get-audio-pad` / `get-audio-tags` action signals are unavailable from managed code. That
-is why the `audio-filter` element above is the route to the decoder's own caps: it is an element we
-hold, reachable through plain pad API.
+- **Take a static pad once and hold it** rather than asking per bus message.
+- **Native callbacks are `[UnmanagedCallersOnly]` and must never throw**: an exception unwinding into
+  GLib kills the process. Every callback in the binding catches; a new one must too. The delegate behind
+  it is rooted by a `GCHandle` that GLib frees through the destroy notify, so disposing a watch or probe
+  from any thread is safe.
+- **Never leave a release to a finalizer** when you can dispose deterministically: a pipeline that is
+  never released keeps its bus and the two file descriptors behind it, and past `FD_SETSIZE` GLib's
+  `select()`-based poll on macOS starves the VU meter.
+- **Read frozen-ABI struct fields only where GStreamer has no accessor** (`GstTypes.cs` lists them,
+  each proved by a test). Prefer an accessor function whenever one exists in 1.20.
 
 ## Why concurrent decode pipelines are genuinely dangerous, not just wasteful
 

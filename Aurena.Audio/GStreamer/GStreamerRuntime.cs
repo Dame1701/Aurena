@@ -6,10 +6,7 @@
 using System.Runtime.InteropServices;
 using Aurena.Audio.GStreamer.Native;
 using Aurena.Core.Services;
-using GLib;
 using Microsoft.Extensions.Logging;
-using Application = Gst.Application;
-using Thread = System.Threading.Thread;
 
 namespace Aurena.Audio.GStreamer;
 
@@ -28,11 +25,6 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
         ConfigureProxyResolver(logger);
         LogPreflightDiagnostics(logger);
 
-        logger.LogDebug("GStreamer: calling Application.Init()");
-        Application.Init();
-        logger.LogDebug("GStreamer: Application.Init() complete");
-
-        // The native binding shares the library the old one just initialised; this proves it resolved.
         var version = GstNative.Init();
         if (version < GstNative.MinimumSupported)
         {
@@ -47,19 +39,6 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
         // Before anything builds a pipeline: libmpg123 cannot safely have two decoders constructed at
         // once, and it is what decodebin picks for mp3 by default. See Mp3DecoderHardening.
         Mp3DecoderHardening.Apply(logger, Mp3DecoderHardening.FeatureRankOverride());
-
-        // Backstop for a managed exception thrown out of a native GLib callback (e.g. a Bus.Message
-        // signal handler). Without a handler here GtkSharp's default unwinds through the native frame
-        // and can tear down MainLoop.Run() on the loop thread — killing ALL bus dispatch (spectrum/VU
-        // levels, pipeline error/warning messages) for the rest of the session while GStreamer's own
-        // streaming threads keep audio flowing, with no trace in the log. Log it and keep the loop
-        // alive; the per-callback try/catch guards are the first line, this is the safety net.
-        ExceptionManager.UnhandledException += args =>
-        {
-            logger.LogError(args.ExceptionObject as Exception,
-                "GStreamer: unhandled managed exception in a native GLib callback — keeping the GLib loop alive");
-            args.ExitApplication = false;
-        };
 
         var loop = _glibLoop = new GstMainLoop();
         new Thread(() =>
@@ -191,17 +170,17 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
 
         if (OperatingSystem.IsMacOS())
         {
-            // gstreamer-sharp loads its dylibs by leaf name, so dyld must already have the GStreamer
+            // GStreamer's own dylibs link each other by leaf name, so dyld must already have the GStreamer
             // libdir (a bundled framework, or Homebrew) on DYLD_FALLBACK_LIBRARY_PATH (captured at
             // process start). When this logs empty, the value set by the re-exec / run config / launchctl
             // did not reach this process (macOS can strip DYLD_* when a process is launched under a
-            // debugger) and Application.Init() is about to fail.
+            // debugger) and GStreamer is about to fail to load.
             var fallback = Environment.GetEnvironmentVariable("DYLD_FALLBACK_LIBRARY_PATH");
             if (string.IsNullOrEmpty(fallback))
             {
                 logger.LogWarning(
                     "GStreamer: DYLD_FALLBACK_LIBRARY_PATH is not set in this process — GStreamer's dylibs "
-                    + "will not be found and Application.Init() will fail. Launch via the run config that "
+                    + "will not be found and GStreamer will fail to load. Launch via the run config that "
                     + "sets it (or `dotnet run`, which re-execs with it)");
             }
             else

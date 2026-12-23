@@ -14,8 +14,9 @@ namespace Aurena;
 /// </summary>
 internal static class MacGStreamerBootstrap
 {
-    // gstreamer-sharp loads its dylibs by leaf name — via .NET P/Invoke AND its own manual dlopen()
-    // FuncLoader — so dyld only finds them if their directory is on DYLD_FALLBACK_LIBRARY_PATH. That
+    // GStreamer's dylibs, and the plugins and the scanner it loads, find each other by leaf name, so dyld
+    // only finds them if their directory is on DYLD_FALLBACK_LIBRARY_PATH (and Aurena's binding tries the
+    // loader's search first, so every library comes from one copy; see GstLibraries). That
     // variable is captured by dyld at process start, so setting it from managed code is too late, and an
     // IDE or macOS can strip DYLD_* from the launched environment. So resolve where GStreamer lives,
     // and when its dir is not already on the path, set the relevant vars on the real (libc) environment

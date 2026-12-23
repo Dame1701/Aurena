@@ -23,7 +23,7 @@ public sealed class GStreamerPcmBridgeFactory
         IAudioSinkFactory sinkFactory,
         ILogger<GStreamerPcmBridge> logger)
     {
-        _ = runtime; // ensures Application.Init() and GLib loop are running
+        _ = runtime; // ensures GStreamer is initialised and the GLib loop is running
         _equaliserController = equaliserController;
         _messageBus = messageBus;
         _sinkFactory = sinkFactory;

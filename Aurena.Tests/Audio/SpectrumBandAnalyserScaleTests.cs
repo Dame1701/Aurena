@@ -7,13 +7,10 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Aurena.Audio;
 using Aurena.Audio.GStreamer;
+using Aurena.Audio.GStreamer.Native;
 using Aurena.Audio.Pcm;
 using Aurena.Core;
-using Gst;
-using Gst.App;
 using Microsoft.Extensions.Logging.Abstractions;
-using Buffer = Gst.Buffer;
-using ElementFactory = Gst.ElementFactory;
 
 namespace Aurena.Tests.Audio;
 
@@ -120,73 +117,51 @@ public class SpectrumBandAnalyserScaleTests
     }
 
     // The element, in the smallest pipeline that will run it, read by polling its bus rather than by
-    // signal watch — the messages are the point, and polling needs no main loop to be running.
+    // a bus watch: the messages are the point, and polling needs no main loop to be running.
     private static float[] LevelsFromSpectrumElement(byte[] pcm)
     {
-        var pipeline = new Pipeline("spectrum-reference");
-        var source = new AppSrc("src")
+        var format = PcmFormat.StereoFloat(SampleRate);
+        using var pipeline = GstPipeline.Parse(
+            $"appsrc name=src format=time caps=\"{format.ToCaps()}\" "
+            + $"! spectrum bands={SpectrumBandAnalyser.Bands} threshold={(int)SpectrumBandAnalyser.ThresholdDb} "
+            + $"post-messages=true interval={SpectrumBandAnalyser.IntervalNs} message-magnitude=true message-phase=false "
+            + "! fakesink sync=false async=false");
+        var source = new GstAppSrc(pipeline.Get("src")!);
+        pipeline.SetState(GstState.Playing);
+
+        var blockBytes = SampleRate / 50 * format.BytesPerFrame;
+        var pushed = 0L;
+        for (var offset = 0; offset < pcm.Length; offset += blockBytes)
         {
-            Caps = Caps.FromString(PcmFormat.StereoFloat(SampleRate).ToCaps()),
-            Format = Format.Time
-        };
+            var take = Math.Min(blockBytes, pcm.Length - offset);
+            var frames = take / format.BytesPerFrame;
+            source.PushBuffer(pcm.AsSpan(offset, take), (ulong)(pushed * (long)GstClock.Second / SampleRate),
+                (ulong)(frames * (long)GstClock.Second / SampleRate), discont: false);
+            pushed += frames;
+        }
 
-        var spectrum = ElementFactory.Make("spectrum", "spectrum")!;
-        spectrum["bands"] = (uint)SpectrumBandAnalyser.Bands;
-        spectrum["threshold"] = (int)SpectrumBandAnalyser.ThresholdDb;
-        spectrum["post-messages"] = true;
-        spectrum["interval"] = (ulong)SpectrumBandAnalyser.IntervalNs;
-        spectrum["message-magnitude"] = true;
-        spectrum["message-phase"] = false;
+        source.EndOfStream();
 
-        var sink = ElementFactory.Make("fakesink", "sink")!;
-        sink["sync"] = false;
-        sink["async"] = false;
-
-        pipeline.Add(source, spectrum, sink);
-        source.Link(spectrum);
-        spectrum.Link(sink);
-        pipeline.SetState(State.Playing);
-
-        try
+        var sets = new List<float[]>();
+        while (pipeline.Bus.TimedPop(TimeSpan.FromMilliseconds(500), GstMessageType.Element | GstMessageType.Eos) is
+               { } message)
         {
-            var blockBytes = SampleRate / 50 * PcmFormat.StereoFloat(SampleRate).BytesPerFrame;
-            var pushed = 0L;
-            for (var offset = 0; offset < pcm.Length; offset += blockBytes)
+            using (message)
             {
-                var take = Math.Min(blockBytes, pcm.Length - offset);
-                using var buffer = new Buffer(pcm.AsSpan(offset, take).ToArray());
-                buffer.Pts = (ulong)(pushed * 1_000_000_000L / SampleRate);
-                pushed += take / PcmFormat.StereoFloat(SampleRate).BytesPerFrame;
-                source.PushBuffer(buffer);
-            }
-
-            source.EndOfStream();
-
-            var sets = new List<float[]>();
-            var bus = pipeline.Bus!;
-            while (bus.TimedPopFiltered(500 * 1_000_000UL, MessageType.Element | MessageType.Eos) is
-                   { } message)
-            {
-                if (message.Type == MessageType.Eos)
+                if (message.Type == GstMessageType.Eos)
                 {
                     break;
                 }
 
-                if (message.Structure?.Name == "spectrum" && ParseMagnitudes(message.Structure.ToString()) is
-                    { } levels)
+                if (message.StructureText() is { } text && text.StartsWith("spectrum", StringComparison.Ordinal)
+                    && ParseMagnitudes(text) is { } levels)
                 {
                     sets.Add(levels);
                 }
             }
+        }
 
-            bus.Release();
-            return Average(sets);
-        }
-        finally
-        {
-            pipeline.SetState(State.Null);
-            pipeline.Destroy();
-        }
+        return Average(sets);
     }
 
     // The element reports its magnitudes in dB inside the message structure; the meter's 0–1 mapping of
@@ -237,9 +212,9 @@ public class SpectrumBandAnalyserScaleTests
         try
         {
             _ = new GStreamerRuntime(NullLogger<GStreamerRuntime>.Instance);
-            return ElementFactory.Make("appsrc", "probe") is not null
-                   && ElementFactory.Make("fakesink", "probe-sink") is not null
-                   && ElementFactory.Make("spectrum", "probe-spectrum") is not null;
+            return GstElement.IsAvailable("appsrc")
+                   && GstElement.IsAvailable("fakesink")
+                   && GstElement.IsAvailable("spectrum");
         }
         catch
         {

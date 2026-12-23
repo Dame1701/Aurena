@@ -18,8 +18,7 @@ internal static class GstNative
     private static readonly Lock InitLock = new();
     private static Version? _version;
 
-    // Safe to call more than once and alongside the old binding's Application.Init: gst_init_check is
-    // idempotent, and both bindings resolve the same libgstreamer.
+    // Safe to call more than once.
     public static Version Init()
     {
         lock (InitLock)
