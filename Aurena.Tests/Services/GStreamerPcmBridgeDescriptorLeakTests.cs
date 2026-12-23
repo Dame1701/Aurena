@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
-using System.Runtime.InteropServices;
 using System.Text;
+using Aurena.Testing;
 using Aurena.Tests.Core;
 using Aurena.Audio.GStreamer;
 using Aurena.Core.Configuration;
@@ -97,7 +97,7 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
             operation();
         }
 
-        WaitForGioApplicationScan();
+        GioApplicationScan.WaitUntilDone();
 
         var before = OpenDescriptors();
 
@@ -136,31 +136,6 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
             bus,
             NullLogger<GStreamerPcmBridge>.Instance);
     }
-
-    // On Windows, GIO's DllMain starts a background scan of every registered application, file association and
-    // installed package. For several seconds it holds hundreds of registry key handles, then releases most of
-    // them. GIO loads with the first plugin that links it (typefindfunctions, on the first analysis), so the
-    // baseline would land in the middle of that scan. Asking GIO for a default handler blocks until it is done.
-    private static void WaitForGioApplicationScan()
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
-        var handler = g_app_info_get_default_for_uri_scheme("aurena-handle-baseline");
-        if (handler != 0)
-        {
-            g_object_unref(handler);
-        }
-    }
-
-    [DllImport("gio-2.0-0.dll")]
-    private static extern nint g_app_info_get_default_for_uri_scheme(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string scheme);
-
-    [DllImport("gobject-2.0-0.dll")]
-    private static extern void g_object_unref(nint instance);
 
     // The process's own open descriptors. Both platforms expose them as a directory listing; the enumeration
     // opens one descriptor of its own, but identically for both readings, so it cancels out.
