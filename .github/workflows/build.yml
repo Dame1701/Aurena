@@ -216,14 +216,14 @@ jobs:
       # A test host silent for three minutes is hung: --blame-hang kills it and names the test.
       - name: Test
         run: >-
-          dotnet test Aurena.sln --configuration Release --no-build
+          dotnet test Aurena.sln --configuration Release --no-build -p:ExcludeUiTests=true
           --blame-hang --blame-hang-timeout 3m
           --results-directory "${{ runner.temp }}/TestResults"
 
-      # A separate step because Aurena.UI.Tests is xunit v3 / Microsoft.Testing.Platform: the
-      # solution-level `dotnet test` drives VSTest and walks straight past it without a word, and it
-      # is the assembly we can least afford to be silent (headless Avalonia animation tests).
-      # Do not fold it back until every test project is on Microsoft.Testing.Platform.
+      # The headless Avalonia tests run here, on their own. They assert animation timing against a
+      # tickable frame clock, and squeezed into the solution-wide run alongside every other test
+      # assembly they failed now and then (and then passed here) -- so the step above passes
+      # ExcludeUiTests=true, which makes `dotnet test` skip this one project (see its csproj).
       # `!cancelled()` so a failure above does not hide these results.
       - name: Test (UI, headless Avalonia)
         if: ${{ !cancelled() }}
@@ -248,7 +248,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: TestResults-${{ matrix.os }}
-          path: ${{ runner.temp }}/TestResults
+          # The UI tests' own results file names the failing test; the solution run's console does not.
+          path: |
+            ${{ runner.temp }}/TestResults
+            aurena/Aurena.UI.Tests/bin/Release/net10.0/TestResults
           if-no-files-found: ignore
           retention-days: 7
 
