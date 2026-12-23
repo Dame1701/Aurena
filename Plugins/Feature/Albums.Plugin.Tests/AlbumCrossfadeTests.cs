@@ -30,42 +30,43 @@ public sealed class AlbumCrossfadeTests
         }
 
         // Arrange
-        var outgoingPath = ToneWav(440);
-        var incomingPath = ToneWav(660);
+        // Long enough that the outgoing track cannot run out while the test thread waits for a CPU: the bridge
+        // plays it in real time whether or not this thread is scheduled.
+        var outgoingPath = ToneWav(440, seconds: 60);
+        var incomingPath = ToneWav(660, seconds: 60);
         try
         {
             using var bridge = CreateBridge();
-            using var outgoingProvider = new AlbumPcmProvider(outgoingPath, TimeSpan.FromSeconds(4), BusFormat, false, NullLogger.Instance);
-            using var incomingProvider = new AlbumPcmProvider(incomingPath, TimeSpan.FromSeconds(4), BusFormat, false, NullLogger.Instance);
+            using var outgoingProvider = new AlbumPcmProvider(outgoingPath, TimeSpan.FromSeconds(60), BusFormat, false, NullLogger.Instance);
+            using var incomingProvider = new AlbumPcmProvider(incomingPath, TimeSpan.FromSeconds(60), BusFormat, false, NullLogger.Instance);
             var outgoing = new AudibleBlockCounter(outgoingProvider);
             var incoming = new AudibleBlockCounter(incomingProvider);
 
             bridge.SetPrimary(outgoing);
             outgoingProvider.Play();
             bridge.Play();
-            Thread.Sleep(800);
+            outgoing.Counting = true;
+            Assert.True(WaitFor(() => outgoing.Audible > 0), "the outgoing track never started");
 
             // Prerolled and waiting in the fade slot, as the engine leaves the next track.
             incomingProvider.Pause();
-            Thread.Sleep(300);
+            Assert.True(WaitFor(() => incomingProvider.Format.IsValid), "the incoming track never prerolled");
             bridge.SetFade(incoming);
 
-            // Act: what CrossfadeOrchestrator does, over one second.
-            bridge.SetFactors(1f, 0f);
+            // Act: the middle of a crossfade, where both tracks feed the mix, held until both have delivered.
+            outgoing.Counting = false;
+            outgoing.Reset();
+            bridge.SetFactors(0.5f, 0.5f);
             incomingProvider.Play();
             outgoing.Counting = incoming.Counting = true;
-            for (var step = 1; step <= 20; step++)
-            {
-                Thread.Sleep(50);
-                var progress = step / 20f;
-                bridge.SetFactors(1f - progress, progress);
-            }
-
+            WaitFor(() => outgoing.Audible >= 10 && incoming.Audible >= 10);
             outgoing.Counting = incoming.Counting = false;
 
-            // Assert: a second of 44.1 kHz audio is dozens of decoder buffers from each.
-            Assert.True(outgoing.Audible >= 10, $"the outgoing track delivered {outgoing.Audible} audible blocks during the fade");
-            Assert.True(incoming.Audible >= 10, $"the incoming track delivered {incoming.Audible} audible blocks during the fade");
+            // Assert: a provider that stalls once a second pipeline plays beside it never gets there.
+            Assert.True(outgoing.Audible >= 10,
+                $"the outgoing track delivered {outgoing.Audible} audible blocks during the fade (ended: {outgoing.HasEnded})");
+            Assert.True(incoming.Audible >= 10,
+                $"the incoming track delivered {incoming.Audible} audible blocks during the fade (ended: {incoming.HasEnded})");
         }
         finally
         {
@@ -104,6 +105,11 @@ public sealed class AlbumCrossfadeTests
         }
     }
 
+    // Waits for something that should happen. The budget is generous because Windows runners stall test
+    // threads for seconds at a time, and a passing run returns as soon as the condition holds.
+    private static bool WaitFor(Func<bool> condition)
+        => AlbumPcmProviderSourceFormatTests.WaitFor(condition, TimeSpan.FromSeconds(30));
+
     private static GStreamerPcmBridge CreateBridge()
     {
         var bus = new SyncBus();
@@ -113,12 +119,12 @@ public sealed class AlbumCrossfadeTests
             bus, NullLogger<GStreamerPcmBridge>.Instance);
     }
 
-    // Four seconds of a stereo 16-bit tone.
-    internal static string ToneWav(double frequency)
+    // A stereo 16-bit tone.
+    internal static string ToneWav(double frequency, int seconds = 4)
     {
         const int rate = 44100;
         var path = Path.Combine(Path.GetTempPath(), $"aurena_fade_{Guid.NewGuid():N}.wav");
-        var frames = rate * 4;
+        var frames = rate * seconds;
         using var writer = new BinaryWriter(File.Create(path));
         writer.Write("RIFF"u8);
         writer.Write(36 + frames * 4);
@@ -160,16 +166,22 @@ public sealed class AlbumCrossfadeTests
     private sealed class AudibleBlockCounter(IPcmSampleProvider inner) : IPcmSampleProvider
     {
         private int _audible;
+        private volatile bool _hasEnded;
 
         public volatile bool Counting;
 
         public int Audible => Volatile.Read(ref _audible);
+
+        public bool HasEnded => _hasEnded;
+
+        public void Reset() => Interlocked.Exchange(ref _audible, 0);
 
         public PcmFormat Format => inner.Format;
 
         public (byte[] Data, bool HasEnded) FillBuffer()
         {
             var result = inner.FillBuffer();
+            _hasEnded |= result.HasEnded;
             if (Counting && result.Data.AsSpan().ContainsAnyExcept((byte)0))
             {
                 Interlocked.Increment(ref _audible);

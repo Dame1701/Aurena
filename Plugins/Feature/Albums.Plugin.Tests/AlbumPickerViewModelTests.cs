@@ -145,9 +145,12 @@ public sealed class AlbumPickerViewModelTests
         await Task.CompletedTask;
     }
 
+    // Waits for something that should happen, so a passing run returns as soon as it does. The budget is long
+    // because the debounce timer and these polls both need a thread-pool thread, and this assembly's
+    // synchronous GStreamer tests can hold every one of them for seconds on a small runner.
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
         while (!condition() && DateTime.UtcNow < deadline)
         {
             await Task.Delay(10);

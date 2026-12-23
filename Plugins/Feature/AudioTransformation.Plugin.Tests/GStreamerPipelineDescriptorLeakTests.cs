@@ -19,6 +19,14 @@ namespace AudioTransformation.Plugin.Tests;
 // This plugin builds pipelines of its own for encoding, waveform sampling, silence detection, extraction and
 // disc preview — every one of them a per-operation pipeline, and every one leaked the same two descriptors.
 // Driving the encoder end to end is the cheapest honest guard: it is a real pipeline through a real teardown.
+//
+// The count is the whole process's, so the test runs alone and reads it only once it has stopped moving.
+// GStreamer runs a pipeline's streaming threads from a shared GLib thread pool, which keeps the last two alive
+// for about half a second after the pipeline stops and then retires them. On windows-latest each pair holds
+// five handles (three thread handles, two events), so a baseline read after they had retired and a final read
+// straight after the last encode differed by exactly five, with nothing leaked. A leaked bus never closes, so
+// waiting for the count to settle cannot hide one.
+[Collection(nameof(GStreamerPipelineDescriptorLeakTests))]
 public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
 {
     // Enough cycles that a two-descriptor-per-pipeline leak clears the noise floor by a wide margin, while
@@ -81,14 +89,14 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
         }
 
         GioApplicationScan.WaitUntilDone();
-        var before = CountOpenDescriptors();
+        var before = SettledDescriptorCount();
 
         for (var i = 0; i < Cycles; i++)
         {
             await EncodeOnce();
         }
 
-        var after = CountOpenDescriptors();
+        var after = SettledDescriptorCount();
         var leaked = after - before;
 
         // Deliberately no forced collection: the production symptom is a process that never gets round to
@@ -98,6 +106,27 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
             $"{Cycles} encodes leaked {leaked} file descriptors ({before} → {after}). Every pipeline and every "
             + "bus reference must be released — a leak here walks descriptor numbers past "
             + "FD_SETSIZE and starves the GLib main loop, which silently kills bus dispatch.");
+    }
+
+    // The count once it has held still for a second, comfortably past the half second the pool's idle threads
+    // linger. A count that never settles is read as it stands at the deadline and judged as it is.
+    private static int SettledDescriptorCount()
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
+        var count = CountOpenDescriptors();
+        var steadySince = DateTime.UtcNow;
+        while (DateTime.UtcNow - steadySince < TimeSpan.FromSeconds(1) && DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(100);
+            var next = CountOpenDescriptors();
+            if (next != count)
+            {
+                count = next;
+                steadySince = DateTime.UtcNow;
+            }
+        }
+
+        return count;
     }
 
     // The process's own open descriptors. Both platforms expose them as a directory listing; the enumeration
@@ -164,3 +193,6 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
         }
     }
 }
+
+[CollectionDefinition(nameof(GStreamerPipelineDescriptorLeakTests), DisableParallelization = true)]
+public sealed class GStreamerPipelineDescriptorLeakCollection;
