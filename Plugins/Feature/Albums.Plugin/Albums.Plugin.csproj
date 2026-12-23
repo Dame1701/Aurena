@@ -34,12 +34,6 @@
         <PackageReference Include="Microsoft.Extensions.Hosting">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="gstreamer-sharp-netcore" Condition="'$(UseBundledWindowsGStreamer)' != 'true'">
-            <ExcludeAssets>runtime;native</ExcludeAssets>
-        </PackageReference>
-        <PackageReference Include="GstSharpBundle" Condition="'$(UseBundledWindowsGStreamer)' == 'true'">
-            <ExcludeAssets>runtime;native</ExcludeAssets>
-        </PackageReference>
         <PackageReference Include="TagLibSharp">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>

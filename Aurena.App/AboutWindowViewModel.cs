@@ -41,7 +41,7 @@ internal sealed class AboutWindowViewModel
         new("ASAP (Atari 8-bit playback)", "GNU GPL v2 or later", new Uri("https://asap.sourceforge.net/")),
         new("NostalgicPlayer (retro module playback)", "MIT License", new Uri("https://github.com/neumatho/NostalgicPlayer")),
         new("TagLib#", "GNU LGPL v2.1", new Uri("https://github.com/mono/taglib-sharp")),
-        new("GStreamer / gstreamer-sharp", "GNU LGPL v2.1", new Uri("https://gstreamer.freedesktop.org/")),
+        new("GStreamer", "GNU LGPL v2.1", new Uri("https://gstreamer.freedesktop.org/")),
         new("Inter font", "SIL Open Font License 1.1", new Uri("https://github.com/rsms/inter")),
         new("IBM Plex Mono font", "SIL Open Font License 1.1", new Uri("https://github.com/IBM/plex"))
     ];

@@ -138,8 +138,8 @@ The pinned version lives in **one place**: `GST_VERSION` near the top of
 
 3. **Let the script verify.** It re-downloads, re-trims, and runs two checks that fail the build if
    the new version breaks an assumption:
-   - **Binding libraries** — the 14 core libs the `gstreamer-sharp-netcore` binding P/Invokes at
-     startup (incl. `gstwebrtc`) must all survive the trim. A miss here would be a
+   - **Binding libraries** — the core libs Aurena's own binding loads at startup
+     (`Aurena.Audio/GStreamer/Native/GstLibraries.cs`) must all survive the trim. A miss here would be a
      `DllNotFoundException` at launch, not a missing element, so it is checked separately.
    - **Required elements** — all 38 elements Aurena uses (`playbin`, `avdec_aac`, `osxaudiosink`,
      `lamemp3enc`, `souphttpsrc`, …) must resolve against the trimmed framework.
@@ -150,8 +150,8 @@ The pinned version lives in **one place**: `GST_VERSION` near the top of
 4. **If a check fails after the bump**, the GStreamer project moved something between versions
    (renamed a plugin, split a library). Fix it by editing the relevant list in the script:
    - A missing **element** → its plugin module was dropped. Add the module to `KEEP_PLUGINS`.
-   - A missing **binding lib** → add it to `BINDING_LIBS`. Re-derive the full set if needed:
-     `strings <publish>/gstreamer-sharp-netcore.dll | grep -oE '[a-z]+-1\.0-0\.dll' | sort -u`.
+   - A missing **binding lib** → add it to `BINDING_LIBS`. The full set is the library names in
+     `GstLibraries.cs`.
    - A library that is **`dlopen`'d** (not linked, so the prune can't see it — e.g. `libsoup`) →
      add it to `KEEP_LIBS`.
 

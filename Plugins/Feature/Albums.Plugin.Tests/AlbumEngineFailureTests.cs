@@ -5,6 +5,7 @@
 // -
 using Albums.Plugin.Engine;
 using Aurena.Audio.GStreamer;
+using Aurena.Audio.GStreamer.Native;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
@@ -13,7 +14,6 @@ using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
-using ElementFactory = Gst.ElementFactory;
 
 namespace Albums.Plugin.Tests;
 
@@ -163,7 +163,7 @@ public sealed class AlbumEngineFailureTests
         try
         {
             _ = new GStreamerRuntime(NullLogger<GStreamerRuntime>.Instance);
-            return ElementFactory.Make("playbin", "probe") is not null;
+            return GstElement.IsAvailable("playbin");
         }
         catch
         {

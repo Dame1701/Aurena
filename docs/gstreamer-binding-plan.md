@@ -1,5 +1,8 @@
 # Replace the GStreamer C# bindings with Aurena's own thin binding (option C)
 
+**Status: complete.** Every GStreamer call on every OS goes through `Aurena.Audio/GStreamer/Native`; no third-party
+binding remains, and Windows ships the official GStreamer runtime at the version CI tests.
+
 ## Why
 - Two different third-party bindings today: gstreamer-sharp-netcore 0.0.8 (2020, unmaintained) on macOS/Linux, GstSharpBundle 1.24.3-preview6 on Windows.
 - Both crash classes seen in CI (ClosureDisposedCB, toggle-ref use-after-free) come from GLibSharp's wrapper machinery, not GStreamer.
@@ -17,9 +20,51 @@
 - Phase 0, spike (this session): core binding (init, objects, pipelines, bus, caps, AppSink), port AudioFileProbe and SourceFormatProbe, green on all three OSes in CI. Deliverable: a PR plus this plan as docs/gstreamer-binding-plan.md with findings.
 - Phase 1 (done, PR for `feature/native-gstreamer-phase1`; as built below): non-playback users: encoder + PipelinePump, loudness analyser, silence detection, track preview, duration fix, Mp3DecoderHardening.
   Done only when the two pipeline-leak tests (`GStreamerPcmBridgeDescriptorLeakTests.Analysing_a_track_releases_the_descriptors_it_opened` in Aurena.Tests and `GStreamerPipelineDescriptorLeakTests.Encoding_releases_the_descriptors_its_pipeline_opened` in AudioTransformation) pass on Windows and the `KnownWindowsHandleLeakFact` skip attribute from PR #5 is deleted: under GstSharpBundle each analysis or encode leaks exactly one handle on Windows.
-- Phase 2 (built, PR for `feature/native-gstreamer-phase2`; as built below, listening check pending): playback: GStreamerPcmBridge and AlbumPcmProvider behind the existing real-pipeline tests, then listened to on the Mac (bit-perfect, VU, device follow, seek).
+- Phase 2 (done, PR #14; as built below, listening check passed): playback: GStreamerPcmBridge and AlbumPcmProvider behind the existing real-pipeline tests, then listened to on the Mac (bit-perfect, VU, device follow, seek).
   Carry `AlbumPcmProvider`'s `PrerollWatchdog` over unchanged: it works around a decodebin race (aiffparse pushes before decodebin links its pad, and the pipeline never prerolls with nothing on the bus), not a binding bug, so the new binding does not fix it. Check whether playbin3/parsebin avoids the race before dropping it. `AlbumPcmProviderDescriptorLeakTests` guards the provider's teardown.
-- Phase 3: remove gstreamer-sharp-netcore, GstSharpBundle, GLibSharp/GioSharp and GstObjectTeardown; Windows ships the official trimmed 1.28 runtime; CI legs on the oldest and newest supported GStreamer.
+- Phase 3 (done; as built below): remove gstreamer-sharp-netcore, GstSharpBundle, GLibSharp/GioSharp and GstObjectTeardown; Windows ships the official trimmed 1.28 runtime; CI legs on the oldest and newest supported GStreamer.
+
+## Phase 3 as built
+
+### What moved or went
+- `GStreamerRuntime` initialises through `GstNative.Init` (`gst_init_check`) instead of `Gst.Application.Init`. The
+  startup path setup is unchanged: the Windows bundled `bin` on `PATH`, `GST_REGISTRY_FORK=no`, the Linux proxy
+  resolver, the macOS re-exec with `DYLD_FALLBACK_LIBRARY_PATH` (`MacGStreamerBootstrap`), and the preflight log.
+  GLib and GStreamer warnings and criticals still go to GLib's default handler (stderr); the old binding never
+  installed a log handler of its own.
+- The GLib `ExceptionManager` backstop is deleted rather than ported. It caught managed exceptions thrown out of
+  GLibSharp signal closures; there are none now, and every `[UnmanagedCallersOnly]` callback in the binding catches
+  its own.
+- Deleted: `GstObjectTeardown` and its tests, the `GST_SHARP_BUNDLE` define, `UseBundledWindowsGStreamer`, the
+  migration bridge `GstElement.Borrow`, and the package references to gstreamer-sharp-netcore, GstSharpBundle and
+  GstSharpBundle.Windows.X64 (GLibSharp and GioSharp came only through them) in `Directory.Packages.props`, Aurena.Audio,
+  Albums, AudioTransformation (and its tests), RetroFormats and Aurena.Windows.
+- The last tests on the old binding: `SpectrumBandAnalyserScaleTests` builds its reference pipeline with
+  `GstPipeline.Parse` and reads the spectrum element's messages through a new `GstMessage.StructureText`
+  (`gst_message_get_structure` + `gst_structure_to_string`); the availability checks use `GstElement.IsAvailable`.
+
+### Windows runtime
+- `StageGStreamerRuntime` (Aurena.Windows.csproj) downloads `gstreamer-1.0-msvc-x86_64-1.28.4.exe` from
+  gstreamer.freedesktop.org into `~/.cache/aurena/gstreamer`, checks the pinned sha256 on every publish, and runs
+  `build-scripts/windows/extract-gstreamer-runtime.ps1` to copy the runtime tree to `gstreamer/win-x64`. The version is
+  the one the `build-and-test (windows-latest)` leg installs, so what ships is what was tested.
+- GStreamer publishes the Windows runtime only as an Inno Setup installer (about 880 MB, development files
+  included). On Windows the script installs it silently into a scratch folder, copies the tree out and runs the
+  uninstaller, so no install, environment variables or uninstall entry are left behind. The unpacked tree is cached.
+  Cross-publishing falls back to innoextract, but release 1.9 cannot read the 1.28 installer (checked: "Could not
+  determine setup data version"), so the Windows package is built on Windows; the GstSharpBundle NuGet could be
+  cross-published, so this is a small regression for local builds on a Mac.
+- `trim-gstreamer.ps1` keeps the same plugin allowlist; its binding-library seeds are now the five libraries
+  `GstLibraries` loads. The macOS and Linux bundle checks list the same five (three GStreamer libraries plus glib and
+  gobject, which arrive with them) instead of the old bindings' fourteen.
+- CI caches the installer, and the installer smoke test checks the installed folder carries
+  `gstreamer/win-x64/bin/gstreamer-1.0-0.dll`.
+
+### Deviations and findings
+- Bumping GStreamer on Windows is now two properties in Aurena.Windows.csproj (`GStreamerWindowsVersion`,
+  `GStreamerWindowsSha256`) plus the CI install step's `GST_VERSION`.
+- The oldest-supported CI leg (ubuntu-22.04, GStreamer 1.20) and the newest (ubuntu-latest, Homebrew, the official
+  Windows runtime, all 1.28) were already in place from phases 1 and 2.
 
 ## Phase 2 as built
 

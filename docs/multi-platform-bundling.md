@@ -88,16 +88,18 @@ locally built copy carries no quarantine attribute and cannot show what a user s
 ## Goal
 
 Run Aurena on any system with **no `brew`/`apt` install step** for the user, by pinning the
-GStreamer version we ship rather than inheriting the host's. This also removes the dependency
-on the third-party single-maintainer preview NuGet `GstSharpBundle` (`1.24.3-preview6`).
+GStreamer version we ship rather than inheriting the host's. Windows ships the official GStreamer
+MSVC runtime at the version CI tests against (1.28.4), fetched at publish time; the third-party
+`GstSharpBundle` NuGet it used to come from is gone, along with every third-party C# binding (see
+`docs/gstreamer-binding-plan.md`).
 
 ## Distribution strategy (per channel)
 
 | Channel | GStreamer strategy | Code/env impact |
 |---------|--------------------|-----------------|
-| **Windows** | **Bundle** — own runtime, DLLs on `PATH` (DLLs are position-independent, no relocation) | `UseBundledGStreamer` + win-x64 source. Easy; replaces the NuGet. |
+| **Windows** | **Bundle** — own runtime, DLLs on `PATH` (DLLs are position-independent, no relocation) | `StageGStreamerRuntime` (Aurena.Windows.csproj) downloads the official installer, checks its sha256 and unpacks it into publish; GStreamerRuntime puts its `bin` on `PATH`. |
 | **macOS** | **Bundle** — official *relocatable* `GStreamer.framework` into `Aurena.app/Contents/Frameworks`, env via the existing re-exec, **sign + notarize** | `UseBundledGStreamer` + osx-arm64 source. The real work; do first. |
-| **Linux — Flatpak / .deb / .rpm / Snap** | **Depend** — declare GStreamer via the freedesktop runtime / distro deps (idiomatic; do NOT hand-bundle) | ~no code change; keeps current `gstreamer-sharp-netcore` against provided GStreamer |
+| **Linux — Flatpak / .deb / .rpm / Snap** | **Depend** — declare GStreamer via the freedesktop runtime / distro deps (idiomatic; do NOT hand-bundle) | ~no code change; Aurena's binding loads the provided GStreamer |
 | **Linux — AppImage** | **Bundle** — portable single file; `linuxdeploy-plugin-gstreamer` bundles the trimmed plugin set + transitive `.so`s and wires the env via an AppRun hook | **no code change** — `EnsureBundledGStreamer` is a no-op off macOS, so the AppRun env (`LD_LIBRARY_PATH` + `GST_*`, set before launch) is sufficient. See `build-scripts/linux/build-appimage.sh`. |
 | **Linux — Pi 5 kiosk** | **Depend** — apt via existing `deploy/pi5/*` provisioning | **unchanged** |
 
@@ -125,31 +127,36 @@ bundles GStreamer like the Win/mac artifacts do.
   mounted repo. Running the script natively is fast-iteration only; its floor is the dev box's glibc.
 - **No signing.** Linux has no Gatekeeper equivalent — none of the DMG's sign/notarize complexity.
 
-### Implementation progress — Windows trim
+### Implementation progress — Windows runtime and trim
 
-- **`build-scripts/windows/trim-gstreamer.ps1`** brings the Windows bundle into line with macOS/Linux.
-  The `GstSharpBundle.Windows.X64` contentFiles copy the **entire untrimmed** runtime into publish
-  (243 plugins, plus video/graphics libs like `libx264`/`libsrt`), which is why the Windows zip was
-  ~2x the mac/Linux size. The `TrimBundledGStreamer` MSBuild target (in `Aurena.Windows.csproj`, last in
-  `ZipWindowsPublish`'s `DependsOnTargets`, so it runs before the zip) invokes the script on the
-  published `gstreamer/win-x64` tree: it (1) deletes every plugin not on the §D allowlist (the Windows
-  projection — mac's `osxaudio` sink swapped for `directsound`/`wasapi`/`wasapi2`), (2) drops dev cruft
-  (headers, mingw `*.a`, pkgconfig, locales), and (3) prunes orphaned `bin\*.dll` via a **PE-import
-  dependency-closure walk** seeded from the kept plugins, the plugin scanner, the binding's P/Invoke
-  libs and the dlopen'd `gioopenssl` TLS module — dropping `libx264`/`libsrt`/the video codec
-  libs while keeping `avcodec`/`avformat`/`avutil` (libav), `orc`, and `libssl`/`libcrypto` (https).
-  Runs under the same PowerShell as the zip (`powershell.exe` on Windows, `pwsh` cross-publishing).
-  Measured on `1.24.3-preview6`: **270.7 MB → 50.5 MB** (28 plugins kept, 215 removed; 83 orphaned
-  bin dlls pruned). Escape hatch: `-p:KeepAllGStreamerPlugins=true` ships the untrimmed runtime.
-- **The Windows binding is not `gstreamer-sharp-netcore`.** `UseBundledWindowsGStreamer` swaps it for
-  `GstSharpBundle`, whose DllImport set is a **superset**: it also P/Invokes `gstrtspserver-1.0-0`.
-  Nothing in the kept plugin graph imports that lib, so seeding the closure with the macOS/Linux
-  `BINDING_LIBS` list pruned it — and the binding's `ObjectManager.Initialize()` resolves *every*
-  DllImport target eagerly on first touch of any wrapped type, so the first trimmed Windows run died
-  with `TypeInitializationException` → `DllNotFoundException: gstrtspserver-1.0-0.dll` at
-  `new Gst.App.AppSrc(...)`, before a single element was looked up. Fixed by seeding from
-  `GstSharpBundle.dll`'s actual DllImport set. When the binding package is bumped, re-derive the list
-  from the assembly rather than assuming parity with mac.
+- **The runtime is the official one.** `StageGStreamerRuntime` (in `Aurena.Windows.csproj`) downloads
+  `gstreamer-1.0-msvc-x86_64-<version>.exe` from gstreamer.freedesktop.org into
+  `~/.cache/aurena/gstreamer`, checks it against the pinned sha256 on every publish, and runs
+  `build-scripts/windows/extract-gstreamer-runtime.ps1`. GStreamer ships the Windows runtime only as an
+  Inno Setup installer, so on Windows the script installs it silently into a scratch folder, copies the
+  tree out and runs its uninstaller, leaving no install, environment variables or uninstall entry behind.
+  Cross-publishing win-x64 from macOS or Linux falls back to `innoextract`, but its latest release (1.9)
+  cannot read the 1.28 installer ("Could not determine setup data version"), so in practice the Windows
+  package is built on Windows (CI's windows-latest). The unpacked tree is cached beside the installer and copied to
+  `gstreamer/win-x64/{bin,lib,libexec,share}` in publish. CI caches the folder (`actions/cache`), and the
+  version is the one the `build-and-test (windows-latest)` leg installs, so what ships is what was tested.
+  To bump: change `GStreamerWindowsVersion` and `GStreamerWindowsSha256` together, and the CI install step.
+  `-p:BundleGStreamer=false` publishes without it.
+- **`build-scripts/windows/trim-gstreamer.ps1`** then brings the bundle into line with macOS/Linux. The
+  `TrimBundledGStreamer` MSBuild target (last in `ZipWindowsPublish`'s `DependsOnTargets`, so it runs
+  before the zip) invokes the script on the published `gstreamer/win-x64` tree: it (1) deletes every
+  plugin not on the §D allowlist (the Windows projection — mac's `osxaudio` sink swapped for
+  `directsound`/`wasapi`/`wasapi2`), (2) drops dev cruft (headers, import and static libs, pkgconfig,
+  locales), and (3) prunes orphaned `bin\*.dll` via a **PE-import dependency-closure walk** seeded from
+  the kept plugins, the plugin scanner, the binding's libs and the dlopen'd `gioopenssl` TLS module —
+  dropping `libx264`/`libsrt`/the video codec libs while keeping `avcodec`/`avformat`/`avutil` (libav),
+  `orc`, and `libssl`/`libcrypto` (https). Runs under the same PowerShell as the zip (`powershell.exe` on
+  Windows, `pwsh` cross-publishing). Escape hatch: `-p:KeepAllGStreamerPlugins=true` ships the untrimmed
+  runtime.
+- **The binding's libs.** Aurena's own binding loads five libraries by name (`gstreamer-1.0-0`,
+  `gstapp-1.0-0`, `gstpbutils-1.0-0`, `glib-2.0-0`, `gobject-2.0-0`; see `GstLibraries.cs`), the same set on
+  every OS. They seed the closure and are asserted after the prune. (The old `GstSharpBundle` binding
+  loaded fourteen eagerly, including `gstrtspserver`, which once pruned broke the first trimmed run.)
 - **Verification safety net.** Two checks, in order:
   1. **Binding libs present** — asserted directly after the prune, on every host (no Windows needed),
      and fails the build if one went missing. `gst-inspect` cannot catch this class: the libs are
@@ -158,15 +165,13 @@ bundles GStreamer like the Win/mac artifacts do.
      fails the build if the trim removed something needed. That exe is a Windows PE, so it only runs
      on a Windows host; cross-publishing from macOS/Linux skips it with a warning and defers to the
      first Windows run.
-  **Smoke-tested on Windows hardware:** first run surfaced the `gstrtspserver` prune above; the
-  binding-lib assertion was added so that failure mode is caught at build time from now on.
+  CI's installer smoke test then checks the installed folder carries the bundled `gstreamer-1.0-0.dll`.
 
 ### Implementation progress — Linux Flatpak
 
 - **Done — `build-scripts/linux/flatpak/`.** The Flatpak realizes the *depend* strategy above: it does
   **not** bundle GStreamer. `org.freedesktop.Platform//24.08` provides GStreamer core+base+good and
-  every P/Invoke lib the `gstreamer-sharp` binding loads eagerly (incl. `libgstwebrtc`/`libgstrtsp` —
-  the ones the AppImage must bundle explicitly); the `org.freedesktop.Platform.ffmpeg-full` extension
+  every library Aurena's binding loads; the `org.freedesktop.Platform.ffmpeg-full` extension
   (mounted at `/app/lib/ffmpeg`) supplies `avdec_mp3`/`avdec_aac`. **No app code change** —
   `Program.EnsureBundledGStreamer` is a no-op off macOS, so the runtime's GStreamer looks like the
   system one. Verified in-sandbox: all required elements resolve and the app boots (plugins load, EF
@@ -185,15 +190,6 @@ bundles GStreamer like the Win/mac artifacts do.
   data dir (`AurenaPaths`) is auto-remapped by Flatpak into `~/.var/app/<id>/data`, so no path change.
 - **App ID `io.github.damiencgreen.Aurena`** (Flathub-standard rDNS for a domainless hobby app). Output
   is a single `.flatpak` bundle in `dist/builds/`; `INSTALL=1` also installs it for the current user.
-
-### Why not fork `GstSharpBundle`?
-
-The repo (`aligungr/GstSharpBundle`) is **data-only**: zero `.cs` files, no binding source,
-no `Initialize()` — just a ~10-line content csproj plus a checked-in folder of Windows GStreamer
-binaries shipped as `contentFiles`. The core binding is published from elsewhere. So there is
-nothing meaningful to "build on top of" for macOS. We already have a working macOS binding via
-`gstreamer-sharp-netcore` (P/Invokes by leaf name). Replicate the trivial staging *pattern*;
-the real work (relocatable framework, staging, env wiring, signing) is ours regardless.
 
 ## Target architecture
 

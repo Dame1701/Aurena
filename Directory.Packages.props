@@ -1,13 +1,6 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <!-- True when building on or for Windows: use the self-contained GstSharpBundle GStreamer
-         (binding + bundled native runtime, no install needed). Otherwise use gstreamer-sharp-netcore
-         against the system GStreamer (Linux/macOS), unchanged.
-         NuGet restore does NOT import publish profiles, so the profile's RID is invisible when the
-         conditional PackageReference is resolved — hence we also key off PublishProfile (a restore-visible
-         global property) and the build-host OS, not RID alone. -->
-    <UseBundledWindowsGStreamer Condition="'$(RuntimeIdentifier)' == 'win-x64' or $(PublishProfile.StartsWith('Windows')) or ('$(RuntimeIdentifier)' == '' and '$(PublishProfile)' == '' and $([MSBuild]::IsOSPlatform('Windows')))">true</UseBundledWindowsGStreamer>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Avalonia" Version="12.1.2" />
@@ -28,9 +21,6 @@
     <PackageVersion Include="Tmds.DBus.Protocol" Version="0.94.1" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <PackageVersion Include="coverlet.collector" Version="10.0.1" />
-    <PackageVersion Include="gstreamer-sharp-netcore" Version="0.0.8" />
-    <PackageVersion Include="GstSharpBundle" Version="1.24.3-preview6" />
-    <PackageVersion Include="GstSharpBundle.Windows.X64" Version="1.24.3-preview6" />
     <!-- Humanizer.Core (English only) rather than the Humanizer meta-package, which drags every culture's
          satellite assembly; the app is UK English. Used for relative-time phrasing ("3 days ago"). -->
     <PackageVersion Include="Humanizer.Core" Version="3.0.10" />

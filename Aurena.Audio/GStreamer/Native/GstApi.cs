@@ -78,6 +78,7 @@ internal static unsafe partial class GstApi
     [LibraryImport(Gstreamer)] internal static partial nint gst_bus_timed_pop_filtered(nint bus, ulong timeout, GstMessageType types);
     [LibraryImport(Gstreamer)] internal static partial void gst_message_parse_tag(nint message, out nint tagList);
     [LibraryImport(Gstreamer)] internal static partial void gst_message_parse_error(nint message, out nint error, out nint debug);
+    [LibraryImport(Gstreamer)] internal static partial nint gst_message_get_structure(nint message);
     [LibraryImport(Gstreamer)]
     internal static partial void gst_message_parse_state_changed(nint message, out GstState oldState, out GstState newState, out GstState pending);
 
@@ -85,6 +86,7 @@ internal static unsafe partial class GstApi
     [LibraryImport(Gstreamer)] internal static partial uint gst_caps_get_size(nint caps);
     [LibraryImport(Gstreamer)] internal static partial nint gst_caps_get_structure(nint caps, uint index);
     [LibraryImport(Gstreamer)] internal static partial nint gst_structure_get_name(nint structure);
+    [LibraryImport(Gstreamer)] internal static partial nint gst_structure_to_string(nint structure);
     [LibraryImport(Gstreamer, StringMarshalling = StringMarshalling.Utf8)]
     internal static partial int gst_structure_get_int(nint structure, string field, out int value);
     [LibraryImport(Gstreamer, StringMarshalling = StringMarshalling.Utf8)]

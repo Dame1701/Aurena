@@ -5,9 +5,9 @@
 // -
 using Albums.Plugin.Engine;
 using Aurena.Audio.GStreamer;
+using Aurena.Audio.GStreamer.Native;
 using Aurena.Core;
 using Microsoft.Extensions.Logging.Abstractions;
-using ElementFactory = Gst.ElementFactory;
 
 namespace Albums.Plugin.Tests;
 
@@ -153,8 +153,8 @@ public sealed class AlbumPcmProviderSourceFormatTests
         try
         {
             _ = new GStreamerRuntime(NullLogger<GStreamerRuntime>.Instance);
-            return ElementFactory.Make("playbin", "probe") is not null
-                   && ElementFactory.Make("identity", "probe-filter") is not null;
+            return GstElement.IsAvailable("playbin")
+                   && GstElement.IsAvailable("identity");
         }
         catch
         {

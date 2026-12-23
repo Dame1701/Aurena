@@ -104,11 +104,6 @@ public sealed unsafe class GstElement : IDisposable
     internal static GstElement NewPipeline(string name)
         => new(GstObjectHandle.TakeFloating(gst_pipeline_new(name)) ?? throw new GstException("Could not create a pipeline"));
 
-    // An element the old gstreamer-sharp binding owns, with a reference of our own. A bridge for the migration
-    // only: it goes once nothing builds elements with that binding.
-    internal static GstElement Borrow(nint element)
-        => new(GstObjectHandle.Ref(element) ?? throw new ArgumentException("Null element", nameof(element)));
-
     // The bin takes its own reference; ours is unaffected.
     public void Add(GstElement child)
     {
@@ -368,6 +363,13 @@ public sealed unsafe class GstMessage : IDisposable
     }
 
     public void Dispose() => handle.Dispose();
+
+    // The message's structure in GStreamer's serialised form ("spectrum, magnitude=(float){ ... }"), or null
+    // when the message carries none.
+    internal string? StructureText()
+        => gst_message_get_structure(handle.Pointer) is var structure and not 0
+            ? GstNative.TakeUtf8(gst_structure_to_string(structure))
+            : null;
 
     public GstTagList ParseTag()
     {

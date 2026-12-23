@@ -13,7 +13,7 @@
         <key>com.apple.security.cs.disable-library-validation</key>
         <true/>
         <!-- Program.EnsureBundledGStreamer sets DYLD_FALLBACK_LIBRARY_PATH + the GST_* vars and re-execs
-             so gstreamer-sharp resolves the bundled framework by leaf name. The hardened runtime strips
+             so GStreamer resolves the bundled framework by leaf name. The hardened runtime strips
              DYLD_* unless this entitlement is granted — without it the bundled framework would not load. -->
         <key>com.apple.security.cs.allow-dyld-environment-variables</key>
         <true/>

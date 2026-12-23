@@ -4,9 +4,8 @@
 # Windows is the odd one out. macOS (build-scripts/macos/fetch-gstreamer-framework.sh) and Linux
 # (build-scripts/linux/build-appimage.sh via linuxdeploy-plugin-gstreamer) both trim GStreamer to a
 # ~24-plugin allowlist plus a fixed binding-lib set, then prune every orphaned shared library. Windows
-# does none of that: the GstSharpBundle.Windows.X64 NuGet package's contentFiles copy the ENTIRE
-# untrimmed runtime (243 plugins, 102 MB of lib/gstreamer-1.0, plus video/graphics libs like libx264
-# and libsrt in bin) next to the exe. That is why the Windows zip is ~2x the macOS/Linux size.
+# does none of that by itself: StageGStreamerRuntime copies the ENTIRE official runtime (every plugin,
+# plus video/graphics libs like libx264 and libsrt in bin, and the development files) next to the exe.
 #
 # This script is the Windows analogue of the macOS trim, run as a post-publish step (the
 # TrimBundledGStreamer MSBuild target invokes it before ZipWindowsPublish). It is a .ps1 for the same
@@ -24,8 +23,8 @@
 #      reachable (avcodec/avformat/avutil for libav, orc, libssl/libcrypto for https) is kept.
 #      Keep-on-doubt: an unparseable or ambiguous file is never deleted — over-keeping wastes space,
 #      over-deleting breaks startup, and the Windows smoke run is the backstop.
-#      Then ASSERT every binding lib survived — a seed that no kept plugin imports (gstrtspserver) is
-#      one typo away from being pruned, and its absence is a startup crash gst-inspect cannot see.
+#      Then ASSERT every binding lib survived — a seed that no kept plugin imports is one typo away
+#      from being pruned, and its absence is a startup crash gst-inspect cannot see.
 #   4. If gst-inspect-1.0.exe can actually run on this host (i.e. we are ON Windows), verify every
 #      required element still resolves and FAIL if the trim went too far. When cross-publishing from
 #      macOS/Linux the exe cannot launch, so verification is skipped with a warning and deferred to the
@@ -89,24 +88,13 @@ $keepPlugins = @(
     'libav'                                               # avenc_aac + broad avdec_* decode coverage
 )
 
-# The binding assembly P/Invokes these by leaf name (bin\<name>.dll) and its ObjectManager loads them
-# EAGERLY — the first touch of any wrapped type (e.g. `new Gst.App.AppSrc(...)`) runs
-# GtkSharp.GstreamerSharp.ObjectManager.Initialize(), which resolves *every* one of them before any
-# plugin exists. A missing one is a TypeInitializationException/DllNotFoundException at startup, not a
-# missing element — so gst-inspect's element check below cannot catch it. They are explicit closure seeds.
-#
-# This list is NOT the macOS/Linux BINDING_LIBS list: those bind against gstreamer-sharp-netcore, while
-# Windows binds against GstSharpBundle (see Directory.Packages.props — UseBundledWindowsGStreamer picks
-# one or the other), and GstSharpBundle P/Invokes gstrtspserver-1.0-0 as well. Copying the mac list here
-# is what pruned gstrtspserver and broke the first trimmed Windows run. The list is the full set of
-# DllImport targets in GstSharpBundle.dll; the glib trio arrives via the closure anyway, but is listed
-# so the post-prune assertion below covers everything the binding actually loads.
+# Aurena's own binding (Aurena.Audio/GStreamer/Native/GstLibraries.cs) loads these by leaf name
+# (bin\<name>.dll). A missing one is a DllNotFoundException at startup, not a missing element, so
+# gst-inspect's element check below cannot catch it. They are explicit closure seeds, and the
+# post-prune assertion below covers them. The list matches GstLibraries' names on every OS.
 $bindingLibs = @(
-    'gstreamer-1.0-0','gstbase-1.0-0','gstapp-1.0-0','gstaudio-1.0-0','gstvideo-1.0-0',
-    'gstpbutils-1.0-0','gsttag-1.0-0','gstfft-1.0-0','gstrtp-1.0-0',
-    'gstcontroller-1.0-0','gstnet-1.0-0','gstrtsp-1.0-0','gstrtspserver-1.0-0','gstsdp-1.0-0',
-    'gstwebrtc-1.0-0',
-    'glib-2.0-0','gobject-2.0-0','gio-2.0-0'
+    'gstreamer-1.0-0','gstapp-1.0-0','gstpbutils-1.0-0',
+    'glib-2.0-0','gobject-2.0-0'
 )
 
 # Element factories that MUST resolve after the trim, or it went too far (checked on Windows only).
@@ -152,7 +140,7 @@ Get-ChildItem -LiteralPath $pluginDir -File -ErrorAction SilentlyContinue |
     Where-Object { $_.Extension -in '.a', '.lib', '.pdb' } |
     ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
 
-# --- 2. Drop dev-only cruft the runtime never loads -------------------------------------------------
+# --- 2. Drop dev-only cruft the runtime never loads (incl. .pdb symbols and .lib import libraries) -------------------------------------------------
 # include/ headers, mingw static libs (libgcc.a etc.), pkgconfig, gtk-doc, the validate launcher, and
 # gettext locale catalogues (the app UI is English; GStreamer's own translated messages aren't shipped
 # by the mac/Linux bundles either). share/gstreamer-1.0 (element presets) is KEPT.
@@ -168,6 +156,13 @@ foreach ($c in $cruft) {
     if (Test-Path -LiteralPath $c) { Remove-Item -LiteralPath $c -Recurse -Force }
 }
 Get-ChildItem -LiteralPath (Join-Path $GstDir 'lib') -Filter '*.a' -File -ErrorAction SilentlyContinue |
+    ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
+# The official 1.28 installer carries the development files too: a debug-symbol .pdb beside every dll and
+# exe, and MSVC import libraries (.lib). Neither is ever loaded at run time.
+# Filtered by extension, not -Include: under Windows PowerShell 5.1, -Include with -LiteralPath matched every
+# file and emptied the bundle.
+Get-ChildItem -LiteralPath $GstDir -Recurse -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Extension -eq '.pdb' -or $_.Extension -eq '.lib' } |
     ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
 
 # --- 3. Prune orphaned bin\*.dll via a PE-import dependency closure ----------------------------------
@@ -282,13 +277,13 @@ Get-ChildItem -LiteralPath $binDir -Filter '*.dll' -File | ForEach-Object {
 }
 Write-Log ("Pruned {0} orphaned bin dlls ({1} MB)" -f $pruned, [math]::Round($prunedMB, 1))
 
-# A binding lib must survive even when nothing in the kept graph imports it (gstrtspserver is exactly
-# that case). Assert it directly rather than trusting the seed loop — this runs on every host, including
-# the cross-publish ones where gst-inspect cannot, and it is the only check that covers the eager
-# ObjectManager load. Mirrors the macOS script's BINDING_LIBS verification.
+# A binding lib must survive even when nothing in the kept graph imports it. Assert it directly rather
+# than trusting the seed loop — this runs on every host, including the cross-publish ones where
+# gst-inspect cannot, and it is the only check that covers the binding's own loads. Mirrors the macOS
+# script's BINDING_LIBS verification.
 $missingBindings = @($bindingLibs | Where-Object { -not (Test-Path -LiteralPath (Join-Path $binDir "$_.dll")) })
 if ($missingBindings.Count -gt 0) {
-    Die "Prune removed binding libs: $($missingBindings -join ', ') — these are P/Invoked eagerly by the GstSharpBundle binding and their absence is a startup crash."
+    Die "Prune removed binding libs: $($missingBindings -join ', ') — Aurena's binding loads them by name and their absence is a startup crash."
 }
 
 # --- 4. Verify required elements still resolve (Windows host only) -----------------------------------
@@ -330,6 +325,7 @@ if ($NoVerify) {
             Die "Trim removed plugins still needed by: $($missing -join ', ') — add the owning module to `$keepPlugins."
         }
         Write-Log "All required elements resolved."
+        Write-Log ("Bundled runtime: " + ((& $inspect --version | Select-Object -First 2) -join ' / '))
     }
 }
 

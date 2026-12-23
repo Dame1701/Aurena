@@ -49,7 +49,7 @@ public sealed class GstNativeBindingTests(ITestOutputHelper output)
         // Act
         var whileHeldOnce = RefCount(element);
         int whileHeldTwice;
-        using (GstElement.Borrow(element.Pointer))
+        using (GstObjectHandle.Ref(element.Pointer)!)
         {
             whileHeldTwice = RefCount(element);
         }
@@ -184,8 +184,8 @@ public sealed class GstNativeBindingTests(ITestOutputHelper output)
         Assert.True(offThread);
     }
 
-    // The shape that aborts the gstreamer-sharp suites: pipelines built, run and released from several threads
-    // at once. With one reference per handle and no signal closures there is nothing to race.
+    // Pipelines built, run and released from several threads at once, the shape that aborted the suites on the
+    // old binding. With one reference per handle and no signal closures there is nothing to race.
     [Fact]
     public void Pipelines_built_and_released_on_many_threads_at_once_tear_down_cleanly()
     {
