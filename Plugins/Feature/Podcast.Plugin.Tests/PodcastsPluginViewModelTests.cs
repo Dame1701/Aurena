@@ -27,7 +27,14 @@ namespace Podcast.Plugin.Tests;
 // handler's Task completes, which is a guarantee the handler only gets if the bus can see that Task.
 public sealed class PodcastsPluginViewModelTests : IDisposable
 {
-    private static readonly TimeSpan LaneSettleBudget = TimeSpan.FromMilliseconds(500);
+    // Two kinds of wait, with deliberately different budgets. Proving something does NOT happen has to wait
+    // out its whole budget even when the code is right, so that one is short. Waiting for something that
+    // must happen returns the moment it does, so its budget costs nothing on a passing run and only has to
+    // be long enough for a slow, busy CI runner: the second delivery is a chain of thread-pool hops (load
+    // completes, handler returns, the lane dequeues, a new scope, the second load), and 500 ms was not
+    // always enough on the ubuntu-22.04 and ARM runners.
+    private static readonly TimeSpan NegativeSettleBudget = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan DeliveryBudget = TimeSpan.FromSeconds(10);
 
     private readonly MemoryMessageBus _bus = new(NullLogger<MemoryMessageBus>.Instance);
     private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -57,7 +64,7 @@ public sealed class PodcastsPluginViewModelTests : IDisposable
 
         // First reload, held inside the repository so the second event arrives while it is still running.
         _bus.Publish(new PodcastLibraryUpdatedEvent());
-        Assert.True(await WaitUntilAsync(() => Volatile.Read(ref _loadsInFlight) == 1),
+        Assert.True(await WaitUntilAsync(() => Volatile.Read(ref _loadsInFlight) == 1, DeliveryBudget),
             "the first library update never reached the view model");
 
         _bus.Publish(new PodcastLibraryUpdatedEvent());
@@ -65,10 +72,10 @@ public sealed class PodcastsPluginViewModelTests : IDisposable
         // A negative to prove, so the second delivery is given a budget to happen in. Off the lane it
         // arrives at once (the handler returned the moment it discarded its Task), so this only actually
         // waits out the clock when the bug is absent.
-        await WaitUntilAsync(() => Volatile.Read(ref _loadsInFlight) > 1);
+        await WaitUntilAsync(() => Volatile.Read(ref _loadsInFlight) > 1, NegativeSettleBudget);
 
         _gate.TrySetResult();
-        Assert.True(await WaitUntilAsync(() => Volatile.Read(ref _loadsCompleted) == 2),
+        Assert.True(await WaitUntilAsync(() => Volatile.Read(ref _loadsCompleted) == 2, DeliveryBudget),
             "the second library update was never delivered");
 
         Assert.Equal(1, Volatile.Read(ref _mostConcurrentLoads));
@@ -86,9 +93,9 @@ public sealed class PodcastsPluginViewModelTests : IDisposable
         return [];
     }
 
-    private static async Task<bool> WaitUntilAsync(Func<bool> condition)
+    private static async Task<bool> WaitUntilAsync(Func<bool> condition, TimeSpan budget)
     {
-        var deadline = DateTime.UtcNow + LaneSettleBudget;
+        var deadline = DateTime.UtcNow + budget;
         while (DateTime.UtcNow < deadline)
         {
             if (condition())
