@@ -85,6 +85,12 @@ public sealed class GStreamerAudioEncoderStallTests
     // The bound is a stall, not a deadline. A slow source is quiet between one buffer and the next for as long
     // as it likes, and the encode must run to completion — otherwise this "fix" would cut a long encode off
     // partway and call the result finished.
+    //
+    // The patience is measured on a clock the source itself moves, a tenth of the patience per chunk, not on
+    // the wall clock. The source's pauses are pool timers, and on windows-latest the pool is starved by the
+    // blocking GStreamer tests running beside this one: queued work has waited 2.2 s there, so a 100 ms pause
+    // became a quiet second and the encode was given up on with the source still producing. What is under
+    // test is how the guard counts quiet, not how promptly the thread pool runs a timer.
     [GStreamerFact]
     public async Task A_slow_source_that_keeps_producing_is_never_given_up_on()
     {
@@ -93,12 +99,14 @@ public sealed class GStreamerAudioEncoderStallTests
             return; // No usable GStreamer runtime here — skip.
         }
 
-        var encoder = NewEncoder();
+        var clock = new ManualClock();
+        var encoder = NewEncoder(clock);
         var output = new MemoryStream();
 
-        // Twenty chunks a tenth of a second apart: twice the encoder's patience in total elapsed time, but
+        // Twenty chunks, each a tenth of the encoder's patience after the last: twice its patience in total, but
         // never quiet for more than a tenth of it.
-        using var pcm = new DripFedStream(SinePcm(chunks: 20), TimeSpan.FromMilliseconds(100));
+        using var pcm = new DripFedStream(
+            SinePcm(chunks: 20), TimeSpan.FromMilliseconds(100), () => clock.Advance(Patience / 10));
 
         await encoder.EncodePcmToStreamAsync(pcm, 44100, 2, output, FlacProfile(), 0, CancellationToken.None);
 
@@ -125,9 +133,9 @@ public sealed class GStreamerAudioEncoderStallTests
         Assert.IsType<GStreamerAudioEncoder>(provider.GetRequiredService<IAudioEncoder>());
     }
 
-    private static GStreamerAudioEncoder NewEncoder() =>
+    private static GStreamerAudioEncoder NewEncoder(TimeProvider? clock = null) =>
         new(TestGStreamer.Runtime, [new FlacFormatDescriptor()], NullLogger<GStreamerAudioEncoder>.Instance,
-            TimeProvider.System, Patience);
+            clock ?? TimeProvider.System, Patience);
 
     private static EncodingProfileItem FlacProfile()
     {
@@ -223,9 +231,10 @@ internal sealed class NeverReadableStream : Stream
 
 /// <summary>
 ///     A stream that hands over its chunks one at a time with a pause in between, so the pipeline is repeatedly
-///     quiet for a while and then fed — a slow source rather than a wedged one.
+///     quiet for a while and then fed — a slow source rather than a wedged one. <paramref name="handingOver" />
+///     runs as each chunk is handed over.
 /// </summary>
-internal sealed class DripFedStream(byte[][] chunks, TimeSpan gap) : Stream
+internal sealed class DripFedStream(byte[][] chunks, TimeSpan gap, Action handingOver) : Stream
 {
     private int _next;
 
@@ -258,6 +267,7 @@ internal sealed class DripFedStream(byte[][] chunks, TimeSpan gap) : Stream
         }
 
         _next++;
+        handingOver();
         chunk.CopyTo(buffer.Span);
         return chunk.Length;
     }
@@ -272,4 +282,14 @@ internal sealed class DripFedStream(byte[][] chunks, TimeSpan gap) : Stream
     public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
     public override void SetLength(long value) => throw new NotSupportedException();
     public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+}
+
+/// <summary>A clock that stands still until it is told to move.</summary>
+internal sealed class ManualClock : TimeProvider
+{
+    private long _ticks = DateTimeOffset.UnixEpoch.UtcTicks;
+
+    public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref _ticks), TimeSpan.Zero);
+
+    public void Advance(TimeSpan by) => Interlocked.Add(ref _ticks, by.Ticks);
 }
