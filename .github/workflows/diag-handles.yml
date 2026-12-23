@@ -55,9 +55,12 @@ jobs:
 
       - name: Build
         run: dotnet build Aurena.Tests/Aurena.Tests.csproj --configuration Release
-      - name: Diag alone
+      - name: Diag without xdgmime
         if: ${{ !cancelled() }}
-        run: dotnet test Aurena.Tests/Aurena.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~HandleDiagTests|FullyQualifiedName~DescriptorLeak" --logger "console;verbosity=normal" 2>&1 | tail -150
-      - name: Full Aurena.Tests
+        run: dotnet test Aurena.Tests/Aurena.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~Diag_without_xdgmime" 2>&1 | grep -E "DIAG|runtime:|analysis|idle|start" | cut -c1-1500
+      - name: Diag baseline
         if: ${{ !cancelled() }}
-        run: dotnet test Aurena.Tests/Aurena.Tests.csproj --configuration Release --no-build 2>&1 | grep -v "^\s*at " | tail -200
+        run: dotnet test Aurena.Tests/Aurena.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~Diag_handles_per_analysis" 2>&1 | grep -E "DIAG|runtime:|analysis|idle|start" | cut -c1-1500
+      - name: Leak test alone
+        if: ${{ !cancelled() }}
+        run: dotnet test Aurena.Tests/Aurena.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~DescriptorLeak" 2>&1 | grep -E "leaked|Passed|Failed" | cut -c1-400

@@ -11,9 +11,32 @@ namespace Aurena.Tests.Diag;
 public sealed class HandleDiagTests
 {
     [Fact]
-    public void Diag_handles_per_analysis()
+    public void Diag_without_xdgmime()
     {
-        var sb = new StringBuilder("\nDIAG-BEGIN\n");
+        _ = new GStreamerRuntime(NullLogger<GStreamerRuntime>.Instance);
+        var reg = gst_registry_get();
+        var feat = gst_registry_lookup_feature(reg, "xdgmime-base");
+        var found = feat != 0;
+        if (found)
+        {
+            gst_registry_remove_feature(reg, feat);
+            gst_object_unref(feat);
+        }
+
+        Run($"xdgmime-base found={found}, removed");
+    }
+
+    [System.Runtime.InteropServices.DllImport("gstreamer-1.0-0.dll")] private static extern nint gst_registry_get();
+    [System.Runtime.InteropServices.DllImport("gstreamer-1.0-0.dll")] private static extern nint gst_registry_lookup_feature(nint r, [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string name);
+    [System.Runtime.InteropServices.DllImport("gstreamer-1.0-0.dll")] private static extern void gst_registry_remove_feature(nint r, nint f);
+    [System.Runtime.InteropServices.DllImport("gstreamer-1.0-0.dll")] private static extern void gst_object_unref(nint o);
+
+    [Fact]
+    public void Diag_handles_per_analysis() => Run("baseline");
+
+    private static void Run(string label)
+    {
+        var sb = new StringBuilder($"\nDIAG-BEGIN {label}\n");
         var s0 = HandleDiag.Take();
         sb.AppendLine("start: " + HandleDiag.Dump(s0));
         GStreamerRuntime runtime;
