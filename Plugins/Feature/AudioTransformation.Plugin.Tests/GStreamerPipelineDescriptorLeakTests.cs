@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
+using Aurena.Testing;
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using Aurena.Audio.GStreamer.Native;
@@ -79,6 +80,7 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
             await EncodeOnce();
         }
 
+        GioApplicationScan.WaitUntilDone();
         var before = CountOpenDescriptors();
 
         for (var i = 0; i < Cycles; i++)

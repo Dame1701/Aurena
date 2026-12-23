@@ -4,6 +4,7 @@
 // ---------------------------------------------------------
 // -
 using System.Text;
+using Aurena.Testing;
 using Aurena.Tests.Core;
 using Aurena.Audio.GStreamer;
 using Aurena.Core.Configuration;
@@ -30,9 +31,7 @@ namespace Aurena.Tests.Services;
 // is the only place it is observable before the damage is done — hence these tests. Environment-gated like the
 // other real-GStreamer tests: no usable runtime here means skip, not fail.
 //
-// The count is the whole process's, so it runs alone. On Windows it is Process.HandleCount, which every test
-// running beside it moves: on windows-latest it rose by over 300 during the five idle seconds after the analyses
-// had finished, which nothing of this test's can do.
+// The count is the whole process's, so it runs alone.
 [Collection(nameof(GStreamerPcmBridgeDescriptorLeakTests))]
 public sealed class GStreamerPcmBridgeDescriptorLeakTests
 {
@@ -97,6 +96,8 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
         {
             operation();
         }
+
+        GioApplicationScan.WaitUntilDone();
 
         var before = OpenDescriptors();
 
