@@ -32,8 +32,9 @@ internal static class DiagHandleCensus
             string mod = "?";
             try
             {
-                var a = (long)t.StartAddress;
-                mod = modules.FirstOrDefault(x => a >= x.b && a < x.e).n ?? $"0x{a:x}";
+                var a = Win32Start(t.Id);
+                var m = modules.FirstOrDefault(x => a >= x.b && a < x.e);
+                mod = m.n is null ? $"0x{a:x}" : $"{m.n}+0x{a - m.b:x}";
             }
             catch { }
 
@@ -113,6 +114,29 @@ internal static class DiagHandleCensus
 
         return result;
     }
+
+    private static long Win32Start(int tid)
+    {
+        var h = OpenThread(0x0040, false, tid);
+        if (h == 0) return 0;
+        try
+        {
+            return NtQueryInformationThread(h, 9, out var addr, nint.Size, out _) == 0 ? (long)addr : 0;
+        }
+        finally
+        {
+            CloseHandle(h);
+        }
+    }
+
+    [DllImport("kernel32.dll")]
+    private static extern nint OpenThread(int access, bool inherit, int tid);
+
+    [DllImport("kernel32.dll")]
+    private static extern bool CloseHandle(nint h);
+
+    [DllImport("ntdll.dll")]
+    private static extern int NtQueryInformationThread(nint h, int cls, out nint value, int len, out int ret);
 
     [DllImport("ntdll.dll")]
     private static extern int NtQuerySystemInformation(int cls, nint buf, int len, out int needed);

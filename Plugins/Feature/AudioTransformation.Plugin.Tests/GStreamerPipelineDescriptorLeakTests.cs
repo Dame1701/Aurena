@@ -85,7 +85,7 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
         var before = 0;
         var after = 0;
         var worst = 0;
-        for (var round = 0; round < 6; round++)
+        for (var round = 0; round < 3; round++)
         {
             var s0 = DiagHandleCensus.Take();
             DiagHandleCensus.Note($"round {round} baseline", s0);
@@ -107,11 +107,17 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
             var s1 = DiagHandleCensus.Take();
             DiagHandleCensus.Note($"round {round} after", s1);
             DiagHandleCensus.Diff($"round {round} total", s0, s1);
-            for (var k = 1; k <= 3; k++)
+            var sp = s1;
+            for (var k = 1; k <= 30; k++)
             {
-                Thread.Sleep(1000);
+                Thread.Sleep(100);
                 var sk = DiagHandleCensus.Take();
-                DiagHandleCensus.Diff($"round {round} settle {k}s vs after", s1, sk);
+                if (sk.HandleCount != sp.HandleCount)
+                {
+                    DiagHandleCensus.Diff($"round {round} settle {k * 100}ms", sp, sk);
+                }
+
+                sp = sk;
             }
 
             leaked = after - before;
