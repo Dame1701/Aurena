@@ -29,6 +29,11 @@ namespace Aurena.Tests.Services;
 // and GLib's flood goes to stderr, which for a Finder-launched .app bundle goes nowhere. The descriptor count
 // is the only place it is observable before the damage is done — hence these tests. Environment-gated like the
 // other real-GStreamer tests: no usable runtime here means skip, not fail.
+//
+// The count is the whole process's, so it runs alone. On Windows it is Process.HandleCount, which every test
+// running beside it moves: on windows-latest it rose by over 300 during the five idle seconds after the analyses
+// had finished, which nothing of this test's can do.
+[Collection(nameof(GStreamerPcmBridgeDescriptorLeakTests))]
 public sealed class GStreamerPcmBridgeDescriptorLeakTests
 {
     // Enough cycles that a two-descriptor-per-pipeline leak clears the noise floor by a wide margin.
@@ -227,3 +232,6 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
         }
     }
 }
+
+[CollectionDefinition(nameof(GStreamerPcmBridgeDescriptorLeakTests), DisableParallelization = true)]
+public sealed class GStreamerPcmBridgeDescriptorLeakCollection;
