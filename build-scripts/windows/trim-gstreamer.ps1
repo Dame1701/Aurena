@@ -159,7 +159,10 @@ Get-ChildItem -LiteralPath (Join-Path $GstDir 'lib') -Filter '*.a' -File -ErrorA
     ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
 # The official 1.28 installer carries the development files too: a debug-symbol .pdb beside every dll and
 # exe, and MSVC import libraries (.lib). Neither is ever loaded at run time.
-Get-ChildItem -LiteralPath $GstDir -Recurse -File -Include '*.pdb', '*.lib' -ErrorAction SilentlyContinue |
+# Filtered by extension, not -Include: under Windows PowerShell 5.1, -Include with -LiteralPath matched every
+# file and emptied the bundle.
+Get-ChildItem -LiteralPath $GstDir -Recurse -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Extension -eq '.pdb' -or $_.Extension -eq '.lib' } |
     ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
 
 # --- 3. Prune orphaned bin\*.dll via a PE-import dependency closure ----------------------------------
