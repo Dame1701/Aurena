@@ -7,7 +7,7 @@ namespace Aurena.Tests.Diag;
 
 internal static class HandleDiag
 {
-    public sealed record Snapshot(int Handles, int Threads, Dictionary<string, int> Types, Dictionary<string, int> ThreadNames);
+    public sealed record Snapshot(int Handles, int Threads, Dictionary<string, int> Types, Dictionary<string, int> ThreadNames, Dictionary<string, int> Keys, Dictionary<string, int> Modules);
 
     public static Snapshot Take()
     {
@@ -17,11 +17,22 @@ internal static class HandleDiag
         foreach (ProcessThread t in p.Threads)
         {
             var n = OperatingSystem.IsWindows() ? ThreadName(t.Id) : "?";
+            if (n is "<unnamed>" or "<err>")
+            {
+                n += "@" + ModuleOf(p, t);
+            }
             names[n] = names.GetValueOrDefault(n) + 1;
         }
 
-        var types = OperatingSystem.IsWindows() ? HandleTypes(p.Id) : new Dictionary<string, int>();
-        return new Snapshot(p.HandleCount, p.Threads.Count, types, names);
+        var keys = new Dictionary<string, int>();
+        var types = OperatingSystem.IsWindows() ? HandleTypes(p.Id, keys) : new Dictionary<string, int>();
+        var modules = new Dictionary<string, int>();
+        foreach (ProcessModule m in p.Modules)
+        {
+            modules[m.ModuleName] = 1;
+        }
+
+        return new Snapshot(p.HandleCount, p.Threads.Count, types, names, keys, modules);
     }
 
     public static string Diff(Snapshot a, Snapshot b)
@@ -30,6 +41,8 @@ internal static class HandleDiag
         sb.Append($"handles {a.Handles}->{b.Handles} ({b.Handles - a.Handles:+#;-#;0}), threads {a.Threads}->{b.Threads} ({b.Threads - a.Threads:+#;-#;0})");
         sb.Append(" | types: ").Append(DiffMap(a.Types, b.Types));
         sb.Append(" | threads: ").Append(DiffMap(a.ThreadNames, b.ThreadNames));
+        sb.Append(" | modules: ").Append(DiffMap(a.Modules, b.Modules));
+        sb.Append(" | keys: ").Append(string.Join(", ", DiffMap(a.Keys, b.Keys).Split(", ").Take(12)));
         return sb.ToString();
     }
 
@@ -71,7 +84,7 @@ internal static class HandleDiag
 
     private static readonly Dictionary<ushort, string> TypeNames = [];
 
-    private static unsafe Dictionary<string, int> HandleTypes(int pid)
+    private static unsafe Dictionary<string, int> HandleTypes(int pid, Dictionary<string, int> keys)
     {
         var len = 1 << 20;
         nint buf;
@@ -117,6 +130,11 @@ internal static class HandleDiag
                 }
 
                 result[name] = result.GetValueOrDefault(name) + 1;
+                if (name == "Key")
+                {
+                    var k = ObjectName(value) ?? "?";
+                    keys[k] = keys.GetValueOrDefault(k) + 1;
+                }
             }
         }
         finally
@@ -125,6 +143,48 @@ internal static class HandleDiag
         }
 
         return result;
+    }
+
+    private static string ModuleOf(Process p, ProcessThread t)
+    {
+        try
+        {
+            var a = (long)t.StartAddress;
+            foreach (ProcessModule m in p.Modules)
+            {
+                var b = (long)m.BaseAddress;
+                if (a >= b && a < b + m.ModuleMemorySize)
+                {
+                    return m.ModuleName;
+                }
+            }
+
+            return $"0x{a:X}";
+        }
+        catch
+        {
+            return "?";
+        }
+    }
+
+    private static unsafe string? ObjectName(nint handle)
+    {
+        var buf = Marshal.AllocHGlobal(8192);
+        try
+        {
+            if (NtQueryObject(handle, 1, buf, 8192, out _) < 0)
+            {
+                return null;
+            }
+
+            var length = *(ushort*)buf;
+            var str = *(nint*)((byte*)buf + 8);
+            return str == 0 ? "" : Marshal.PtrToStringUni(str, length / 2);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buf);
+        }
     }
 
     private static unsafe string? TypeName(nint handle)

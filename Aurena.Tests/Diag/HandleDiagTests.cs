@@ -62,6 +62,7 @@ public sealed class HandleDiagTests
 
         sb.AppendLine("idle total: " + HandleDiag.Diff(afterAll, prev));
         sb.AppendLine("end: " + HandleDiag.Dump(prev));
+        sb.AppendLine("start->end: " + HandleDiag.Diff(s0, prev));
         File.Delete(path);
         GC.KeepAlive(r2);
         Assert.Fail(sb.Append("DIAG-END").ToString());
