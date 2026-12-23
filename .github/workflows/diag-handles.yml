@@ -53,14 +53,27 @@ jobs:
           # threads and handles included, which the handle-leak tests then count.
           "$root/bin/gst-inspect-1.0.exe" > /dev/null
 
-      - name: Build
-        run: dotnet build Aurena.Tests/Aurena.Tests.csproj --configuration Release
-      - name: Diag without xdgmime
-        if: ${{ !cancelled() }}
-        run: dotnet test Aurena.Tests/Aurena.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~Diag_without_xdgmime" 2>&1 | grep -E "DIAG|runtime:|analysis|idle|start" | cut -c1-1500
-      - name: Diag baseline
-        if: ${{ !cancelled() }}
-        run: dotnet test Aurena.Tests/Aurena.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~Diag_handles_per_analysis" 2>&1 | grep -E "DIAG|runtime:|analysis|idle|start" | cut -c1-1500
-      - name: Leak test alone
-        if: ${{ !cancelled() }}
-        run: dotnet test Aurena.Tests/Aurena.Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName~DescriptorLeak" 2>&1 | grep -E "leaked|Passed|Failed" | cut -c1-400
+      - name: Probe
+        run: |
+          set -x
+          gst-inspect-1.0 typefindfunctions | grep -i -E "xdg|gio" || echo "no xdgmime"
+          gst-inspect-1.0 xdgmime-base || true
+          pip install -q pefile
+          python - <<'PY'
+          import pefile, glob, os
+          root = os.environ["GSTREAMER_1_0_ROOT_MSVC_X86_64"]
+          for f in glob.glob(root + r"\bin\*.dll") + glob.glob(root + r"\lib\gstreamer-1.0\*.dll"):
+              try:
+                  pe = pefile.PE(f, fast_load=True); pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY['IMAGE_DIRECTORY_ENTRY_IMPORT']])
+                  imps = [e.dll.decode().lower() for e in getattr(pe, 'DIRECTORY_ENTRY_IMPORT', [])]
+                  if 'gio-2.0-0.dll' in imps: print("imports gio:", os.path.basename(f))
+              except Exception as ex: print("err", f, ex)
+          import struct, math
+          with open(os.environ["RUNNER_TEMP"] + r"\t.wav", "wb") as w:
+              n = 8820
+              w.write(b"RIFF" + struct.pack("<I", 36 + n*4) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 2, 44100, 176400, 4, 16) + b"data" + struct.pack("<I", n*4))
+              for i in range(n):
+                  v = int(16000*math.sin(i/10)); w.write(struct.pack("<hh", v, v))
+          PY
+          wav="$(cygpath -w "$RUNNER_TEMP/t.wav")"
+          GST_DEBUG="GST_TYPEFIND:6,typefindhelper:6,typefind:5" GST_DEBUG_NO_COLOR=1 gst-launch-1.0 filesrc location="$wav" ! decodebin ! audioconvert ! audioresample ! rganalysis ! fakesink 2>&1 | grep -i -E "typefind|xdg|probability|calling" | head -60
