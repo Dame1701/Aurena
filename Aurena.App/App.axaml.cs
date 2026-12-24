@@ -4,6 +4,7 @@
 // ---------------------------------------------------------
 // -
 using System.Reflection;
+using System.Runtime.InteropServices;
 using Aurena.Audio;
 using Aurena.Core;
 using Aurena.Core.Configuration;
@@ -135,7 +136,7 @@ public class App : Application
             "Aurena starting — OS: {OS} | Runtime: {Runtime} | Architecture: {Arch} | BaseDir: {BaseDir}",
             Environment.OSVersion,
             Environment.Version,
-            Environment.Is64BitProcess ? "x64" : "x86",
+            RuntimeInformation.ProcessArchitecture,
             AppContext.BaseDirectory);
 
         var activeModes = new[]
