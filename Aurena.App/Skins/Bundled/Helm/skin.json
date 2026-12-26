@@ -1,0 +1,116 @@
+{
+  "name": "Helm",
+  "schemaVersion": 1,
+  "accent": "#F2A541",
+  "colours": {
+    "light": {
+      "MainWindowBackgroundBrush": "#E7E4DD",
+      "PanelBackgroundBrush": "#F6F4EF",
+      "MainWindowEditorsHeaderBackgroundBrush": "#22D9872A",
+      "MainWindowEditorsIconBarBackgroundBrush": "#00000000",
+      "MainWindowTabsHeaderBackgroundBrush": "#22D9872A",
+      "MainWindowTabsFooterBackgroundBrush": "#14D9872A",
+      "ArtworkBackgroundBrush": "#EEECE6",
+      "DividerForegroundBrush": "#C27A2C",
+      "SecondaryTextBrush": "#3A4766",
+      "TertiaryTextBrush": "#6F7A92",
+      "ListBoxSelectedBrush": "accent"
+    },
+    "dark": {
+      "MainWindowBackgroundBrush": "#04060B",
+      "PanelBackgroundBrush": "#070A12",
+      "MainWindowEditorsHeaderBackgroundBrush": "#22F2A541",
+      "MainWindowEditorsIconBarBackgroundBrush": "#00000000",
+      "MainWindowTabsHeaderBackgroundBrush": "#22F2A541",
+      "MainWindowTabsFooterBackgroundBrush": "#14F2A541",
+      "ArtworkBackgroundBrush": "#05080F",
+      "DividerForegroundBrush": "#C9893A",
+      "SecondaryTextBrush": "#B9C6D8",
+      "TertiaryTextBrush": "#6E7F99",
+      "ListBoxSelectedBrush": "accent"
+    }
+  },
+  "fonts": {
+    "default": {
+      "face": "Antonio",
+      "sizes": {
+        "title": 28,
+        "subtitle": 23,
+        "heading": 19,
+        "body": 17,
+        "label": 15,
+        "caption": 14,
+        "description": 13,
+        "micro": 11
+      }
+    },
+    "mono": {
+      "face": "B612 Mono",
+      "sizes": {
+        "body": 13,
+        "label": 12,
+        "caption": 11
+      }
+    }
+  },
+  "surfaces": {
+    "window": {
+      "image": "textures/helm-night.png",
+      "imageLight": "textures/helm-day.png",
+      "tile": false
+    },
+    "editor": {
+      "colour": {
+        "light": "#F6F4EF",
+        "dark": "#070A12"
+      },
+      "opacity": {
+        "light": 0.78,
+        "dark": 0.8
+      }
+    },
+    "tabs": {
+      "colour": {
+        "light": "#F6F4EF",
+        "dark": "#070A12"
+      },
+      "opacity": {
+        "light": 0.64,
+        "dark": 0.68
+      }
+    },
+    "transport": {
+      "colour": {
+        "light": "#F6F4EF",
+        "dark": "#070A12"
+      },
+      "opacity": {
+        "light": 0.68,
+        "dark": 0.7
+      }
+    },
+    "card": {
+      "colour": {
+        "light": "#FFFFFF",
+        "dark": "#0C111C"
+      },
+      "opacity": {
+        "light": 0.85,
+        "dark": 0.88
+      }
+    }
+  },
+  "border": {
+    "corner": "M 34,0 L 18,0 A 18,18 0 0 0 0,18 L 0,34",
+    "cornerSize": 34,
+    "edge": "M -44,0 L -16,0 M -10,0 L 10,0 M 16,0 L 44,0 M -16,0 L -16,6 M -10,0 L -10,6 M 10,0 L 10,6 M 16,0 L 16,6",
+    "edgeSize": 88,
+    "gap": 6,
+    "accent": "M 24,11 L 34,11 A 2,2 0 0 1 34,15 L 24,15 A 2,2 0 0 1 24,11 Z",
+    "padding": 10
+  },
+  "layout": {
+    "editorSide": "left",
+    "collapsedEditorWidth": 88
+  }
+}
