@@ -33,8 +33,8 @@ directory:
 | macOS    | `~/Library/Application Support/Aurena.App/skins/` |
 | Linux    | `~/.local/share/Aurena.App/skins/` |
 
-On first launch Aurena seeds this folder with the bundled example skins (**Aurora**, **Clockwork**,
-**Ember**, **Phosphor**) — open any of them to see a complete, working skin. Installing a skin is
+On first launch Aurena seeds this folder with the bundled example skins (**Aurora**, **Baroque**,
+**Clockwork**, **Ember**, **Phosphor** and more) — open any of them to see a complete, working skin. Installing a skin is
 just dropping its folder in here; the skin's **name in the picker is its folder name**.
 
 ### Step 2 — create the folder and manifest
@@ -321,7 +321,7 @@ base with `panel` and special-case one frame).
 | `imageLight` | path | — | Light-variant image; falls back to `image`. |
 | `imageDark` | path | — | Dark-variant image; falls back to `image`. |
 | `tile` | bool | `false` | Repeat the image at native size (`true`) instead of scaling to cover (`false`). |
-| `opacity` | number 0..1 | `1.0` | Fill/image opacity. Below 1, whatever is painted *behind* the surface shows through. |
+| `opacity` | object `{ "light": …, "dark": … }` (0..1 each) | `1.0` | Fill/image opacity per variant. Below 1, whatever is painted *behind* the surface shows through. A variant left out is fully opaque. A plain number (`"opacity": 0.5`) still works and sets both variants. |
 
 Textured panels (tile at low opacity over the theme colour):
 
@@ -345,19 +345,19 @@ Different textures per variant:
       "imageLight": "textures/scanlines-light.png",
       "imageDark":  "textures/scanlines-dark.png",
       "tile": true,
-      "opacity": 0.5
+      "opacity": { "light": 0.5, "dark": 0.5 }
     }
   }
 }
 ```
 
-Solid per-variant surface fills (no image):
+Solid per-variant surface fills (no image), more see-through by day than by night:
 
 ```json
 {
   "surfaces": {
-    "editor":    { "colour": { "light": "#F8F3EB", "dark": "#150F09" } },
-    "tabs":      { "colour": { "light": "#F8F3EB", "dark": "#150F09" } },
+    "editor":    { "colour": { "light": "#F8F3EB", "dark": "#150F09" }, "opacity": { "light": 0.4, "dark": 0.65 } },
+    "tabs":      { "colour": { "light": "#F8F3EB", "dark": "#150F09" }, "opacity": { "light": 0.3, "dark": 0.5 } },
     "transport": { "colour": { "light": "#F8F3EB", "dark": "#150F09" } }
   }
 }
@@ -538,11 +538,12 @@ light) — override only if you know what you want.
 
 ## Reference: the bundled skins
 
-The four seeded skins are complete, working examples worth copying from:
+Among the seeded skins, these are complete, working examples worth copying from:
 
 - **Aurora** — dark-only, aurora-green accent, a full-window northern-lights backdrop behind translucent panels, a ribbon-and-star border.
+- **Baroque** — light **and** dark, crimson-lake accent, a per-variant engraved-manuscript backdrop (gilt ink on candlelit walnut / iron-gall ink on parchment), a scrolled cartouche border with rosette corners, IM Fell French Canon (a revival of a 1670s Oxford type).
 - **Clockwork** — dark-only, brass accent, cog-tooth border with rivet accents, faint gear texture.
 - **Ember** — light **and** dark, warm amber, solid per-variant surface fills (no texture), transport on top.
-- **Phosphor** — light **and** dark, phosphor-green, chunky pixel-notch border, per-variant scanline textures, VT323 mono font.
+- **Phosphor** — light **and** dark, phosphor-green: a CRT terminal (glowing dot-matrix boot screen behind scanlined glass panels) by night, green-bar printer paper by day; a pixel-staircase border with status-light motifs, VT323 mono font.
 
 Find them in your `skins/` folder after first launch.
