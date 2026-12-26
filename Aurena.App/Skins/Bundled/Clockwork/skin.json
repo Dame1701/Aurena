@@ -29,23 +29,31 @@
     "editor": {
       "image": "textures/clockwork.png",
       "tile": true,
-      "opacity": 0.1
+      "opacity": {
+        "dark": 0.1
+      }
     },
     "tabs": {
       "image": "textures/clockwork.png",
       "tile": true,
-      "opacity": 0.1
+      "opacity": {
+        "dark": 0.1
+      }
     },
     "transport": {
       "image": "textures/clockwork.png",
       "tile": true,
-      "opacity": 0.1
+      "opacity": {
+        "dark": 0.1
+      }
     },
     "card": {
       "colour": {
         "dark": "#241C12"
       },
-      "opacity": 0.88
+      "opacity": {
+        "dark": 0.88
+      }
     }
   },
   "border": {

@@ -44,23 +44,31 @@
       "colour": {
         "dark": "#0C0B09"
       },
-      "opacity": 0.62
+      "opacity": {
+        "dark": 0.62
+      }
     },
     "editor": {
       "image": "textures/carbon.png",
       "tile": true,
-      "opacity": 0.55
+      "opacity": {
+        "dark": 0.55
+      }
     },
     "transport": {
       "image": "textures/carbon.png",
       "tile": true,
-      "opacity": 0.55
+      "opacity": {
+        "dark": 0.55
+      }
     },
     "card": {
       "colour": {
         "dark": "#14120E"
       },
-      "opacity": 0.9
+      "opacity": {
+        "dark": 0.9
+      }
     }
   },
   "border": {

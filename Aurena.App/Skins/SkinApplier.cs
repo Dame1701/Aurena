@@ -432,7 +432,6 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
 
         foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces))
         {
-            var opacity = Math.Clamp(surface.Opacity, 0.0, 1.0);
             foreach (var variant in SkinVariants)
             {
                 // A variant that paints an image here isn't touched — the image replaces the fill outright.
@@ -440,6 +439,8 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
                 {
                     continue;
                 }
+
+                var opacity = ResolveSurfaceOpacity(surface, variant);
 
                 // Nothing to do for a variant with neither a fill colour nor a fade.
                 var hasColour = TryResolveSurfaceColour(surface, variant, out var surfaceColour);
@@ -512,6 +513,10 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         : variant == ThemeVariant.Dark ? surface.ImageDark ?? surface.Image
         : surface.Image;
 
+    // A surface's opacity for one variant, clamped to 0..1; a variant the skin leaves out is fully opaque.
+    internal static double ResolveSurfaceOpacity(SkinSurface surface, ThemeVariant variant) =>
+        Math.Clamp((variant == ThemeVariant.Light ? surface.Opacity?.Light : surface.Opacity?.Dark) ?? 1.0, 0.0, 1.0);
+
     // Watch the app's actual theme variant once, so a light/dark toggle re-picks the variant's surface image.
     private void EnsureVariantWatch(Application app)
     {
@@ -550,7 +555,8 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
                 }
 
                 var background = TryResolveSurfaceColour(surface, variant, out var colour) ? colour : (Color?)null;
-                if (TryLoadSurfaceImage(skinFolder, relativePath, surface, background) is { } imageBrush)
+                var opacity = ResolveSurfaceOpacity(surface, variant);
+                if (TryLoadSurfaceImage(skinFolder, relativePath, surface.Tile, opacity, background) is { } imageBrush)
                 {
                     app.Resources[brushKey] = imageBrush;
                     newImageKeys.Add(brushKey);
@@ -562,7 +568,7 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         _activeImageKeys = newImageKeys;
     }
 
-    private ImageBrush? TryLoadSurfaceImage(string skinFolder, string relativePath, SkinSurface surface, Color? background)
+    private ImageBrush? TryLoadSurfaceImage(string skinFolder, string relativePath, bool tile, double opacity, Color? background)
     {
         var path = Path.Combine(skinFolder, relativePath);
         if (!File.Exists(path))
@@ -574,7 +580,6 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         try
         {
             var bitmap = new Bitmap(path);
-            var opacity = Math.Clamp(surface.Opacity, 0.0, 1.0);
 
             // A surface that names *both* a colour and an image paints the colour behind the image, so a
             // semi-transparent texture (or a low opacity) reveals the colour rather than the window backdrop.
@@ -606,7 +611,7 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
             {
                 Opacity = brushOpacity
             };
-            if (surface.Tile)
+            if (tile)
             {
                 // Fill (not None) makes each cell fully covered regardless of the image's DPI or the display
                 // scale, so tiles never leave a transparent gap; the cell is the image's own pixel size, so a

@@ -37,29 +37,39 @@
       },
       "image": "textures/wall.png",
       "tile": false,
-      "opacity": 0.6
+      "opacity": {
+        "dark": 0.6
+      }
     },
     "tabs": {
       "colour": {
         "dark": "#08121A"
       },
-      "opacity": 0.55
+      "opacity": {
+        "dark": 0.55
+      }
     },
     "editor": {
       "image": "textures/console.png",
       "tile": true,
-      "opacity": 0.4
+      "opacity": {
+        "dark": 0.4
+      }
     },
     "transport": {
       "image": "textures/console.png",
       "tile": true,
-      "opacity": 0.4
+      "opacity": {
+        "dark": 0.4
+      }
     },
     "card": {
       "colour": {
         "dark": "#2C413D"
       },
-      "opacity": 0.92
+      "opacity": {
+        "dark": 0.92
+      }
     }
   },
   "border": {

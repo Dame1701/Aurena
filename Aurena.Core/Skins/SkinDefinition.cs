@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Aurena.Core.Skins;
 
 /// <summary>
@@ -128,10 +131,81 @@ public sealed class SkinSurface
     public bool Tile { get; set; }
 
     /// <summary>
-    ///     Fill opacity 0..1; below 1 reveals whatever is behind the surface — its own <see cref="Colour" />
-    ///     when one is set beneath an image, otherwise the surface painted behind it.
+    ///     Fill opacity 0..1 per theme variant; below 1 reveals whatever is behind the surface — its own
+    ///     <see cref="Colour" /> when one is set beneath an image, otherwise the surface painted behind it.
+    ///     Null (or a variant left out) is fully opaque.
     /// </summary>
-    public double Opacity { get; set; } = 1.0;
+    public SkinSurfaceOpacity? Opacity { get; set; }
+}
+
+/// <summary>
+///     A surface opacity per theme variant, written <c>{ "light": 0.3, "dark": 0.5 }</c>. A plain number sets
+///     both variants, so skins written before opacity was per variant still load.
+/// </summary>
+[JsonConverter(typeof(SkinSurfaceOpacityConverter))]
+public sealed class SkinSurfaceOpacity
+{
+    /// <summary>Light-variant opacity; null is fully opaque.</summary>
+    public double? Light { get; set; }
+
+    /// <summary>Dark-variant opacity; null is fully opaque.</summary>
+    public double? Dark { get; set; }
+}
+
+// Reads either form of surface opacity: a number (both variants) or a { light, dark } object.
+internal sealed class SkinSurfaceOpacityConverter : JsonConverter<SkinSurfaceOpacity>
+{
+    public override SkinSurfaceOpacity Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Number)
+        {
+            var both = reader.GetDouble();
+            return new SkinSurfaceOpacity { Light = both, Dark = both };
+        }
+
+        if (reader.TokenType != JsonTokenType.StartObject)
+        {
+            throw new JsonException("A surface opacity must be a number or an object with light and dark numbers.");
+        }
+
+        var opacity = new SkinSurfaceOpacity();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+        {
+            var name = reader.GetString();
+            reader.Read();
+            double? value = reader.TokenType == JsonTokenType.Null ? null : reader.GetDouble();
+            if (string.Equals(name, "light", StringComparison.OrdinalIgnoreCase))
+            {
+                opacity.Light = value;
+            }
+            else if (string.Equals(name, "dark", StringComparison.OrdinalIgnoreCase))
+            {
+                opacity.Dark = value;
+            }
+            else
+            {
+                reader.Skip();
+            }
+        }
+
+        return opacity;
+    }
+
+    public override void Write(Utf8JsonWriter writer, SkinSurfaceOpacity value, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        if (value.Light is { } light)
+        {
+            writer.WriteNumber("light", light);
+        }
+
+        if (value.Dark is { } dark)
+        {
+            writer.WriteNumber("dark", dark);
+        }
+
+        writer.WriteEndObject();
+    }
 }
 
 /// <summary>

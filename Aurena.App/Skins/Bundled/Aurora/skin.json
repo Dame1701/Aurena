@@ -34,25 +34,33 @@
       "colour": {
         "dark": "#0A0F1C"
       },
-      "opacity": 0.74
+      "opacity": {
+        "dark": 0.74
+      }
     },
     "tabs": {
       "colour": {
         "dark": "#0A0F1C"
       },
-      "opacity": 0.7
+      "opacity": {
+        "dark": 0.7
+      }
     },
     "transport": {
       "colour": {
         "dark": "#0A0F1C"
       },
-      "opacity": 0.62
+      "opacity": {
+        "dark": 0.62
+      }
     },
     "card": {
       "colour": {
         "dark": "#101828"
       },
-      "opacity": 0.82
+      "opacity": {
+        "dark": 0.82
+      }
     }
   },
   "border": {
