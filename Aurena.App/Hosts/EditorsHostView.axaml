@@ -54,9 +54,9 @@
                 Grid.Column="0"
                 Padding="9,9,9,9"
                 x:Name="IconBarBorder">
-                <!--  While collapsing, the icon bar glides to the centre of the narrow strip via this margin
-                  (set in code-behind) rather than snapping there via a column re-span. The transition shares
-                  the 400ms CubicEaseOut of the column-width animation so the slide stays in sync.  -->
+                <!--  This margin (set in code-behind) holds the icons in place while the panel opens and closes;
+                  only its content side changes. The transition shares the 400ms CubicEaseOut of the
+                  column-width animation so the two stay in sync.  -->
                 <Border.Transitions>
                     <Transitions>
                         <ThicknessTransition
