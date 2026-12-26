@@ -165,7 +165,7 @@ points at `Midnight/textures/noise.png`.
     backdrop image.
 - **Transparency & opacity.** A surface's `opacity` (0..1) is applied to the image brush, so a value
   like `0.1` lets the surface colour beneath read through strongly and the texture just grains it.
-  This is how the bundled Clockwork/Aurora skins get their effect — a full-strength tile would be far
+  This is how the bundled Clockwork skin gets its effect — a full-strength tile would be far
   too loud.
 - **HiDPI.** Tiles are drawn cell-by-cell at the image's own pixel size, so a square texture tiles
   1:1 without gaps regardless of display scaling. Author tiles at a sensible pixel size (e.g. 128×128
@@ -419,7 +419,7 @@ Tips for authoring a border:
   meet the straight edges seamlessly.
 - If a bad path fails to parse, that one geometry is skipped (with a warning) and the frame falls back
   to its default for that piece — the rest of the skin still applies.
-- Start from a bundled skin's `border` block (Clockwork's cog teeth, Aurora's flowing wave, Phosphor's
+- Start from a bundled skin's `border` block (Clockwork's cog teeth, Aurora's light ribbon and star, Phosphor's
   chunky pixel notch) and tweak the numbers.
 
 ---
@@ -540,7 +540,7 @@ light) — override only if you know what you want.
 
 The four seeded skins are complete, working examples worth copying from:
 
-- **Aurora** — dark-only, magenta accent, flowing wave border, tiled nebula texture.
+- **Aurora** — dark-only, aurora-green accent, a full-window northern-lights backdrop behind translucent panels, a ribbon-and-star border.
 - **Clockwork** — dark-only, brass accent, cog-tooth border with rivet accents, faint gear texture.
 - **Ember** — light **and** dark, warm amber, solid per-variant surface fills (no texture), transport on top.
 - **Phosphor** — light **and** dark, phosphor-green, chunky pixel-notch border, per-variant scanline textures, VT323 mono font.
