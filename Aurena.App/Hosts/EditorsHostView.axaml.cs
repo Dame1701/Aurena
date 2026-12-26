@@ -5,6 +5,7 @@
 // -
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
+using Aurena.UI.Common;
 using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
 using Avalonia;
@@ -43,6 +44,14 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
         RegisterEditorDataTemplates();
         DataContextChanged += OnDataContextChanged;
         SizeChanged += (_, _) => UpdateIconBarLayout();
+        // A skin switch changes the frame's padding, which the icon bar mirrors on its content side.
+        RootFrame.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == OrnamentFrame.PaddingProperty)
+            {
+                UpdateIconBarLayout();
+            }
+        };
     }
 
     public bool EditorOnRight
@@ -104,31 +113,15 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
 
     // The icon bar stays in its edge (Auto) column throughout — no re-span or re-align, which is what used to
     // make the buttons snap sideways and briefly disturb the panel width as the grid remeasured near the end of
-    // the collapse. Instead it glides to the centre of the collapsed strip via a margin (animated by the XAML
-    // transition), so it moves smoothly in step with the column-width animation. Expanded → zero margin, i.e.
-    // hugging the outer edge exactly as before.
+    // the collapse. Its margin (see IconBarPlacement) keeps the same outer inset open or collapsed, so the icons
+    // never move sideways; only the content-side margin changes, animated by the XAML transition.
     private void UpdateIconBarLayout()
     {
         Grid.SetColumn(IconBarBorder, _onRight ? 1 : 0);
 
-        var offset = _collapsed ? CollapsedCentringOffset() : 0.0;
-        IconBarBorder.Margin = _onRight ? new Thickness(0, 0, offset, 0) : new Thickness(offset, 0, 0, 0);
+        IconBarBorder.Margin = IconBarPlacement.Margin(
+            _collapsed, _onRight, RootFrame.Padding, CollapsedWidth, IconBarBorder.Bounds.Width);
         ContentBorder.IsHitTestVisible = !_collapsed;
-    }
-
-    // The inset that centres the icon bar in the collapsed strip: half the slack between the strip's inner width
-    // (this host's collapsed width less the ornament frame's padding — the frame's border is an overlay and
-    // reserves no layout, so it doesn't count) and the icon bar's own width.
-    private double CollapsedCentringOffset()
-    {
-        var iconWidth = IconBarBorder.Bounds.Width;
-        if (iconWidth <= 0 || CollapsedWidth <= 0)
-        {
-            return 0.0;
-        }
-
-        var padding = RootFrame.Padding.Left + RootFrame.Padding.Right;
-        return Math.Max(0.0, (CollapsedWidth - padding - iconWidth) / 2.0);
     }
 
     private void RegisterEditorDataTemplates()
