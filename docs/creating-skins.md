@@ -33,7 +33,7 @@ directory:
 | macOS    | `~/Library/Application Support/Aurena.App/skins/` |
 | Linux    | `~/.local/share/Aurena.App/skins/` |
 
-On first launch Aurena seeds this folder with the bundled example skins (**Aurora**, **Baroque**,
+On first launch Aurena seeds this folder with the bundled example skins (**Arcade**, **Aurora**, **Baroque**,
 **Clockwork**, **Ember**, **Phosphor** and more) — open any of them to see a complete, working skin. Installing a skin is
 just dropping its folder in here; the skin's **name in the picker is its folder name**.
 
@@ -540,6 +540,7 @@ light) — override only if you know what you want.
 
 Among the seeded skins, these are complete, working examples worth copying from:
 
+- **Arcade** — light **and** dark, neon-pink accent, an original pixel-art world drawn at 400×250 and scaled 8× unsmoothed (dithered dusk city with an arcade score line by night, sunrise by day), a game-dialog border with pixel coins, Pixelify Sans with Press Start 2P for numbers.
 - **Aurora** — dark-only, aurora-green accent, a full-window northern-lights backdrop behind translucent panels, a ribbon-and-star border.
 - **Baroque** — light **and** dark, crimson-lake accent, a per-variant engraved-manuscript backdrop (gilt ink on candlelit walnut / iron-gall ink on parchment), a scrolled cartouche border with rosette corners, IM Fell French Canon (a revival of a 1670s Oxford type).
 - **Clockwork** — dark-only, brass accent, cog-tooth border with rivet accents, faint gear texture.

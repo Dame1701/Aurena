@@ -1,0 +1,116 @@
+{
+  "name": "Arcade",
+  "schemaVersion": 1,
+  "accent": "#FF4FA3",
+  "colours": {
+    "light": {
+      "MainWindowBackgroundBrush": "#CFE8FA",
+      "PanelBackgroundBrush": "#F4FAFF",
+      "MainWindowEditorsHeaderBackgroundBrush": "#22FF4FA3",
+      "MainWindowEditorsIconBarBackgroundBrush": "#00000000",
+      "MainWindowTabsHeaderBackgroundBrush": "#22FF4FA3",
+      "MainWindowTabsFooterBackgroundBrush": "#14FF4FA3",
+      "ArtworkBackgroundBrush": "#E3F1FB",
+      "DividerForegroundBrush": "#2F5D9E",
+      "SecondaryTextBrush": "#2A3F66",
+      "TertiaryTextBrush": "#5A6E92",
+      "ListBoxSelectedBrush": "accent"
+    },
+    "dark": {
+      "MainWindowBackgroundBrush": "#07041A",
+      "PanelBackgroundBrush": "#120A2C",
+      "MainWindowEditorsHeaderBackgroundBrush": "#22FF4FA3",
+      "MainWindowEditorsIconBarBackgroundBrush": "#00000000",
+      "MainWindowTabsHeaderBackgroundBrush": "#22FF4FA3",
+      "MainWindowTabsFooterBackgroundBrush": "#14FF4FA3",
+      "ArtworkBackgroundBrush": "#0B0620",
+      "DividerForegroundBrush": "#3B9FAD",
+      "SecondaryTextBrush": "#C9B8F0",
+      "TertiaryTextBrush": "#8070B0",
+      "ListBoxSelectedBrush": "accent"
+    }
+  },
+  "fonts": {
+    "default": {
+      "face": "Pixelify Sans",
+      "sizes": {
+        "title": 26,
+        "subtitle": 22,
+        "heading": 19,
+        "body": 17,
+        "label": 15,
+        "caption": 13,
+        "description": 11,
+        "micro": 10
+      }
+    },
+    "mono": {
+      "face": "Press Start 2P",
+      "sizes": {
+        "body": 12,
+        "label": 11,
+        "caption": 9
+      }
+    }
+  },
+  "surfaces": {
+    "window": {
+      "image": "textures/arcade-night.png",
+      "imageLight": "textures/arcade-day.png",
+      "tile": false
+    },
+    "editor": {
+      "colour": {
+        "light": "#F4FAFF",
+        "dark": "#120A2C"
+      },
+      "opacity": {
+        "light": 0.72,
+        "dark": 0.76
+      }
+    },
+    "tabs": {
+      "colour": {
+        "light": "#F4FAFF",
+        "dark": "#120A2C"
+      },
+      "opacity": {
+        "light": 0.64,
+        "dark": 0.68
+      }
+    },
+    "transport": {
+      "colour": {
+        "light": "#F4FAFF",
+        "dark": "#120A2C"
+      },
+      "opacity": {
+        "light": 0.62,
+        "dark": 0.62
+      }
+    },
+    "card": {
+      "colour": {
+        "light": "#FFFFFF",
+        "dark": "#1A1040"
+      },
+      "opacity": {
+        "light": 0.82,
+        "dark": 0.86
+      }
+    }
+  },
+  "border": {
+    "corner": "M 18,0 L 7,0 L 7,1 L 4,1 L 4,2 L 3,2 L 3,3 L 2,3 L 2,4 L 1,4 L 1,7 L 0,7 L 0,18",
+    "cornerSize": 18,
+    "edge": "M -24,0 L 24,0 M -3,5 L 3,5 L 5,7 L 5,13 L 3,15 L -3,15 L -5,13 L -5,7 Z M 0,8 L 0,12",
+    "edgeSize": 48,
+    "gap": 3,
+    "accent": "M 12,8 L 12,16 M 8,12 L 16,12",
+    "padding": 8
+  },
+  "layout": {
+    "editorSide": "left",
+    "collapsedEditorWidth": 82
+  }
+}
