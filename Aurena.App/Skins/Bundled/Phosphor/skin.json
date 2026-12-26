@@ -4,29 +4,29 @@
   "accent": "#33FF66",
   "colours": {
     "light": {
-      "MainWindowBackgroundBrush": "#DDEFDF",
-      "PanelBackgroundBrush": "#EAF6EB",
-      "MainWindowEditorsHeaderBackgroundBrush": "#CFE6D1",
-      "MainWindowEditorsIconBarBackgroundBrush": "#CFE6D1",
-      "MainWindowTabsHeaderBackgroundBrush": "#CFE6D1",
-      "MainWindowTabsFooterBackgroundBrush": "#CFE6D1",
-      "ArtworkBackgroundBrush": "#E4F1E5",
-      "DividerForegroundBrush": "#A9CBAD",
+      "MainWindowBackgroundBrush": "#F2F4EC",
+      "PanelBackgroundBrush": "#F7F8F2",
+      "MainWindowEditorsHeaderBackgroundBrush": "#1A2E8B4A",
+      "MainWindowEditorsIconBarBackgroundBrush": "#00000000",
+      "MainWindowTabsHeaderBackgroundBrush": "#1A2E8B4A",
+      "MainWindowTabsFooterBackgroundBrush": "#102E8B4A",
+      "ArtworkBackgroundBrush": "#EEF1E8",
+      "DividerForegroundBrush": "#8DB596",
       "SecondaryTextBrush": "#2E5A3A",
-      "TertiaryTextBrush": "#5E8A68",
+      "TertiaryTextBrush": "#64866C",
       "ListBoxSelectedBrush": "accent"
     },
     "dark": {
-      "MainWindowBackgroundBrush": "#050A06",
-      "PanelBackgroundBrush": "#081007",
-      "MainWindowEditorsHeaderBackgroundBrush": "#1400FF66",
-      "MainWindowEditorsIconBarBackgroundBrush": "#1400FF66",
-      "MainWindowTabsHeaderBackgroundBrush": "#1400FF66",
-      "MainWindowTabsFooterBackgroundBrush": "#1400FF66",
-      "ArtworkBackgroundBrush": "#030603",
-      "DividerForegroundBrush": "#1C3320",
-      "SecondaryTextBrush": "#86D69A",
-      "TertiaryTextBrush": "#4E7A5A",
+      "MainWindowBackgroundBrush": "#020703",
+      "PanelBackgroundBrush": "#061008",
+      "MainWindowEditorsHeaderBackgroundBrush": "#1A33FF66",
+      "MainWindowEditorsIconBarBackgroundBrush": "#00000000",
+      "MainWindowTabsHeaderBackgroundBrush": "#1A33FF66",
+      "MainWindowTabsFooterBackgroundBrush": "#0E33FF66",
+      "ArtworkBackgroundBrush": "#030804",
+      "DividerForegroundBrush": "#2E7A45",
+      "SecondaryTextBrush": "#8FE0A4",
+      "TertiaryTextBrush": "#4F8A60",
       "ListBoxSelectedBrush": "accent"
     }
   },
@@ -35,48 +35,58 @@
       "face": "Share Tech"
     },
     "mono": {
-      "face": "VT323"
+      "face": "VT323",
+      "sizes": {
+        "body": 17,
+        "label": 16,
+        "caption": 14
+      }
     }
   },
   "surfaces": {
+    "window": {
+      "imageDark": "textures/crt-dark.png",
+      "imageLight": "textures/greenbar-light.png",
+      "tile": false
+    },
     "editor": {
-      "imageLight": "textures/scanlines-light.png",
-      "imageDark": "textures/scanlines-dark.png",
-      "tile": true,
-      "opacity": 0.5
+      "imageDark": "textures/glass-dark.png",
+      "imageLight": "textures/paper-light.png",
+      "tile": true
     },
     "tabs": {
-      "imageLight": "textures/scanlines-light.png",
-      "imageDark": "textures/scanlines-dark.png",
-      "tile": true,
-      "opacity": 0.5
+      "imageDark": "textures/glass-dark.png",
+      "imageLight": "textures/paper-light.png",
+      "tile": true
     },
     "transport": {
-      "imageLight": "textures/scanlines-light.png",
-      "imageDark": "textures/scanlines-dark.png",
-      "tile": true,
-      "opacity": 0.5
+      "imageDark": "textures/glass-dark.png",
+      "imageLight": "textures/paper-light.png",
+      "tile": true
     },
     "card": {
       "colour": {
-        "light": "#D3E9D5",
-        "dark": "#0B160A"
+        "light": "#EEF3EA",
+        "dark": "#081409"
       },
-      "opacity": 0.88
+      "opacity": {
+        "light": 0.88,
+        "dark": 0.88
+      }
     }
   },
   "border": {
-    "corner": "M 16,0 L 4,0 L 0,4 L 0,16",
+    "corner": "M 16,0 L 6,0 L 6,2 L 4,2 L 4,4 L 2,4 L 2,6 L 0,6 L 0,16",
     "cornerSize": 16,
-    "edge": "M -12,0 L -4,0 L -4,-4 L 4,-4 L 4,0 L 12,0",
-    "edgeSize": 24,
+    "edge": "M -18,0 L 18,0 M -10,6 L -7,6 L -7,9 L -10,9 Z M -1.5,6 L 1.5,6 L 1.5,9 L -1.5,9 Z M 7,6 L 10,6 L 10,9 L 7,9 Z",
+    "edgeSize": 36,
     "gap": 3,
-    "accent": "M 5,5 L 10,5 L 10,10 L 5,10 Z",
-    "padding": 6
+    "accent": "M 9,9 L 12,9 L 12,12 L 9,12 Z",
+    "padding": 7
   },
   "layout": {
     "transportPosition": "top",
     "editorSide": "right",
-    "collapsedEditorWidth": 76
+    "collapsedEditorWidth": 80
   }
 }
