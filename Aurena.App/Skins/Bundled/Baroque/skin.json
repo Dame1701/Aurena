@@ -1,0 +1,116 @@
+{
+  "name": "Baroque",
+  "schemaVersion": 1,
+  "accent": "#B03A48",
+  "colours": {
+    "dark": {
+      "MainWindowBackgroundBrush": "#0C0806",
+      "PanelBackgroundBrush": "#150E0A",
+      "MainWindowEditorsHeaderBackgroundBrush": "#1CC9A35E",
+      "MainWindowEditorsIconBarBackgroundBrush": "#00000000",
+      "MainWindowTabsHeaderBackgroundBrush": "#1CC9A35E",
+      "MainWindowTabsFooterBackgroundBrush": "#10C9A35E",
+      "ArtworkBackgroundBrush": "#0E0907",
+      "DividerForegroundBrush": "#8A6A3A",
+      "SecondaryTextBrush": "#DCCAA8",
+      "TertiaryTextBrush": "#937D5C",
+      "ListBoxSelectedBrush": "accent"
+    },
+    "light": {
+      "MainWindowBackgroundBrush": "#E9DCBC",
+      "PanelBackgroundBrush": "#F3E9D2",
+      "MainWindowEditorsHeaderBackgroundBrush": "#1E6B4420",
+      "MainWindowEditorsIconBarBackgroundBrush": "#00000000",
+      "MainWindowTabsHeaderBackgroundBrush": "#1E6B4420",
+      "MainWindowTabsFooterBackgroundBrush": "#126B4420",
+      "ArtworkBackgroundBrush": "#E4D5B2",
+      "DividerForegroundBrush": "#9A7444",
+      "SecondaryTextBrush": "#5E4630",
+      "TertiaryTextBrush": "#8C7255",
+      "ListBoxSelectedBrush": "accent"
+    }
+  },
+  "fonts": {
+    "default": {
+      "face": "IM FELL French Canon",
+      "sizes": {
+        "title": 28,
+        "subtitle": 24,
+        "heading": 20,
+        "body": 18,
+        "label": 16,
+        "caption": 14,
+        "description": 13,
+        "micro": 11
+      }
+    },
+    "mono": {
+      "face": "Cutive Mono",
+      "sizes": {
+        "body": 15,
+        "label": 14,
+        "caption": 13
+      }
+    }
+  },
+  "surfaces": {
+    "window": {
+      "image": "textures/manuscript-dark.png",
+      "imageLight": "textures/manuscript-light.png",
+      "tile": false
+    },
+    "editor": {
+      "colour": {
+        "dark": "#140D09",
+        "light": "#F4EBD5"
+      },
+      "opacity": {
+        "light": 0.38,
+        "dark": 0.64
+      }
+    },
+    "tabs": {
+      "colour": {
+        "dark": "#140D09",
+        "light": "#F4EBD5"
+      },
+      "opacity": {
+        "light": 0.3,
+        "dark": 0.5
+      }
+    },
+    "transport": {
+      "colour": {
+        "dark": "#140D09",
+        "light": "#F4EBD5"
+      },
+      "opacity": {
+        "light": 0.3,
+        "dark": 0.5
+      }
+    },
+    "card": {
+      "colour": {
+        "dark": "#1B130D",
+        "light": "#F7EFDC"
+      },
+      "opacity": {
+        "light": 0.7,
+        "dark": 0.82
+      }
+    }
+  },
+  "border": {
+    "corner": "M 22,0 L 12,0 A 12,12 0 0 1 0,12 L 0,22",
+    "cornerSize": 22,
+    "edge": "M -38,0 C -29,0 -24,0.6 -19,3.6 C -14,6.8 -9.5,8 -6.4,6.2 C -3.6,4.6 -4.6,1.4 -7.2,2 C -9.2,2.5 -9,5 -7.2,5.1 M 38,0 C 29,0 24,0.6 19,3.6 C 14,6.8 9.5,8 6.4,6.2 C 3.6,4.6 4.6,1.4 7.2,2 C 9.2,2.5 9,5 7.2,5.1 M 0,5 C 2,7.6 2,10.2 0,12.4 C -2,10.2 -2,7.6 0,5 Z",
+    "edgeSize": 76,
+    "gap": 3,
+    "accent": "M 8.6,6 A 2.6,2.6 0 1 1 3.4,6 A 2.6,2.6 0 1 1 8.6,6 M 6.7,6 A 0.7,0.7 0 1 1 5.3,6 A 0.7,0.7 0 1 1 6.7,6",
+    "padding": 10
+  },
+  "layout": {
+    "editorSide": "left",
+    "collapsedEditorWidth": 88
+  }
+}
