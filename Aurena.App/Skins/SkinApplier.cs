@@ -50,10 +50,20 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
     // Surface opacity is variant-independent, but each variant owns its own brush instance, so both are set.
     private static readonly ThemeVariant[] SkinVariants = [ThemeVariant.Light, ThemeVariant.Dark];
 
+    // The resource each shell frame reads its OrnamentStyle from, and the per-panel override that feeds it.
+    private static readonly (string Key, Func<SkinBorders?, SkinBorder?> Panel)[] OrnamentPanels =
+    [
+        ("AurenaTransportOrnament", borders => borders?.Transport),
+        ("AurenaEditorOrnament", borders => borders?.Editor),
+        ("AurenaTabsOrnament", borders => borders?.Tabs)
+    ];
+
     // Pristine values captured the first time each key/font is overridden (before the skin touches it).
     private readonly Dictionary<(ThemeVariant Variant, string Key), Color> _brushDefaults = new();
     private readonly Dictionary<string, FontFamily> _fontDefaults = new(StringComparer.Ordinal);
     private readonly Dictionary<string, double> _fontSizeDefaults = new(StringComparer.Ordinal);
+
+    private readonly Dictionary<string, Bitmap?> _borderBitmaps = new(StringComparer.Ordinal);
 
     private HashSet<string> _activeBorderKeys = new(StringComparer.Ordinal);
 
@@ -123,7 +133,8 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         _activeFontKeys = newFontKeys;
 
         ApplySurfaceImages(app, definition, skinFolder);
-        ApplyBorder(app, definition);
+        _borderBitmaps.Clear();
+        ApplyBorder(app, definition, skinFolder);
         ApplyGridArtwork(app, definition);
         ApplyFontSizes(app, definition);
 
@@ -143,6 +154,7 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
     {
         _currentAccent = accent;
         ApplyColourLayer(app, _activeDefinition);
+        ApplyBorder(app, _activeDefinition, _activeSkinFolder); // border brushes may be "accent"
     }
 
     private void ApplyColourLayer(Application app, SkinDefinition? definition)
@@ -635,26 +647,55 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         }
     }
 
-    // A skin border sets app-root resources the shell's OrnamentFrame panels bind via DynamicResource: two
-    // sizes/one gap/one padding as plain values, and the corner / edge / accent outlines parsed from SVG path
-    // data into Geometry. Absent fields leave the resource unset, so the frame falls back to its plain default.
-    // Restored (like surface images) by removing the app-level entry on switch.
-    private void ApplyBorder(Application app, SkinDefinition? definition)
+    // A skin border becomes one OrnamentStyle resource per shell frame (the panel's own `borders` entry layered
+    // over the shared `border`), which the frames bind via DynamicResource. Absent = the resource is unset, so the
+    // frame draws its plain default. Restored (like surface images) by removing the app-level entry on switch.
+    private void ApplyBorder(Application app, SkinDefinition? definition, string? skinFolder)
     {
         var newKeys = new HashSet<string>(StringComparer.Ordinal);
-        if (definition?.Border is { } border)
+        if (definition is not null)
         {
-            SetGeometryResource(app, "AurenaOrnamentCornerGeometry", border.Corner, newKeys);
-            SetGeometryResource(app, "AurenaOrnamentEdgeGeometry", border.Edge, newKeys);
-            SetGeometryResource(app, "AurenaOrnamentCornerAccentGeometry", border.Accent, newKeys);
-            SetValueResource(app, "AurenaOrnamentCornerSize", border.CornerSize, newKeys);
-            SetValueResource(app, "AurenaOrnamentEdgeSize", border.EdgeSize, newKeys);
-            SetValueResource(app, "AurenaOrnamentBorderGap", border.Gap, newKeys);
-            SetValueResource(app, "AurenaOrnamentPadding", border.Padding is { } pad ? new Thickness(pad) : null, newKeys);
+            var builder = new OrnamentStyleBuilder(logger, _currentAccent, skinFolder, LoadBorderBitmap);
+            foreach (var (key, panel) in OrnamentPanels)
+            {
+                if (SkinBorder.Layer(panel(definition.Borders), definition.Border) is { } border)
+                {
+                    app.Resources[key] = builder.Build(border);
+                    newKeys.Add(key);
+                }
+            }
         }
 
         RestoreUntouched(_activeBorderKeys, newKeys, key => app.Resources.Remove(key));
         _activeBorderKeys = newKeys;
+    }
+
+    // Border images are shared across the three frames and across accent rebuilds, so each file loads once per apply.
+    private Bitmap? LoadBorderBitmap(string path)
+    {
+        if (_borderBitmaps.TryGetValue(path, out var cached))
+        {
+            return cached;
+        }
+
+        Bitmap? bitmap = null;
+        if (!File.Exists(path))
+        {
+            logger.LogWarning("Skin border image '{Path}' was not found; skipped", path);
+        }
+        else
+        {
+            try
+            {
+                bitmap = new Bitmap(path);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Failed to load skin border image '{Path}'; skipped", path);
+            }
+        }
+
+        return _borderBitmaps[path] = bitmap;
     }
 
     // A skin's gridArtworkOpacity (0..1) becomes AurenaGridArtworkOpacity, the opacity the CollectionTile
@@ -719,35 +760,6 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
             app.Resources[key] = value;
             tracked.Add(key);
         }
-    }
-
-    private void SetGeometryResource(Application app, string key, string? pathData, HashSet<string> tracked)
-    {
-        if (string.IsNullOrWhiteSpace(pathData))
-        {
-            return;
-        }
-
-        try
-        {
-            app.Resources[key] = Geometry.Parse(pathData);
-            tracked.Add(key);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Skin border path for '{Key}' is not valid geometry; skipped", key);
-        }
-    }
-
-    private static void SetValueResource(Application app, string key, object? value, HashSet<string> tracked)
-    {
-        if (value is null)
-        {
-            return;
-        }
-
-        app.Resources[key] = value;
-        tracked.Add(key);
     }
 
     private static void RestoreUntouched<T>(HashSet<T> previous, HashSet<T> current, Action<T> restore)

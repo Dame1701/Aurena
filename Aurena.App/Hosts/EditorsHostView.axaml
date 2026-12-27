@@ -39,15 +39,9 @@
         x:Name="RootFrame"
         FrameBackground="{DynamicResource MainWindowEditorBackgroundBrush}"
         BorderBrush="{DynamicResource DividerForegroundBrush}"
-        BorderGap="{DynamicResource AurenaOrnamentBorderGap}"
         BorderThickness="1"
-        CornerAccentGeometry="{DynamicResource AurenaOrnamentCornerAccentGeometry}"
-        CornerGeometry="{DynamicResource AurenaOrnamentCornerGeometry}"
         CornerRadius="5"
-        CornerSize="{DynamicResource AurenaOrnamentCornerSize}"
-        EdgeGeometry="{DynamicResource AurenaOrnamentEdgeGeometry}"
-        EdgeSize="{DynamicResource AurenaOrnamentEdgeSize}"
-        Padding="{DynamicResource AurenaOrnamentPadding}">
+        Ornament="{DynamicResource AurenaEditorOrnament}">
         <Grid ColumnDefinitions="Auto,*" x:Name="OrientationGrid">
             <Border
                 Background="{DynamicResource MainWindowEditorsIconBarBackgroundBrush}"

@@ -44,10 +44,10 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
         RegisterEditorDataTemplates();
         DataContextChanged += OnDataContextChanged;
         SizeChanged += (_, _) => UpdateIconBarLayout();
-        // A skin switch changes the frame's padding, which the icon bar mirrors on its content side.
+        // A skin switch changes the frame's padding (it comes from the ornament), which the icon bar mirrors on its content side.
         RootFrame.PropertyChanged += (_, e) =>
         {
-            if (e.Property == OrnamentFrame.PaddingProperty)
+            if (e.Property == OrnamentFrame.OrnamentProperty)
             {
                 UpdateIconBarLayout();
             }
