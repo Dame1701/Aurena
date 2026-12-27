@@ -5,6 +5,7 @@
 // -
 using Aurena.Audio.GStreamer;
 using Aurena.Audio.GStreamer.Native;
+using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Albums.Plugin.Tests;
@@ -17,6 +18,11 @@ internal static class NativeMedia
         try
         {
             _ = new GStreamerRuntime(NullLogger<GStreamerRuntime>.Instance);
+
+            // On Windows, GIO starts a scan of every registered application when it first loads, and while that
+            // runs a probe's discoverer can stall past its five-second timeout and report nothing. Let it finish
+            // once, up front, so the probe tests measure the probe and not GIO's start-up.
+            GioApplicationScan.WaitUntilDone();
             return true;
         }
         catch
