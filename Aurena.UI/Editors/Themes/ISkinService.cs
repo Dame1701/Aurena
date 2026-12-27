@@ -63,6 +63,12 @@ public interface ISkinService
     void RefreshAvailableSkins();
 
     /// <summary>
+    ///     Re-scans the skins folder and re-applies the active skin from disk, so added, removed and edited skins
+    ///     show without a restart. Raises <see cref="AvailableSkinsChanged" />. Call on the UI thread.
+    /// </summary>
+    void Rescan();
+
+    /// <summary>
     ///     Restores the built-in skins to their shipped state — repairing edited or broken bundled skins —
     ///     leaving user-authored skins untouched, then refreshes the picker and re-applies the active skin if
     ///     it was one of those restored. Returns the number of built-in skins restored.

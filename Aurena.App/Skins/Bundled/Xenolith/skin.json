@@ -1,0 +1,179 @@
+{
+  "name": "Xenolith",
+  "schemaVersion": 1,
+  "accent": "#A4D65E",
+  "colours": {
+    "dark": {
+      "MainWindowBackgroundBrush": "#040505",
+      "PanelBackgroundBrush": "#080A0A",
+      "MainWindowEditorsHeaderBackgroundBrush": "#1EA4D65E",
+      "MainWindowEditorsIconBarBackgroundBrush": "#00000000",
+      "MainWindowTabsHeaderBackgroundBrush": "#1EA4D65E",
+      "MainWindowTabsFooterBackgroundBrush": "#12A4D65E",
+      "ArtworkBackgroundBrush": "#070909",
+      "DividerForegroundBrush": "#343B37",
+      "SecondaryTextBrush": "#AEB7B1",
+      "TertiaryTextBrush": "#6B746F",
+      "ListBoxSelectedBrush": "accent",
+      "AurenaWindowDialogBorderBrush": "#343B37",
+      "AurenaWindowDialogTitleBackgroundBrush": "#1EA4D65E",
+      "AurenaTrackRowAlternateBrush": "#18AEB7B1"
+    },
+    "light": {
+      "MainWindowBackgroundBrush": "#E4DFD2",
+      "PanelBackgroundBrush": "#EEE9DD",
+      "MainWindowEditorsHeaderBackgroundBrush": "#1E6E7A3C",
+      "MainWindowEditorsIconBarBackgroundBrush": "#00000000",
+      "MainWindowTabsHeaderBackgroundBrush": "#1E6E7A3C",
+      "MainWindowTabsFooterBackgroundBrush": "#126E7A3C",
+      "ArtworkBackgroundBrush": "#E9E4D8",
+      "DividerForegroundBrush": "#8E8878",
+      "SecondaryTextBrush": "#4A473F",
+      "TertiaryTextBrush": "#77736A",
+      "ListBoxSelectedBrush": "accent",
+      "AurenaWindowDialogBorderBrush": "#8E8878",
+      "AurenaWindowDialogTitleBackgroundBrush": "#1E6E7A3C",
+      "AurenaTrackRowAlternateBrush": "#144A473F"
+    }
+  },
+  "fonts": {
+    "default": {
+      "face": "Tomorrow",
+      "sizes": {
+        "title": 26,
+        "subtitle": 22,
+        "heading": 18,
+        "body": 15,
+        "label": 14,
+        "caption": 12.5,
+        "description": 11.5,
+        "micro": 10
+      }
+    },
+    "mono": {
+      "face": "Major Mono Display",
+      "sizes": {
+        "body": 13,
+        "label": 12,
+        "caption": 11
+      }
+    }
+  },
+  "surfaces": {
+    "window": {
+      "image": "textures/xenolith-night.png",
+      "imageLight": "textures/xenolith-day.png",
+      "tile": false
+    },
+    "editor": {
+      "colour": {
+        "dark": "#080A0A",
+        "light": "#EEE9DD"
+      },
+      "opacity": {
+        "dark": 0.8,
+        "light": 0.8
+      }
+    },
+    "tabs": {
+      "colour": {
+        "dark": "#080A0A",
+        "light": "#EEE9DD"
+      },
+      "opacity": {
+        "dark": 0.74,
+        "light": 0.76
+      }
+    },
+    "transport": {
+      "colour": {
+        "dark": "#080A0A",
+        "light": "#EEE9DD"
+      },
+      "opacity": {
+        "dark": 0.74,
+        "light": 0.76
+      }
+    },
+    "card": {
+      "colour": {
+        "dark": "#0D100F",
+        "light": "#F4F0E6"
+      },
+      "opacity": {
+        "dark": 0.88,
+        "light": 0.86
+      }
+    },
+    "dialog": {
+      "colour": {
+        "dark": "#080A0A",
+        "light": "#EEE9DD"
+      },
+      "image": "textures/xenolith-night.png",
+      "imageLight": "textures/xenolith-day.png",
+      "tile": false,
+      "opacity": {
+        "dark": 0.15,
+        "light": 0.14
+      }
+    }
+  },
+  "border": {
+    "image": {
+      "source": "textures/xeno-frame-dark.png",
+      "sourceLight": "textures/xeno-frame-light.png",
+      "slice": 96,
+      "scale": 2,
+      "edges": "repeat"
+    },
+    "inset": 3,
+    "outline": false,
+    "cornerSize": 48,
+    "corner": "M 48,0 L 48,0",
+    "edge": "M -12.6,12 A 12.6,7 0 1 1 12.6,12 A 12.6,7 0 1 1 -12.6,12 Z M -8.4,9.2 C -15.4,6.4 -21,2.2 -25.2,-3.4 C -18.2,0.8 -12.6,5 -7,12 Z M 8.4,9.2 C 15.4,6.4 21,2.2 25.2,-3.4 C 18.2,0.8 12.6,5 7,12 Z M -9.8,12 C -4.2,9.9 4.2,9.9 9.8,12",
+    "edgeFill": "M -12.6,12 A 12.6,7 0 1 1 12.6,12 A 12.6,7 0 1 1 -12.6,12 Z M -8.4,9.2 C -15.4,6.4 -21,2.2 -25.2,-3.4 C -18.2,0.8 -12.6,5 -7,12 Z M 8.4,9.2 C 15.4,6.4 21,2.2 25.2,-3.4 C 18.2,0.8 12.6,5 7,12 Z",
+    "edgeSize": 56,
+    "pattern": {
+      "line": "M 0,5.5 C 2,3.5 3,1 5,-2.5 C 5.3,1.5 5.8,3.8 7.5,5.5 Z",
+      "fill": "M 0,5.5 C 2,3.5 3,1 5,-2.5 C 5.3,1.5 5.8,3.8 7.5,5.5 Z",
+      "size": 7.5,
+      "spacing": 44
+    },
+    "thickness": 0.9,
+    "stroke": {
+      "dark": "#050606",
+      "light": "#3A362E"
+    },
+    "fill": {
+      "dark": [
+        "#B9C0B8",
+        "#6E776F",
+        "#1E2420"
+      ],
+      "light": [
+        "#FFFDF6",
+        "#C9C2B0",
+        "#6E685A"
+      ],
+      "angle": 90,
+      "space": "shape"
+    },
+    "padding": 26,
+    "depth": 22,
+    "shadow": {
+      "colour": {
+        "dark": "#000000",
+        "light": "#5A5448"
+      },
+      "radius": 9,
+      "opacity": 0.7,
+      "x": 3,
+      "y": 6
+    }
+  },
+  "layout": {
+    "editorSide": "left",
+    "collapsedEditorWidth": 118
+  }
+}

@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Aurena.Core.Skins;
 
 /// <summary>
@@ -29,7 +32,11 @@ public sealed class SkinDefinition
 
     public SkinLayout? Layout { get; set; }
 
+    /// <summary>The frame border every shell panel uses unless <see cref="Borders" /> overrides it.</summary>
     public SkinBorder? Border { get; set; }
+
+    /// <summary>Per-panel borders; each falls back, field by field, to <see cref="Border" />.</summary>
+    public SkinBorders? Borders { get; set; }
 
     /// <summary>
     ///     Opacity the album/podcast/module grid artwork is drawn at, 0..1 (matching the surface
@@ -37,36 +44,6 @@ public sealed class SkinDefinition
     ///     Applied to every media grid tile's artwork; the rest of the tile (caption, backing) is unaffected.
     /// </summary>
     public double? GridArtworkOpacity { get; set; }
-}
-
-/// <summary>
-///     A vector frame border for the shell's panels, drawn by <c>OrnamentFrame</c>. A skin authors just the
-///     top-left corner (in a <see cref="CornerSize" /> box) and, optionally, a centre motif for the straight
-///     edges; the control mirrors the corner to all four and flexes the edges around the motif. Every field is
-///     optional — a missing one keeps the control's plain rounded-rectangle default. Paths are SVG path data.
-/// </summary>
-public sealed class SkinBorder
-{
-    /// <summary>Top-left corner outline, from (CornerSize,0) on the top edge to (0,CornerSize) on the left.</summary>
-    public string? Corner { get; set; }
-
-    /// <summary>Side of the square box the corner path is authored in.</summary>
-    public double? CornerSize { get; set; }
-
-    /// <summary>Centre motif for each edge, authored along the top edge from (-EdgeSize/2,0) to (EdgeSize/2,0).</summary>
-    public string? Edge { get; set; }
-
-    /// <summary>Extent the edge motif occupies along an edge (the gap the straight run leaves for it).</summary>
-    public double? EdgeSize { get; set; }
-
-    /// <summary>Inset in px of a concentric inner border (a "double line"); 0/absent = a single line.</summary>
-    public double? Gap { get; set; }
-
-    /// <summary>A per-corner accent (e.g. a screw / rivet), authored in the corner box, drawn once per corner.</summary>
-    public string? Accent { get; set; }
-
-    /// <summary>Content inset inside the border, so the panel's content clears the ornament.</summary>
-    public double? Padding { get; set; }
 }
 
 /// <summary>
@@ -99,6 +76,12 @@ public sealed class SkinSurfaces
 
     /// <summary>The section-panel cards (SectionPanelBackgroundBrush).</summary>
     public SkinSurface? Card { get; set; }
+
+    /// <summary>
+    ///     Dialog windows (AurenaWindowDialogBackgroundBrush). Always painted opaque: a plain colour ignores
+    ///     opacity, and an image is laid over a solid colour with opacity setting how strongly it shows.
+    /// </summary>
+    public SkinSurface? Dialog { get; set; }
 }
 
 public sealed class SkinSurface
@@ -128,10 +111,81 @@ public sealed class SkinSurface
     public bool Tile { get; set; }
 
     /// <summary>
-    ///     Fill opacity 0..1; below 1 reveals whatever is behind the surface — its own <see cref="Colour" />
-    ///     when one is set beneath an image, otherwise the surface painted behind it.
+    ///     Fill opacity 0..1 per theme variant; below 1 reveals whatever is behind the surface — its own
+    ///     <see cref="Colour" /> when one is set beneath an image, otherwise the surface painted behind it.
+    ///     Null (or a variant left out) is fully opaque.
     /// </summary>
-    public double Opacity { get; set; } = 1.0;
+    public SkinSurfaceOpacity? Opacity { get; set; }
+}
+
+/// <summary>
+///     A surface opacity per theme variant, written <c>{ "light": 0.3, "dark": 0.5 }</c>. A plain number sets
+///     both variants, so skins written before opacity was per variant still load.
+/// </summary>
+[JsonConverter(typeof(SkinSurfaceOpacityConverter))]
+public sealed class SkinSurfaceOpacity
+{
+    /// <summary>Light-variant opacity; null is fully opaque.</summary>
+    public double? Light { get; set; }
+
+    /// <summary>Dark-variant opacity; null is fully opaque.</summary>
+    public double? Dark { get; set; }
+}
+
+// Reads either form of surface opacity: a number (both variants) or a { light, dark } object.
+internal sealed class SkinSurfaceOpacityConverter : JsonConverter<SkinSurfaceOpacity>
+{
+    public override SkinSurfaceOpacity Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Number)
+        {
+            var both = reader.GetDouble();
+            return new SkinSurfaceOpacity { Light = both, Dark = both };
+        }
+
+        if (reader.TokenType != JsonTokenType.StartObject)
+        {
+            throw new JsonException("A surface opacity must be a number or an object with light and dark numbers.");
+        }
+
+        var opacity = new SkinSurfaceOpacity();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
+        {
+            var name = reader.GetString();
+            reader.Read();
+            double? value = reader.TokenType == JsonTokenType.Null ? null : reader.GetDouble();
+            if (string.Equals(name, "light", StringComparison.OrdinalIgnoreCase))
+            {
+                opacity.Light = value;
+            }
+            else if (string.Equals(name, "dark", StringComparison.OrdinalIgnoreCase))
+            {
+                opacity.Dark = value;
+            }
+            else
+            {
+                reader.Skip();
+            }
+        }
+
+        return opacity;
+    }
+
+    public override void Write(Utf8JsonWriter writer, SkinSurfaceOpacity value, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        if (value.Light is { } light)
+        {
+            writer.WriteNumber("light", light);
+        }
+
+        if (value.Dark is { } dark)
+        {
+            writer.WriteNumber("dark", dark);
+        }
+
+        writer.WriteEndObject();
+    }
 }
 
 /// <summary>

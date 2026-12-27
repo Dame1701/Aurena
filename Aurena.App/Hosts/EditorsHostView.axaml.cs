@@ -10,6 +10,7 @@ using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 
@@ -44,10 +45,13 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
         RegisterEditorDataTemplates();
         DataContextChanged += OnDataContextChanged;
         SizeChanged += (_, _) => UpdateIconBarLayout();
-        // A skin switch changes the frame's padding, which the icon bar mirrors on its content side.
+        // A skin switch changes the frame's padding (it comes from the ornament), which the icon bar mirrors on its content side.
+        // Keep the title on the frame's centre line whatever the icon bar, padding or editor side does to the header.
+        LayoutUpdated += (_, _) => CentreTitle();
+
         RootFrame.PropertyChanged += (_, e) =>
         {
-            if (e.Property == OrnamentFrame.PaddingProperty)
+            if (e.Property == OrnamentFrame.OrnamentProperty)
             {
                 UpdateIconBarLayout();
             }
@@ -115,12 +119,30 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
     // make the buttons snap sideways and briefly disturb the panel width as the grid remeasured near the end of
     // the collapse. Its margin (see IconBarPlacement) keeps the same outer inset open or collapsed, so the icons
     // never move sideways; only the content-side margin changes, animated by the XAML transition.
+    // A render transform, not a margin, so the shift never feeds back into layout. Only reset when it changes, as
+    // this runs after every layout pass.
+    private void CentreTitle()
+    {
+        if (ContentHeaderBorder.TranslatePoint(new Point(ContentHeaderBorder.Bounds.Width / 2.0, 0), RootFrame) is not { } centre)
+        {
+            return;
+        }
+
+        var offset = IconBarPlacement.TitleOffset(RootFrame.Bounds.Width, centre.X);
+        if (EditorTitle.RenderTransform is TranslateTransform current && Math.Abs(current.X - offset) < 0.5)
+        {
+            return;
+        }
+
+        EditorTitle.RenderTransform = new TranslateTransform(offset, 0);
+    }
+
     private void UpdateIconBarLayout()
     {
         Grid.SetColumn(IconBarBorder, _onRight ? 1 : 0);
 
         IconBarBorder.Margin = IconBarPlacement.Margin(
-            _collapsed, _onRight, RootFrame.Padding, CollapsedWidth, IconBarBorder.Bounds.Width);
+            _collapsed, _onRight, RootFrame.Padding, CollapsedWidth, IconBarBorder.Bounds.Width, RootFrame.OrnamentDepth);
         ContentBorder.IsHitTestVisible = !_collapsed;
     }
 

@@ -14,7 +14,10 @@
       "DividerForegroundBrush": "#7A6637",
       "SecondaryTextBrush": "#D8CDB4",
       "TertiaryTextBrush": "#8A7F6A",
-      "ListBoxSelectedBrush": "accent"
+      "ListBoxSelectedBrush": "accent",
+      "AurenaWindowDialogBorderBrush": "#7A6637",
+      "AurenaWindowDialogTitleBackgroundBrush": "#1CD4AF37",
+      "AurenaTrackRowAlternateBrush": "#18D8CDB4"
     }
   },
   "fonts": {
@@ -37,43 +40,105 @@
   },
   "surfaces": {
     "window": {
-      "image": "textures/ribbons.png",
+      "image": "textures/spy-desk.png",
       "tile": false
     },
     "tabs": {
       "colour": {
         "dark": "#0C0B09"
       },
-      "opacity": 0.62
+      "opacity": {
+        "dark": 0.62
+      }
     },
     "editor": {
       "image": "textures/carbon.png",
       "tile": true,
-      "opacity": 0.55
+      "opacity": {
+        "dark": 0.55
+      }
     },
     "transport": {
       "image": "textures/carbon.png",
       "tile": true,
-      "opacity": 0.55
+      "opacity": {
+        "dark": 0.55
+      }
     },
     "card": {
       "colour": {
         "dark": "#14120E"
       },
-      "opacity": 0.9
+      "opacity": {
+        "dark": 0.9
+      }
+    },
+    "dialog": {
+      "colour": {
+        "dark": "#0C0B09"
+      },
+      "image": "textures/spy-desk.png",
+      "tile": false,
+      "opacity": {
+        "dark": 0.5
+      }
     }
   },
   "border": {
-    "corner": "M 18,0 L 7,0 L 7,3 L 3,3 L 3,7 L 0,7 L 0,18",
-    "cornerSize": 18,
-    "edge": "M -26,0 L 26,0 M -16,7 L -7,7 M 7,7 L 16,7 M 0,3.5 L 3.5,7 L 0,10.5 L -3.5,7 Z",
-    "edgeSize": 52,
-    "gap": 3,
-    "accent": "M 12,9.5 L 14.5,12 L 12,14.5 L 9.5,12 Z",
-    "padding": 11
+    "image": {
+      "source": "textures/deco-frame.png",
+      "slice": 64,
+      "scale": 2,
+      "edges": "repeat"
+    },
+    "inset": 4,
+    "outline": false,
+    "depth": 18,
+    "cornerSize": 48,
+    "corner": "M 30,20 L 30,17 M 38,20 L 38,17 M 20,30 L 17,30 M 20,38 L 17,38",
+    "cornerFill": "M 20,20 L 46,20 L 46,23 L 23,23 L 23,46 L 20,46 Z",
+    "edge": "M -9,7 A 9,12 0 1 1 9,7 A 9,12 0 1 1 -9,7 Z M -3,4 A 3,3 0 1 1 3,4 A 3,3 0 1 1 -3,4 Z M -1.4,6 L 1.4,6 L 2.2,13 L -2.2,13 Z",
+    "edgeFill": "M -9,7 A 9,12 0 1 1 9,7 A 9,12 0 1 1 -9,7 Z M -3,4 A 3,3 0 1 1 3,4 A 3,3 0 1 1 -3,4 Z M -1.4,6 L 1.4,6 L 2.2,13 L -2.2,13 Z",
+    "edgeSize": 30,
+    "pattern": {
+      "fill": "M 0.00,17 A 0.9,0.9 0 1 1 1.80,17 A 0.9,0.9 0 1 1 0.00,17 Z M 7.00,16.3 L 11.50,16.3 L 11.50,17.7 L 7.00,17.7 Z M 13.30,17 A 0.9,0.9 0 1 1 15.10,17 A 0.9,0.9 0 1 1 13.30,17 Z M 16.90,16.3 L 21.40,16.3 L 21.40,17.7 L 16.90,17.7 Z M 23.20,16.3 L 27.70,16.3 L 27.70,17.7 L 23.20,17.7 Z M 32.90,17 A 0.9,0.9 0 1 1 34.70,17 A 0.9,0.9 0 1 1 32.90,17 Z M 39.90,17 A 0.9,0.9 0 1 1 41.70,17 A 0.9,0.9 0 1 1 39.90,17 Z M 43.50,17 A 0.9,0.9 0 1 1 45.30,17 A 0.9,0.9 0 1 1 43.50,17 Z M 47.10,17 A 0.9,0.9 0 1 1 48.90,17 A 0.9,0.9 0 1 1 47.10,17 Z M 60.10,16.3 L 64.60,16.3 L 64.60,17.7 L 60.10,17.7 Z M 66.40,16.3 L 70.90,16.3 L 70.90,17.7 L 66.40,17.7 Z M 72.70,16.3 L 77.20,16.3 L 77.20,17.7 L 72.70,17.7 Z M 82.40,16.3 L 86.90,16.3 L 86.90,17.7 L 82.40,17.7 Z M 88.70,17 A 0.9,0.9 0 1 1 90.50,17 A 0.9,0.9 0 1 1 88.70,17 Z M 95.70,17 A 0.9,0.9 0 1 1 97.50,17 A 0.9,0.9 0 1 1 95.70,17 Z M 99.30,16.3 L 103.80,16.3 L 103.80,17.7 L 99.30,17.7 Z M 105.60,17 A 0.9,0.9 0 1 1 107.40,17 A 0.9,0.9 0 1 1 105.60,17 Z M 109.20,17 A 0.9,0.9 0 1 1 111.00,17 A 0.9,0.9 0 1 1 109.20,17 Z M 116.20,16.3 L 120.70,16.3 L 120.70,17.7 L 116.20,17.7 Z M 122.50,17 A 0.9,0.9 0 1 1 124.30,17 A 0.9,0.9 0 1 1 122.50,17 Z M 126.10,16.3 L 130.60,16.3 L 130.60,17.7 L 126.10,17.7 Z M 132.40,16.3 L 136.90,16.3 L 136.90,17.7 L 132.40,17.7 Z",
+      "size": 142.1,
+      "spacing": 70
+    },
+    "thickness": 0.8,
+    "stroke": {
+      "dark": "#2A2008"
+    },
+    "fill": {
+      "dark": [
+        "#FFF1B8",
+        "#E2C063",
+        "#A07C26",
+        "#5E4612"
+      ],
+      "angle": 90,
+      "space": "shape"
+    },
+    "glow": {
+      "colour": {
+        "dark": "#D4AF37"
+      },
+      "radius": 6,
+      "opacity": 0.25
+    },
+    "shadow": {
+      "colour": {
+        "dark": "#000000"
+      },
+      "radius": 8,
+      "opacity": 0.7,
+      "x": 3,
+      "y": 5
+    },
+    "padding": 22
   },
   "layout": {
     "editorSide": "left",
-    "collapsedEditorWidth": 88
+    "collapsedEditorWidth": 110
   }
 }

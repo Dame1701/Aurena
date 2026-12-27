@@ -50,10 +50,20 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
     // Surface opacity is variant-independent, but each variant owns its own brush instance, so both are set.
     private static readonly ThemeVariant[] SkinVariants = [ThemeVariant.Light, ThemeVariant.Dark];
 
+    // The resource each shell frame reads its OrnamentStyle from, and the per-panel override that feeds it.
+    private static readonly (string Key, Func<SkinBorders?, SkinBorder?> Panel)[] OrnamentPanels =
+    [
+        ("AurenaTransportOrnament", borders => borders?.Transport),
+        ("AurenaEditorOrnament", borders => borders?.Editor),
+        ("AurenaTabsOrnament", borders => borders?.Tabs)
+    ];
+
     // Pristine values captured the first time each key/font is overridden (before the skin touches it).
     private readonly Dictionary<(ThemeVariant Variant, string Key), Color> _brushDefaults = new();
     private readonly Dictionary<string, FontFamily> _fontDefaults = new(StringComparer.Ordinal);
     private readonly Dictionary<string, double> _fontSizeDefaults = new(StringComparer.Ordinal);
+
+    private readonly Dictionary<string, Bitmap?> _borderBitmaps = new(StringComparer.Ordinal);
 
     private HashSet<string> _activeBorderKeys = new(StringComparer.Ordinal);
 
@@ -123,7 +133,8 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         _activeFontKeys = newFontKeys;
 
         ApplySurfaceImages(app, definition, skinFolder);
-        ApplyBorder(app, definition);
+        _borderBitmaps.Clear();
+        ApplyBorder(app, definition, skinFolder);
         ApplyGridArtwork(app, definition);
         ApplyFontSizes(app, definition);
 
@@ -143,6 +154,7 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
     {
         _currentAccent = accent;
         ApplyColourLayer(app, _activeDefinition);
+        ApplyBorder(app, _activeDefinition, _activeSkinFolder); // border brushes may be "accent"
     }
 
     private void ApplyColourLayer(Application app, SkinDefinition? definition)
@@ -270,7 +282,7 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
 
         if (definition?.Surfaces is { } surfaces)
         {
-            foreach (var (surface, _) in EnumerateSurfaces(surfaces))
+            foreach (var (surface, _) in EnumerateSurfaces(surfaces, definition.Colours))
             {
                 light |= surface.Colour?.Light is not null;
                 dark |= surface.Colour?.Dark is not null;
@@ -384,7 +396,7 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
     // the SectionPanel fill; panel is the shorthand for every panel surface — the general panel brush plus all
     // three shell frames — while editor/tabs/transport target one frame each. The frame-specific surfaces are
     // yielded after panel so, when both are set, they win on the shared key (last write per key wins).
-    private static IEnumerable<(SkinSurface Surface, string BrushKey)> EnumerateSurfaces(SkinSurfaces surfaces)
+    private static IEnumerable<(SkinSurface Surface, string BrushKey)> EnumerateSurfaces(SkinSurfaces surfaces, SkinColours? colours)
     {
         if (surfaces.Window is { } window)
         {
@@ -418,6 +430,36 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         {
             yield return (card, "SectionPanelBackgroundBrush");
         }
+
+        if (surfaces.Dialog is { } dialog)
+        {
+            yield return (OpaqueDialogSurface(dialog, colours), "AurenaWindowDialogBackgroundBrush");
+        }
+    }
+
+    // A dialog is a transparent window (so it can cast its own shadow), so its fill must be opaque or the desktop
+    // shows through it. A plain colour ignores opacity. An image is laid over a solid colour, the skin's own or
+    // else its panel or window colour for that variant, so opacity only fades the image towards that colour. A
+    // variant the skin doesn't style gets no fallback, so a dark-only skin doesn't become light-capable.
+    internal static SkinSurface OpaqueDialogSurface(SkinSurface dialog, SkinColours? colours)
+    {
+        var hasImage = (dialog.Image ?? dialog.ImageLight ?? dialog.ImageDark) is not null;
+        return new SkinSurface
+        {
+            Image = dialog.Image,
+            ImageLight = dialog.ImageLight,
+            ImageDark = dialog.ImageDark,
+            Tile = dialog.Tile,
+            Colour = new SkinSurfaceColour
+            {
+                Light = dialog.Colour?.Light ?? PaletteFill(colours?.Light),
+                Dark = dialog.Colour?.Dark ?? PaletteFill(colours?.Dark)
+            },
+            Opacity = hasImage ? dialog.Opacity : null
+        };
+
+        static string? PaletteFill(Dictionary<string, string>? palette) =>
+            palette?.GetValueOrDefault("PanelBackgroundBrush") ?? palette?.GetValueOrDefault("MainWindowBackgroundBrush");
     }
 
     // Repaints each image-less surface's fill per variant: a surface Colour sets the base outright, then
@@ -430,9 +472,8 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
             return;
         }
 
-        foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces))
+        foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces, definition.Colours))
         {
-            var opacity = Math.Clamp(surface.Opacity, 0.0, 1.0);
             foreach (var variant in SkinVariants)
             {
                 // A variant that paints an image here isn't touched — the image replaces the fill outright.
@@ -440,6 +481,8 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
                 {
                     continue;
                 }
+
+                var opacity = ResolveSurfaceOpacity(surface, variant);
 
                 // Nothing to do for a variant with neither a fill colour nor a fade.
                 var hasColour = TryResolveSurfaceColour(surface, variant, out var surfaceColour);
@@ -512,6 +555,10 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         : variant == ThemeVariant.Dark ? surface.ImageDark ?? surface.Image
         : surface.Image;
 
+    // A surface's opacity for one variant, clamped to 0..1; a variant the skin leaves out is fully opaque.
+    internal static double ResolveSurfaceOpacity(SkinSurface surface, ThemeVariant variant) =>
+        Math.Clamp((variant == ThemeVariant.Light ? surface.Opacity?.Light : surface.Opacity?.Dark) ?? 1.0, 0.0, 1.0);
+
     // Watch the app's actual theme variant once, so a light/dark toggle re-picks the variant's surface image.
     private void EnsureVariantWatch(Application app)
     {
@@ -542,7 +589,7 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         var newImageKeys = new HashSet<string>(StringComparer.Ordinal);
         if (definition?.Surfaces is { } surfaces && skinFolder is not null)
         {
-            foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces))
+            foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces, definition.Colours))
             {
                 if (ResolveSurfaceImage(surface, variant) is not { } relativePath)
                 {
@@ -550,7 +597,8 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
                 }
 
                 var background = TryResolveSurfaceColour(surface, variant, out var colour) ? colour : (Color?)null;
-                if (TryLoadSurfaceImage(skinFolder, relativePath, surface, background) is { } imageBrush)
+                var opacity = ResolveSurfaceOpacity(surface, variant);
+                if (TryLoadSurfaceImage(skinFolder, relativePath, surface.Tile, opacity, background) is { } imageBrush)
                 {
                     app.Resources[brushKey] = imageBrush;
                     newImageKeys.Add(brushKey);
@@ -562,7 +610,7 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         _activeImageKeys = newImageKeys;
     }
 
-    private ImageBrush? TryLoadSurfaceImage(string skinFolder, string relativePath, SkinSurface surface, Color? background)
+    private ImageBrush? TryLoadSurfaceImage(string skinFolder, string relativePath, bool tile, double opacity, Color? background)
     {
         var path = Path.Combine(skinFolder, relativePath);
         if (!File.Exists(path))
@@ -574,7 +622,6 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         try
         {
             var bitmap = new Bitmap(path);
-            var opacity = Math.Clamp(surface.Opacity, 0.0, 1.0);
 
             // A surface that names *both* a colour and an image paints the colour behind the image, so a
             // semi-transparent texture (or a low opacity) reveals the colour rather than the window backdrop.
@@ -606,7 +653,7 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
             {
                 Opacity = brushOpacity
             };
-            if (surface.Tile)
+            if (tile)
             {
                 // Fill (not None) makes each cell fully covered regardless of the image's DPI or the display
                 // scale, so tiles never leave a transparent gap; the cell is the image's own pixel size, so a
@@ -630,26 +677,55 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         }
     }
 
-    // A skin border sets app-root resources the shell's OrnamentFrame panels bind via DynamicResource: two
-    // sizes/one gap/one padding as plain values, and the corner / edge / accent outlines parsed from SVG path
-    // data into Geometry. Absent fields leave the resource unset, so the frame falls back to its plain default.
-    // Restored (like surface images) by removing the app-level entry on switch.
-    private void ApplyBorder(Application app, SkinDefinition? definition)
+    // A skin border becomes one OrnamentStyle resource per shell frame (the panel's own `borders` entry layered
+    // over the shared `border`), which the frames bind via DynamicResource. Absent = the resource is unset, so the
+    // frame draws its plain default. Restored (like surface images) by removing the app-level entry on switch.
+    private void ApplyBorder(Application app, SkinDefinition? definition, string? skinFolder)
     {
         var newKeys = new HashSet<string>(StringComparer.Ordinal);
-        if (definition?.Border is { } border)
+        if (definition is not null)
         {
-            SetGeometryResource(app, "AurenaOrnamentCornerGeometry", border.Corner, newKeys);
-            SetGeometryResource(app, "AurenaOrnamentEdgeGeometry", border.Edge, newKeys);
-            SetGeometryResource(app, "AurenaOrnamentCornerAccentGeometry", border.Accent, newKeys);
-            SetValueResource(app, "AurenaOrnamentCornerSize", border.CornerSize, newKeys);
-            SetValueResource(app, "AurenaOrnamentEdgeSize", border.EdgeSize, newKeys);
-            SetValueResource(app, "AurenaOrnamentBorderGap", border.Gap, newKeys);
-            SetValueResource(app, "AurenaOrnamentPadding", border.Padding is { } pad ? new Thickness(pad) : null, newKeys);
+            var builder = new OrnamentStyleBuilder(logger, _currentAccent, skinFolder, LoadBorderBitmap);
+            foreach (var (key, panel) in OrnamentPanels)
+            {
+                if (SkinBorder.Layer(panel(definition.Borders), definition.Border) is { } border)
+                {
+                    app.Resources[key] = builder.Build(border);
+                    newKeys.Add(key);
+                }
+            }
         }
 
         RestoreUntouched(_activeBorderKeys, newKeys, key => app.Resources.Remove(key));
         _activeBorderKeys = newKeys;
+    }
+
+    // Border images are shared across the three frames and across accent rebuilds, so each file loads once per apply.
+    private Bitmap? LoadBorderBitmap(string path)
+    {
+        if (_borderBitmaps.TryGetValue(path, out var cached))
+        {
+            return cached;
+        }
+
+        Bitmap? bitmap = null;
+        if (!File.Exists(path))
+        {
+            logger.LogWarning("Skin border image '{Path}' was not found; skipped", path);
+        }
+        else
+        {
+            try
+            {
+                bitmap = new Bitmap(path);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Failed to load skin border image '{Path}'; skipped", path);
+            }
+        }
+
+        return _borderBitmaps[path] = bitmap;
     }
 
     // A skin's gridArtworkOpacity (0..1) becomes AurenaGridArtworkOpacity, the opacity the CollectionTile
@@ -714,35 +790,6 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
             app.Resources[key] = value;
             tracked.Add(key);
         }
-    }
-
-    private void SetGeometryResource(Application app, string key, string? pathData, HashSet<string> tracked)
-    {
-        if (string.IsNullOrWhiteSpace(pathData))
-        {
-            return;
-        }
-
-        try
-        {
-            app.Resources[key] = Geometry.Parse(pathData);
-            tracked.Add(key);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Skin border path for '{Key}' is not valid geometry; skipped", key);
-        }
-    }
-
-    private static void SetValueResource(Application app, string key, object? value, HashSet<string> tracked)
-    {
-        if (value is null)
-        {
-            return;
-        }
-
-        app.Resources[key] = value;
-        tracked.Add(key);
     }
 
     private static void RestoreUntouched<T>(HashSet<T> previous, HashSet<T> current, Action<T> restore)

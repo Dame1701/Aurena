@@ -47,7 +47,7 @@ internal sealed class SkinService : ISkinService, IDisposable
     {
         _logger = loggerFactory.CreateLogger<SkinService>();
         _applier = new SkinApplier(loggerFactory.CreateLogger<SkinApplier>());
-        _watcher = new SkinFolderWatcher(dispatcher, ReloadFromDisk, loggerFactory.CreateLogger<SkinFolderWatcher>());
+        _watcher = new SkinFolderWatcher(dispatcher, Rescan, loggerFactory.CreateLogger<SkinFolderWatcher>());
         RefreshAvailableSkins();
     }
 
@@ -83,29 +83,33 @@ internal sealed class SkinService : ISkinService, IDisposable
 
     public void RefreshAvailableSkins()
     {
-        var names = new List<string>
-        {
-            DefaultSkinName
-        };
         try
         {
-            if (Directory.Exists(AurenaPaths.SkinsDirectory))
-            {
-                foreach (var dir in Directory.EnumerateDirectories(AurenaPaths.SkinsDirectory))
-                {
-                    if (File.Exists(Path.Combine(dir, ManifestFileName)))
-                    {
-                        names.Add(Path.GetFileName(dir));
-                    }
-                }
-            }
+            _available = ListSkins(AurenaPaths.SkinsDirectory);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to enumerate skins in {Directory}", AurenaPaths.SkinsDirectory);
+            _available = [DefaultSkinName];
+        }
+    }
+
+    // The picker's entries: Default first, then every folder holding a manifest in alphabetical order (the file
+    // system returns folders in no particular order). Pure file work, so it is unit tested directly against a
+    // temp skins folder.
+    internal static List<string> ListSkins(string skinsDirectory)
+    {
+        if (!Directory.Exists(skinsDirectory))
+        {
+            return [DefaultSkinName];
         }
 
-        _available = names;
+        var skins = Directory.EnumerateDirectories(skinsDirectory)
+            .Where(dir => File.Exists(Path.Combine(dir, ManifestFileName)))
+            .Select(dir => Path.GetFileName(dir))
+            .Order(StringComparer.CurrentCultureIgnoreCase);
+
+        return [DefaultSkinName, ..skins];
     }
 
     public int ResetBundledSkins()
@@ -253,9 +257,10 @@ internal sealed class SkinService : ISkinService, IDisposable
         }
     }
 
-    // Runs on the UI thread (posted by the watcher's debounce): refresh the picker, then re-apply the active
-    // skin so an in-place edit repaints. Idempotent — re-applying identical values is a no-op mutation.
-    private void ReloadFromDisk()
+    // Runs on the UI thread (the Refresh button, or posted by the watcher's debounce): refresh the picker, then
+    // re-apply the active skin so an in-place edit repaints. Idempotent — re-applying identical values is a
+    // no-op mutation.
+    public void Rescan()
     {
         RefreshAvailableSkins();
         AvailableSkinsChanged?.Invoke(this, EventArgs.Empty);
