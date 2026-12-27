@@ -112,7 +112,7 @@ public sealed class GStreamerPcmBridgeDescriptorLeakTests
         var opened = after.Except(before).Select(fd => $"{fd.Key} -> {fd.Value}");
 
         Assert.True(
-            leaked <= cycles / 4,
+            leaked <= DescriptorLeakTolerance.For(cycles),
             $"{cycles} {noun} leaked {leaked} file descriptors ({before.Count} → {immediately}, {after.Count} after {SettleTime.TotalSeconds:0} s). Every pipeline and every "
             + "bus reference must be released — a leak here walks descriptor numbers past FD_SETSIZE and "
             + "starves the GLib main loop, which is what silently kills the VU meter."

@@ -102,7 +102,7 @@ public sealed class GStreamerPipelineDescriptorLeakTests : IDisposable
         // Deliberately no forced collection: the production symptom is a process that never gets round to
         // reclaiming these, so the release has to be deterministic.
         Assert.True(
-            leaked <= Cycles / 4,
+            leaked <= DescriptorLeakTolerance.For(Cycles),
             $"{Cycles} encodes leaked {leaked} file descriptors ({before} → {after}). Every pipeline and every "
             + "bus reference must be released — a leak here walks descriptor numbers past "
             + "FD_SETSIZE and starves the GLib main loop, which silently kills bus dispatch.");
