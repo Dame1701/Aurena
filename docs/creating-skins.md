@@ -405,6 +405,7 @@ exactly as it always did. All paths are **SVG path data**.
 | `padding` | number (px) | Content inset inside the border, so panel content clears the ornament. |
 | `inset` | number (px) | Draws the whole frame (fill, image, lines, pattern) this far in from the panel's edge, leaving a margin that a corner or accent shape can overhang by being authored at negative coordinates. Count it in `padding`. Default `0`. Clockwork uses it so its corner cogs protrude beyond the brass plate. |
 | `outline` | boolean | Whether to draw the frame's straight outline (the runs between the corners, and the inner `gap` line). `false` leaves only the shapes, for a border `image` that draws its own edges, so the lines don't cut across shapes laid over it. Default `true`. |
+| `depth` | number (px) | How far the ornament visibly reaches in from the panel's edge. The editor's icon bar uses it to leave the same visible gap on its content side as the frame leaves on its outer side. Default: `inset` + `gap` + `thickness`, which suits line frames; set it for a border `image`, whose visible band the app can't measure. |
 | `thickness` | number (px) | Stroke width. Default `1`. |
 | `corners` | object | Per-corner overrides, see below. |
 | `pattern` | object | A motif tiled along the straight edges, see below. |
@@ -421,7 +422,9 @@ exactly as it always did. All paths are **SVG path data**.
 A **brush** is `{ "light": V, "dark": V, "angle": 90 }`. Each `V` is a colour (`#RRGGBB`, `#RRGGBBAA` or
 `"accent"`) or an **array** of colours, which makes a linear gradient with evenly spaced stops across the
 frame. `angle` is in degrees: `0` runs left to right, `90` (the default) top to bottom. Leave a variant
-out and the brush is absent for that variant.
+out and the brush is absent for that variant. Add `"space": "shape"` and a gradient spans each placed shape on its own rather than the whole
+frame, so every motif is shaded individually; the direction still follows the frame, so a mirrored corner or
+rotated edge motif is lit from the same side as the rest. Xenolith shades its bone vertebrae and thorns this way.
 
 **`corners`**: keys `topLeft`, `topRight`, `bottomRight`, `bottomLeft`, each `{ "line": path, "fill": path }`.
 Author each one exactly like `corner` (top-left orientation, in the `cornerSize` box); it is mirrored into
@@ -678,6 +681,6 @@ Among the seeded skins, these are complete, working examples worth copying from:
 - **Meridian** — dark-only, ice-cyan accent, a lit planetary horizon backdrop, a ruler-scale border built from a repeating tick `pattern` with filled pointers and a faint instrument glow, Michroma with Martian Mono.
 - **Phosphor** — light **and** dark, phosphor-green: a CRT terminal (glowing dot-matrix boot screen behind scanlined glass panels) by night, green-bar printer paper by day; a pixel-staircase border with filled status lights and a phosphor `glow`, VT323 mono font.
 - **Sovereign** — dark-only, gold accent, guilloche ribbons on black, an Art Deco border in a gold-leaf gradient with filled diamonds (the transport adds a pinstripe via `borders`), Cinzel with DM Mono.
-- **Xenolith** — light **and** dark, bioluminescent teal accent: an alien membrane of glowing cells and spores with a glyph sigil in an invented script; the showcase for frames v2 — a gradient, glowing border whose four `corners` all differ, alien eyes at the edge centres, a spore `pattern`, and per-panel `borders` (a calmer editor, a brighter transport with smaller corners). Tomorrow with Major Mono Display.
+- **Xenolith** — light **and** dark, acid-green accent: an original biomechanical wall of spinal columns, rib arches, glossy ribbed hoses and a receding ribbed tunnel, in gunmetal by night and carved ivory bone by day. Its frame is a 9-slice ribbed-hose `image` with a different vertebra cluster painted into each corner, a vector vertebra at each edge centre and a repeating thorn `pattern`, with a shadow `glow` and `outline` off. Tomorrow with Major Mono Display.
 
 Find them in your `skins/` folder after first launch.
