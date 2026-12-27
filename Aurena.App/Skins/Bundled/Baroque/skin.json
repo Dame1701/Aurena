@@ -154,15 +154,17 @@
       "angle": 90,
       "space": "shape"
     },
-    "glow": {
+    "padding": 25,
+    "shadow": {
       "colour": {
         "dark": "#000000",
         "light": "#3A2410"
       },
-      "radius": 6,
-      "opacity": 0.6
-    },
-    "padding": 25
+      "radius": 9,
+      "opacity": 0.75,
+      "x": 3,
+      "y": 6
+    }
   },
   "layout": {
     "editorSide": "left",

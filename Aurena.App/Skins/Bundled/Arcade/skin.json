@@ -138,6 +138,16 @@
       },
       "radius": 12,
       "opacity": 0.85
+    },
+    "shadow": {
+      "colour": {
+        "dark": "#000000",
+        "light": "#1E2A4A"
+      },
+      "radius": 0,
+      "opacity": 0.5,
+      "x": 3,
+      "y": 3
     }
   },
   "layout": {

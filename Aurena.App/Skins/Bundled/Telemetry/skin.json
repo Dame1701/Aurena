@@ -91,7 +91,16 @@
     "edgeSize": 60,
     "gap": 0,
     "accent": "M 6.5,10 A 3.5,3.5 0 1 0 13.5,10 A 3.5,3.5 0 1 0 6.5,10 M 8.3,10 L 11.7,10 M 10,8.3 L 10,11.7",
-    "padding": 12
+    "padding": 12,
+    "shadow": {
+      "colour": {
+        "dark": "#000000"
+      },
+      "radius": 8,
+      "opacity": 0.6,
+      "x": 3,
+      "y": 5
+    }
   },
   "layout": {
     "editorSide": "right",
