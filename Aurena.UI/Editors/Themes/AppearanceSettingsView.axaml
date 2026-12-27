@@ -113,6 +113,18 @@
             </common:SettingRow>
 
             <common:SettingRow
+                Description="Look in the skins folder again for added or removed skins, and reload the current skin's files"
+                Title="Refresh skins">
+                <Button
+                    Height="{StaticResource StandardControlHeight}"
+                    ToolTip.Tip="Refresh skins"
+                    Width="{StaticResource StandardControlHeight}"
+                    x:Name="RefreshSkinsButton">
+                    <common:AppIcon Kind="{icons:Phosphor ArrowCounterClockwise}" Size="Large" />
+                </Button>
+            </common:SettingRow>
+
+            <common:SettingRow
                 Description="Restore the built-in skins to their original state. Your own skins are kept"
                 Title="Reset built-in skins">
                 <Button
@@ -120,7 +132,7 @@
                     ToolTip.Tip="Restore the built-in skins"
                     Width="{StaticResource StandardControlHeight}"
                     x:Name="ResetSkinsButton">
-                    <common:AppIcon Kind="{icons:Phosphor ArrowCounterClockwise}" Size="Large" />
+                    <common:AppIcon Kind="{icons:Phosphor ArrowUUpLeft}" Size="Large" />
                 </Button>
             </common:SettingRow>
         </StackPanel>

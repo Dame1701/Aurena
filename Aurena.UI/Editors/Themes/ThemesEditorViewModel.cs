@@ -340,6 +340,21 @@ public class ThemesEditorViewModel : EditorViewModel
     }
 
     /// <summary>
+    ///     Re-reads the skins folder: new skins join the picker, deleted ones leave it (a deleted active skin
+    ///     falls back to Default), and the active skin's edited files re-apply. The accent mode is kept, but
+    ///     re-resolved so an edited skin accent shows.
+    /// </summary>
+    public void RefreshSkins()
+    {
+        _transition.Run(() =>
+        {
+            _skinService.Rescan();
+            this.RaisePropertyChanged(nameof(CanUseSkinAccent));
+            ApplyAccentForMode(_selectedAccentMode);
+        });
+    }
+
+    /// <summary>
     ///     Imports a downloaded <c>.skin</c> pack, then — on success — refreshes the picker and selects the
     ///     new skin so it applies immediately. Re-importing the active skin (an overwrite) re-applies it in
     ///     place, since the selection itself hasn't changed. The result is returned so the view can report the

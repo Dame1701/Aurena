@@ -14,7 +14,10 @@
       "DividerForegroundBrush": "#5C7A74",
       "SecondaryTextBrush": "#E3DCC2",
       "TertiaryTextBrush": "#93A8A0",
-      "ListBoxSelectedBrush": "accent"
+      "ListBoxSelectedBrush": "accent",
+      "AurenaWindowDialogBorderBrush": "#5C7A74",
+      "AurenaWindowDialogTitleBackgroundBrush": "#E6182522",
+      "AurenaTrackRowAlternateBrush": "#18E3DCC2"
     }
   },
   "fonts": {
@@ -37,29 +40,49 @@
       },
       "image": "textures/wall.png",
       "tile": false,
-      "opacity": 0.6
+      "opacity": {
+        "dark": 0.6
+      }
     },
     "tabs": {
       "colour": {
         "dark": "#08121A"
       },
-      "opacity": 0.55
+      "opacity": {
+        "dark": 0.55
+      }
     },
     "editor": {
       "image": "textures/console.png",
       "tile": true,
-      "opacity": 0.4
+      "opacity": {
+        "dark": 0.4
+      }
     },
     "transport": {
       "image": "textures/console.png",
       "tile": true,
-      "opacity": 0.4
+      "opacity": {
+        "dark": 0.4
+      }
     },
     "card": {
       "colour": {
         "dark": "#2C413D"
       },
-      "opacity": 0.92
+      "opacity": {
+        "dark": 0.92
+      }
+    },
+    "dialog": {
+      "colour": {
+        "dark": "#08121A"
+      },
+      "image": "textures/wall.png",
+      "tile": false,
+      "opacity": {
+        "dark": 0.45
+      }
     }
   },
   "border": {
@@ -69,7 +92,16 @@
     "edgeSize": 60,
     "gap": 0,
     "accent": "M 6.5,10 A 3.5,3.5 0 1 0 13.5,10 A 3.5,3.5 0 1 0 6.5,10 M 8.3,10 L 11.7,10 M 10,8.3 L 10,11.7",
-    "padding": 12
+    "padding": 12,
+    "shadow": {
+      "colour": {
+        "dark": "#000000"
+      },
+      "radius": 8,
+      "opacity": 0.6,
+      "x": 3,
+      "y": 5
+    }
   },
   "layout": {
     "editorSide": "right",

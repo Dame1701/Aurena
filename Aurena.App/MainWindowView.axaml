@@ -26,20 +26,14 @@
         -->
         <Panel Grid.Row="{CompiledBinding TransportRow}">
             <!-- The transport frame's border is drawn by OrnamentFrame; a skin's `border` block supplies the
-                 corner/edge/accent geometry + gap/padding via the AurenaOrnament* resources (absent = a plain
-                 rounded-rect border, matching the editor/tabs frames). -->
+                 style via the AurenaTransportOrnament resource (absent = a plain rounded-rect border, matching
+                 the editor/tabs frames). -->
             <common:OrnamentFrame
                 FrameBackground="{DynamicResource MainWindowTransportBackgroundBrush}"
                 BorderBrush="{DynamicResource DividerForegroundBrush}"
-                BorderGap="{DynamicResource AurenaOrnamentBorderGap}"
                 BorderThickness="1"
-                CornerAccentGeometry="{DynamicResource AurenaOrnamentCornerAccentGeometry}"
-                CornerGeometry="{DynamicResource AurenaOrnamentCornerGeometry}"
                 CornerRadius="5"
-                CornerSize="{DynamicResource AurenaOrnamentCornerSize}"
-                EdgeGeometry="{DynamicResource AurenaOrnamentEdgeGeometry}"
-                EdgeSize="{DynamicResource AurenaOrnamentEdgeSize}"
-                Padding="{DynamicResource AurenaOrnamentPadding}">
+                Ornament="{DynamicResource AurenaTransportOrnament}">
                 <common:PlayerTransportView DataContext="{CompiledBinding PlayerTransportViewModel}" />
             </common:OrnamentFrame>
         </Panel>

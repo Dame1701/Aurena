@@ -14,7 +14,10 @@
       "DividerForegroundBrush": "#2A4256",
       "SecondaryTextBrush": "#A9C3D6",
       "TertiaryTextBrush": "#5E7A90",
-      "ListBoxSelectedBrush": "accent"
+      "ListBoxSelectedBrush": "accent",
+      "AurenaWindowDialogBorderBrush": "#2A4256",
+      "AurenaWindowDialogTitleBackgroundBrush": "#186EE7F9",
+      "AurenaTrackRowAlternateBrush": "#18A9C3D6"
     }
   },
   "fonts": {
@@ -44,35 +47,80 @@
       "colour": {
         "dark": "#0A111B"
       },
-      "opacity": 0.72
+      "opacity": {
+        "dark": 0.72
+      }
     },
     "tabs": {
       "colour": {
         "dark": "#0A111B"
       },
-      "opacity": 0.72
+      "opacity": {
+        "dark": 0.72
+      }
     },
     "transport": {
       "colour": {
         "dark": "#0A111B"
       },
-      "opacity": 0.6
+      "opacity": {
+        "dark": 0.6
+      }
     },
     "card": {
       "colour": {
         "dark": "#0F1A27"
       },
-      "opacity": 0.8
+      "opacity": {
+        "dark": 0.8
+      }
+    },
+    "dialog": {
+      "colour": {
+        "dark": "#0A111B"
+      },
+      "image": "textures/meridian.png",
+      "tile": false,
+      "opacity": {
+        "dark": 0.6
+      }
     }
   },
   "border": {
     "corner": "M 16,0 L 6,0 L 0,6 L 0,16",
     "cornerSize": 16,
-    "edge": "M -24,0 L 24,0 M -20,0 L -20,4 M -16,0 L -16,4 M -12,0 L -12,4 M -8,0 L -8,4 M -4,0 L -4,4 M 0,0 L 0,4 M 4,0 L 4,4 M 8,0 L 8,4 M 12,0 L 12,4 M 16,0 L 16,4 M 20,0 L 20,4",
-    "edgeSize": 48,
+    "edge": "M -6,0 L 6,0",
+    "edgeSize": 16,
     "gap": 4,
-    "accent": "M 13,10 L 13,16 M 10,13 L 16,13",
-    "padding": 8
+    "padding": 8,
+    "edgeFill": "M -5,0 L 5,0 L 0,8 Z",
+    "pattern": {
+      "line": "M 0,0 L 0,8 M 8,0 L 8,4 M 16,0 L 16,4 M 24,0 L 24,4 M 32,0 L 32,4",
+      "size": 40
+    },
+    "stroke": {
+      "dark": "#4FA9BC"
+    },
+    "fill": {
+      "dark": "#9BEFFB"
+    },
+    "glow": {
+      "colour": {
+        "dark": "#6EE7F9"
+      },
+      "radius": 10,
+      "opacity": 0.7
+    },
+    "accentFill": "M 11,11 L 15,11 L 15,15 L 11,15 Z",
+    "shadow": {
+      "colour": {
+        "dark": "#000000"
+      },
+      "radius": 8,
+      "opacity": 0.55,
+      "x": 2,
+      "y": 4
+    }
   },
   "layout": {
     "transportPosition": "top",

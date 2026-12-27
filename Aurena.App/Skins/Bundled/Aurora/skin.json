@@ -1,20 +1,23 @@
 {
   "name": "Aurora",
   "schemaVersion": 1,
-  "accent": "#E035F2",
+  "accent": "#4FE8B0",
   "colours": {
     "dark": {
-      "MainWindowBackgroundBrush": "#0A0B14",
-      "PanelBackgroundBrush": "#12141F",
-      "MainWindowEditorsHeaderBackgroundBrush": "#1100FFFF",
-      "MainWindowEditorsIconBarBackgroundBrush": "#1100FFFF",
-      "MainWindowTabsHeaderBackgroundBrush": "#1100FFFF",
-      "MainWindowTabsFooterBackgroundBrush": "#1100FFFF",
-      "ArtworkBackgroundBrush": "#0D0F18",
-      "DividerForegroundBrush": "#262A3D",
-      "SecondaryTextBrush": "#9CA3C4",
-      "TertiaryTextBrush": "#6B7196",
-      "ListBoxSelectedBrush": "accent"
+      "MainWindowBackgroundBrush": "#04060D",
+      "PanelBackgroundBrush": "#0A0F1C",
+      "MainWindowEditorsHeaderBackgroundBrush": "#184FE8B0",
+      "MainWindowEditorsIconBarBackgroundBrush": "#0A4FE8B0",
+      "MainWindowTabsHeaderBackgroundBrush": "#184FE8B0",
+      "MainWindowTabsFooterBackgroundBrush": "#0A4FE8B0",
+      "ArtworkBackgroundBrush": "#070B16",
+      "DividerForegroundBrush": "#26384F",
+      "SecondaryTextBrush": "#A9C6CC",
+      "TertiaryTextBrush": "#647C8E",
+      "ListBoxSelectedBrush": "accent",
+      "AurenaWindowDialogBorderBrush": "#26384F",
+      "AurenaWindowDialogTitleBackgroundBrush": "#184FE8B0",
+      "AurenaTrackRowAlternateBrush": "#18A9C6CC"
     }
   },
   "fonts": {
@@ -26,39 +29,93 @@
     }
   },
   "surfaces": {
-    "editor": {
+    "window": {
       "image": "textures/aurora.png",
-      "tile": true,
-      "opacity": 0.4
+      "tile": false
+    },
+    "editor": {
+      "colour": {
+        "dark": "#0A0F1C"
+      },
+      "opacity": {
+        "dark": 0.74
+      }
     },
     "tabs": {
-      "image": "textures/aurora.png",
-      "tile": true,
-      "opacity": 0.4
+      "colour": {
+        "dark": "#0A0F1C"
+      },
+      "opacity": {
+        "dark": 0.7
+      }
     },
     "transport": {
-      "image": "textures/aurora.png",
-      "tile": true,
-      "opacity": 0.4
+      "colour": {
+        "dark": "#0A0F1C"
+      },
+      "opacity": {
+        "dark": 0.62
+      }
     },
     "card": {
       "colour": {
-        "dark": "#171A28"
+        "dark": "#101828"
       },
-      "opacity": 0.88
+      "opacity": {
+        "dark": 0.82
+      }
+    },
+    "dialog": {
+      "colour": {
+        "dark": "#0A0F1C"
+      },
+      "image": "textures/aurora.png",
+      "tile": false,
+      "opacity": {
+        "dark": 0.45
+      }
     }
   },
   "border": {
-    "corner": "M 14,0 L 5,0 A 5,5 0 0 0 0,5 L 0,14",
-    "cornerSize": 14,
-    "edge": "M -20,0 C -15,0 -14,7 -10,7 C -6,7 -4,1 0,1 C 4,1 6,7 10,7 C 14,7 15,0 20,0",
-    "edgeSize": 40,
-    "gap": 4,
-    "accent": "M 10,6 L 11.4,8.6 L 14,10 L 11.4,11.4 L 10,14 L 8.6,11.4 L 6,10 L 8.6,8.6 Z",
-    "padding": 6
+    "corner": "M 16,0 L 7,0 A 7,7 0 0 0 0,7 L 0,16",
+    "cornerSize": 16,
+    "edge": "M -26,0 C -16,0 -13,5 -5,5 C 1,5 4,2 11,2 C 18,2 20,0 26,0",
+    "edgeSize": 52,
+    "gap": 3,
+    "padding": 8,
+    "edgeFill": "M 0,7 L 1.1,9.4 L 3.5,10.5 L 1.1,11.6 L 0,14 L -1.1,11.6 L -3.5,10.5 L -1.1,9.4 Z",
+    "accentFill": "M 12,6.5 L 13.4,10.6 L 17.5,12 L 13.4,13.4 L 12,17.5 L 10.6,13.4 L 6.5,12 L 10.6,10.6 Z",
+    "thickness": 1.2,
+    "stroke": {
+      "dark": [
+        "#4FE8B0",
+        "#3FB6E0",
+        "#A97BFF"
+      ],
+      "angle": 0
+    },
+    "fill": {
+      "dark": "#E8FFF6"
+    },
+    "glow": {
+      "colour": {
+        "dark": "#4FE8B0"
+      },
+      "radius": 14,
+      "opacity": 0.85
+    },
+    "shadow": {
+      "colour": {
+        "dark": "#000000"
+      },
+      "radius": 8,
+      "opacity": 0.6,
+      "x": 3,
+      "y": 5
+    }
   },
   "layout": {
     "editorSide": "left",
-    "collapsedEditorWidth": 76
+    "collapsedEditorWidth": 82
   }
 }

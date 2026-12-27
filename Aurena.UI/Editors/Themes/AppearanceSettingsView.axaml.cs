@@ -38,6 +38,13 @@ internal partial class AppearanceSettingsView : ReactiveUserControl<ThemesEditor
 
             Observable
                 .FromEventPattern<RoutedEventArgs>(
+                    h => RefreshSkinsButton.Click += h,
+                    h => RefreshSkinsButton.Click -= h)
+                .Subscribe(_ => ViewModel?.RefreshSkins(), ex => Log.Logger.Error(ex, "Refresh skins failed"))
+                .DisposeWith(disposables);
+
+            Observable
+                .FromEventPattern<RoutedEventArgs>(
                     h => ImportSkinButton.Click += h,
                     h => ImportSkinButton.Click -= h)
                 .SelectMany(_ => Observable.FromAsync(HandleBrowseImportAsync))

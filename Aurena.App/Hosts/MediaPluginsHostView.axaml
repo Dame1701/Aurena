@@ -42,15 +42,9 @@
     <common:OrnamentFrame
         FrameBackground="{DynamicResource MainWindowTabAreaBackgroundBrush}"
         BorderBrush="{DynamicResource DividerForegroundBrush}"
-        BorderGap="{DynamicResource AurenaOrnamentBorderGap}"
         BorderThickness="1"
-        CornerAccentGeometry="{DynamicResource AurenaOrnamentCornerAccentGeometry}"
-        CornerGeometry="{DynamicResource AurenaOrnamentCornerGeometry}"
         CornerRadius="5"
-        CornerSize="{DynamicResource AurenaOrnamentCornerSize}"
-        EdgeGeometry="{DynamicResource AurenaOrnamentEdgeGeometry}"
-        EdgeSize="{DynamicResource AurenaOrnamentEdgeSize}"
-        Padding="{DynamicResource AurenaOrnamentPadding}">
+        Ornament="{DynamicResource AurenaTabsOrnament}">
         <Grid MinWidth="200" RowDefinitions="Auto,*">
 
             <!--  Header bar (tabs + search). Kept permanently in layout so entering the track view does
