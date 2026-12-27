@@ -76,6 +76,12 @@ public sealed class SkinSurfaces
 
     /// <summary>The section-panel cards (SectionPanelBackgroundBrush).</summary>
     public SkinSurface? Card { get; set; }
+
+    /// <summary>
+    ///     Dialog windows (AurenaWindowDialogBackgroundBrush). Always painted opaque: a plain colour ignores
+    ///     opacity, and an image is laid over a solid colour with opacity setting how strongly it shows.
+    /// </summary>
+    public SkinSurface? Dialog { get; set; }
 }
 
 public sealed class SkinSurface

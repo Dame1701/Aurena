@@ -282,7 +282,7 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
 
         if (definition?.Surfaces is { } surfaces)
         {
-            foreach (var (surface, _) in EnumerateSurfaces(surfaces))
+            foreach (var (surface, _) in EnumerateSurfaces(surfaces, definition.Colours))
             {
                 light |= surface.Colour?.Light is not null;
                 dark |= surface.Colour?.Dark is not null;
@@ -396,7 +396,7 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
     // the SectionPanel fill; panel is the shorthand for every panel surface — the general panel brush plus all
     // three shell frames — while editor/tabs/transport target one frame each. The frame-specific surfaces are
     // yielded after panel so, when both are set, they win on the shared key (last write per key wins).
-    private static IEnumerable<(SkinSurface Surface, string BrushKey)> EnumerateSurfaces(SkinSurfaces surfaces)
+    private static IEnumerable<(SkinSurface Surface, string BrushKey)> EnumerateSurfaces(SkinSurfaces surfaces, SkinColours? colours)
     {
         if (surfaces.Window is { } window)
         {
@@ -430,6 +430,36 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         {
             yield return (card, "SectionPanelBackgroundBrush");
         }
+
+        if (surfaces.Dialog is { } dialog)
+        {
+            yield return (OpaqueDialogSurface(dialog, colours), "AurenaWindowDialogBackgroundBrush");
+        }
+    }
+
+    // A dialog is a transparent window (so it can cast its own shadow), so its fill must be opaque or the desktop
+    // shows through it. A plain colour ignores opacity. An image is laid over a solid colour, the skin's own or
+    // else its panel or window colour for that variant, so opacity only fades the image towards that colour. A
+    // variant the skin doesn't style gets no fallback, so a dark-only skin doesn't become light-capable.
+    internal static SkinSurface OpaqueDialogSurface(SkinSurface dialog, SkinColours? colours)
+    {
+        var hasImage = (dialog.Image ?? dialog.ImageLight ?? dialog.ImageDark) is not null;
+        return new SkinSurface
+        {
+            Image = dialog.Image,
+            ImageLight = dialog.ImageLight,
+            ImageDark = dialog.ImageDark,
+            Tile = dialog.Tile,
+            Colour = new SkinSurfaceColour
+            {
+                Light = dialog.Colour?.Light ?? PaletteFill(colours?.Light),
+                Dark = dialog.Colour?.Dark ?? PaletteFill(colours?.Dark)
+            },
+            Opacity = hasImage ? dialog.Opacity : null
+        };
+
+        static string? PaletteFill(Dictionary<string, string>? palette) =>
+            palette?.GetValueOrDefault("PanelBackgroundBrush") ?? palette?.GetValueOrDefault("MainWindowBackgroundBrush");
     }
 
     // Repaints each image-less surface's fill per variant: a surface Colour sets the base outright, then
@@ -442,7 +472,7 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
             return;
         }
 
-        foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces))
+        foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces, definition.Colours))
         {
             foreach (var variant in SkinVariants)
             {
@@ -559,7 +589,7 @@ internal sealed class SkinApplier(ILogger<SkinApplier> logger) : IDisposable
         var newImageKeys = new HashSet<string>(StringComparer.Ordinal);
         if (definition?.Surfaces is { } surfaces && skinFolder is not null)
         {
-            foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces))
+            foreach (var (surface, brushKey) in EnumerateSurfaces(surfaces, definition.Colours))
             {
                 if (ResolveSurfaceImage(surface, variant) is not { } relativePath)
                 {

@@ -56,7 +56,7 @@ public sealed class BundledSkinsTests
         var folder = Path.Combine(BundledSkinsDirectory(), skinName);
         var (_, definition, _) = SkinService.ResolveSkin(BundledSkinsDirectory(), skinName);
         var surfaces = definition!.Surfaces;
-        var images = new[] { surfaces?.Window, surfaces?.Editor, surfaces?.Tabs, surfaces?.Transport, surfaces?.Card }
+        var images = new[] { surfaces?.Window, surfaces?.Editor, surfaces?.Tabs, surfaces?.Transport, surfaces?.Card, surfaces?.Dialog }
             .SelectMany(s => new[] { s?.Image, s?.ImageLight, s?.ImageDark })
             .Concat(PanelBorders(definition).SelectMany(b => new[] { b.Image?.Source, b.Image?.SourceLight }))
             .OfType<string>();
