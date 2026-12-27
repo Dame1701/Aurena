@@ -33,7 +33,7 @@ directory:
 | macOS    | `~/Library/Application Support/Aurena.App/skins/` |
 | Linux    | `~/.local/share/Aurena.App/skins/` |
 
-On first launch Aurena seeds this folder with the bundled example skins (**Arcade**, **Aurora**, **Baroque**,
+On first launch Aurena seeds this folder with the bundled example skins (**Arcade**, **Aurora**, **Baroque**, **Xenolith**,
 **Clockwork**, **Ember**, **Phosphor** and more) — open any of them to see a complete, working skin. Installing a skin is
 just dropping its folder in here; the skin's **name in the picker is its folder name**.
 
@@ -383,11 +383,15 @@ Solid per-variant surface fills (no image), more see-through by day than by nigh
 
 ### `border`
 
-An optional **vector ornament frame** drawn around the shell's panels. You author just the
-**top-left corner** (inside a square `cornerSize` box); the control mirrors it to all four corners
-and flexes the straight edges to fit. Optionally add a centre **edge motif**, a per-corner **accent**
-(a screw / rivet / star), a **double line**, and content **padding**. Every field is optional; a
-missing one keeps the plain rounded-rectangle default. All paths are **SVG path data**.
+An optional **vector ornament frame** drawn around the shell's three panels (editor, tabs, transport).
+You author just the **top-left corner** (inside a square `cornerSize` box); the control mirrors it to all
+four corners and flexes the straight edges to fit. On top of that you can add a centre **edge motif**, a
+per-corner **accent**, a **double line**, **filled** shapes, **gradient** colours, a **glow**, a **tiled
+pattern**, a **9-slice image**, and a **different border per panel**. Every field is optional; a missing
+one keeps the plain rounded-rectangle default, and a skin that sets none of the newer fields renders
+exactly as it always did. All paths are **SVG path data**.
+
+**Geometry**
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -398,6 +402,55 @@ missing one keeps the plain rounded-rectangle default. All paths are **SVG path 
 | `gap` | number (px) | Inset of a concentric **inner** border, for a "double line". `0` / absent = a single line. |
 | `accent` | SVG path | A per-corner accent (e.g. a rivet), authored in the corner box, drawn once at each corner. |
 | `padding` | number (px) | Content inset inside the border, so panel content clears the ornament. |
+| `thickness` | number (px) | Stroke width. Default `1`. |
+| `corners` | object | Per-corner overrides, see below. |
+| `pattern` | object | A motif tiled along the straight edges, see below. |
+
+**Colour**
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `stroke` | brush | Line colour or gradient. Absent = the theme's divider colour (today's look). |
+| `fill` | brush | Colour or gradient of the filled shapes. Absent = the same as the stroke. |
+| `cornerFill`, `edgeFill`, `accentFill` | SVG path | Filled companions to `corner`, `edge` and `accent`, authored in the same box and placed identically. Fills are drawn under the strokes. |
+| `glow` | object | A soft glow around everything the frame draws, see below. |
+
+A **brush** is `{ "light": V, "dark": V, "angle": 90 }`. Each `V` is a colour (`#RRGGBB`, `#RRGGBBAA` or
+`"accent"`) or an **array** of colours, which makes a linear gradient with evenly spaced stops across the
+frame. `angle` is in degrees: `0` runs left to right, `90` (the default) top to bottom. Leave a variant
+out and the brush is absent for that variant.
+
+**`corners`**: keys `topLeft`, `topRight`, `bottomRight`, `bottomLeft`, each `{ "line": path, "fill": path }`.
+Author each one exactly like `corner` (top-left orientation, in the `cornerSize` box); it is mirrored into
+place. A corner you do not list uses `corner` / `cornerFill`; a field you leave out of a listed corner does too.
+
+**`pattern`**: `{ "line": path, "fill": path, "size": n, "spacing": n }`. Authored along the top edge from
+`(0, 0)` to `(size, 0)`, bulging inward (+y), and rotated for each edge like `edge`. Tiles are whole (never
+clipped), centred in each straight run, and skip the centre `edgeSize` gap when there is an `edge` motif.
+`spacing` (default `0`) is extra room between tiles. The pattern is drawn on the outer line only.
+
+**`glow`**: `{ "colour": brush, "radius": 8, "opacity": 1 }`. The glow wraps the frame's strokes, fills and
+image, never the panel's content. `colour` absent = the stroke colour. A gradient glow uses its first stop.
+
+**`image`**: a 9-slice border image.
+
+| Field | Description |
+| --- | --- |
+| `source` | Skin-relative PNG path. |
+| `sourceLight` | Light-variant image; falls back to `source`. |
+| `slice` | Insets in image pixels, `[top, right, bottom, left]`. A single number slices all four sides equally; 2 numbers are `[vertical, horizontal]`. |
+| `edges` | `"stretch"` (default) or `"repeat"` (whole tiles, the last one clipped to fit). |
+| `scale` | Image pixels per DIP. Default `1`; use `2` for @2x art. |
+| `fillCentre` | `true` also paints the image's centre under the panel content. Default `false`. |
+
+Corners are drawn unscaled (at `slice / scale` DIPs). The border part of the image is drawn over the content
+edges like the strokes (so give the panel `padding`); the centre goes under the content.
+
+**Per-panel `borders`**: `borders` takes `editor`, `tabs` and `transport` entries, each a full `border` block.
+A panel's border is its own entry **field by field over `border`**, so a panel can change only its glow or
+only its corners. Nested objects (`corners`, `pattern`, `glow`, `image`) are replaced whole, never merged.
+Write a field as `null` to switch it off for that panel (as opposed to leaving it out, which keeps the shared
+value). With no `borders`, all three panels use `border`.
 
 ```json
 {
@@ -413,12 +466,86 @@ missing one keeps the plain rounded-rectangle default. All paths are **SVG path 
 }
 ```
 
+A filled accent-coloured frame (the fills use the stroke colour, here the accent):
+
+```json
+{
+  "border": {
+    "corner": "M 12,0 L 4,0 Q 0,0 0,4 L 0,12",
+    "cornerFill": "M 12,0 L 4,0 Q 0,0 0,4 L 0,12 L 3,12 L 3,3 L 12,3 Z",
+    "cornerSize": 12,
+    "stroke": { "light": "accent", "dark": "accent" },
+    "padding": 4
+  }
+}
+```
+
+A gradient stroke with a glow:
+
+```json
+{
+  "border": {
+    "thickness": 2,
+    "stroke": { "dark": ["#00E5FF", "#FF2BD6"], "light": ["#0077AA", "#AA0088"], "angle": 0 },
+    "glow": { "colour": { "dark": "#00E5FF", "light": "#0077AA" }, "radius": 10, "opacity": 0.7 },
+    "padding": 6
+  }
+}
+```
+
+A pattern of studs along the straight edges:
+
+```json
+{
+  "border": {
+    "pattern": { "fill": "M 0,1 L 3,1 L 3,4 L 0,4 Z", "size": 6, "spacing": 6 },
+    "stroke": { "dark": "#C8A85A", "light": "#7A5C1E" }
+  }
+}
+```
+
+One corner different (the top-right gets a notch; the others keep `corner`):
+
+```json
+{
+  "border": {
+    "corner": "M 16,0 L 0,16",
+    "cornerSize": 16,
+    "corners": { "topRight": { "line": "M 16,0 L 10,0 L 10,6 L 0,6 L 0,16" } }
+  }
+}
+```
+
+A 9-slice image (a 48-pixel-square frame image at @2x, 16-pixel corners, tiled edges):
+
+```json
+{
+  "border": {
+    "image": { "source": "frame@2x.png", "slice": 16, "edges": "repeat", "scale": 2, "fillCentre": false },
+    "padding": 10
+  }
+}
+```
+
+Per-panel borders (a glowing transport bar, tabs with no pattern, the editor unchanged):
+
+```json
+{
+  "border": { "pattern": { "line": "M 0,0 L 6,0 L 3,3 Z", "size": 6 } },
+  "borders": {
+    "transport": { "glow": { "radius": 12, "opacity": 0.8 } },
+    "tabs": { "pattern": null }
+  }
+}
+```
+
 Tips for authoring a border:
 
 - Keep the corner path's endpoints exactly on `(cornerSize, 0)` and `(0, cornerSize)` so the corners
   meet the straight edges seamlessly.
-- If a bad path fails to parse, that one geometry is skipped (with a warning) and the frame falls back
-  to its default for that piece — the rest of the skin still applies.
+- If a bad path fails to parse, or an image is missing, that one piece is skipped (with a warning) and
+  the frame falls back to its default for it; the rest of the skin still applies.
+- Brushes that use `"accent"` follow the accent colour live.
 - Start from a bundled skin's `border` block (Clockwork's cog teeth, Aurora's light ribbon and star, Phosphor's
   chunky pixel notch) and tweak the numbers.
 
@@ -540,11 +667,14 @@ light) — override only if you know what you want.
 
 Among the seeded skins, these are complete, working examples worth copying from:
 
-- **Arcade** — light **and** dark, neon-pink accent, an original pixel-art world drawn at 400×250 and scaled 8× unsmoothed (dithered dusk city with an arcade score line by night, sunrise by day), a game-dialog border with pixel coins, Pixelify Sans with Press Start 2P for numbers.
-- **Aurora** — dark-only, aurora-green accent, a full-window northern-lights backdrop behind translucent panels, a ribbon-and-star border.
-- **Baroque** — light **and** dark, crimson-lake accent, a per-variant engraved-manuscript backdrop (gilt ink on candlelit walnut / iron-gall ink on parchment), a scrolled cartouche border with rosette corners, IM Fell French Canon (a revival of a 1670s Oxford type).
-- **Clockwork** — dark-only, brass accent, cog-tooth border with rivet accents, faint gear texture.
+- **Arcade** — light **and** dark, neon-pink accent, an original pixel-art world drawn at 400×250 and scaled 8× unsmoothed (dithered dusk city with an arcade score line by night, sunrise by day), a 2px game-dialog border with filled pixel coins and a neon glow by night (the transport adds a row of coin chase lights via `borders`), Pixelify Sans with Press Start 2P for numbers.
+- **Aurora** — dark-only, aurora-green accent, a full-window northern-lights backdrop behind translucent panels, a ribbon border with a green-to-violet gradient stroke, a soft glow and filled stars.
+- **Baroque** — light **and** dark, crimson-lake accent, a per-variant engraved-manuscript backdrop (gilt ink on candlelit walnut / iron-gall ink on parchment), a gilt-gradient cartouche border with filled rosettes and a repeating bead-and-reel `pattern`, IM Fell French Canon (a revival of a 1670s Oxford type).
+- **Clockwork** — dark-only, brass accent, a 9-slice brass-plate border `image` with corner rivets plus a gear-tooth `pattern`, faint gear texture.
 - **Ember** — light **and** dark, warm amber, solid per-variant surface fills (no texture), transport on top.
-- **Phosphor** — light **and** dark, phosphor-green: a CRT terminal (glowing dot-matrix boot screen behind scanlined glass panels) by night, green-bar printer paper by day; a pixel-staircase border with status-light motifs, VT323 mono font.
+- **Meridian** — dark-only, ice-cyan accent, a lit planetary horizon backdrop, a ruler-scale border built from a repeating tick `pattern` with filled pointers and a faint instrument glow, Michroma with Martian Mono.
+- **Phosphor** — light **and** dark, phosphor-green: a CRT terminal (glowing dot-matrix boot screen behind scanlined glass panels) by night, green-bar printer paper by day; a pixel-staircase border with filled status lights and a phosphor `glow`, VT323 mono font.
+- **Sovereign** — dark-only, gold accent, guilloche ribbons on black, an Art Deco border in a gold-leaf gradient with filled diamonds (the transport adds a pinstripe via `borders`), Cinzel with DM Mono.
+- **Xenolith** — light **and** dark, bioluminescent teal accent: an alien membrane of glowing cells and spores with a glyph sigil in an invented script; the showcase for frames v2 — a gradient, glowing border whose four `corners` all differ, alien eyes at the edge centres, a spore `pattern`, and per-panel `borders` (a calmer editor, a brighter transport with smaller corners). Tomorrow with Major Mono Display.
 
 Find them in your `skins/` folder after first launch.
