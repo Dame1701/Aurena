@@ -16,7 +16,7 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-PUBLISH_DIR="$REPO_ROOT/Aurena.Linux/bin/Release/net10.0/linux-arm64/publish"
+PUBLISH_DIR="$REPO_ROOT/Aurena.Linux/bin/Release/net11.0/linux-arm64/publish"
 
 echo "==> Building (Linux-Pi5-Arm64)"
 dotnet publish "$REPO_ROOT/Aurena.Linux/Aurena.Linux.csproj" -p:PublishProfile=Linux-Pi5-Arm64

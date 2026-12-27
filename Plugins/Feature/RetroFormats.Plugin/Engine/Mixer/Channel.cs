@@ -5,11 +5,11 @@
 // -
 using Polycode.NostalgicPlayer.Kit.Containers.Flags;
 using Polycode.NostalgicPlayer.Kit.Containers.Types;
-using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Channels;
 
 namespace RetroFormats.Plugin.Engine.Mixer;
 
-internal class Channel : IChannel
+internal class Channel : IModuleChannel
 {
     private short _currentSampleNumber;
 
@@ -211,7 +211,9 @@ internal class Channel : IChannel
     public int GetSamplePosition()
         => SamplePosition;
 
-    public IChannel.InterruptHandler? Interrupt { get; set; }
+    // Not part of IModuleChannel: set only by a PaulaChannel wrapping this channel, so the mixer can ask it for
+    // the next DMA buffer when the current one runs out (see MixerNormal.HandleInterrupt).
+    public IPaulaChannel.InterruptHandler? Interrupt { get; set; }
 
     private void SetPlaySampleInfo(short sampleNumber, Array sampleData, uint startOffset, uint length,
         PlaySampleFlag playFlag)

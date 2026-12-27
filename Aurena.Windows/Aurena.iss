@@ -9,7 +9,7 @@
   #define AppVersion "1.0.0"
 #endif
 #ifndef PayloadDir
-  #define PayloadDir "bin\Release\net10.0-windows10.0.17763.0\win-x64\publish-r2r"
+  #define PayloadDir "bin\Release\net11.0-windows10.0.17763.0\win-x64\publish-r2r"
 #endif
 
 [Setup]

@@ -5,7 +5,7 @@
         <IsPackable>false</IsPackable>
         <IsTestProject>true</IsTestProject>
         <!-- Matches the head under test, whose SMTC code needs the Windows projections to compile. -->
-        <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+        <TargetFramework>net11.0-windows10.0.17763.0</TargetFramework>
         <EnableWindowsTargeting>true</EnableWindowsTargeting>
     </PropertyGroup>
 

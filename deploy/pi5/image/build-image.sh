@@ -42,7 +42,7 @@ PIGEN="$IMAGE_DIR/pi-gen"
 CONFIG="$IMAGE_DIR/config"
 REPO_ROOT="$(cd "$IMAGE_DIR/../../.." && pwd)"
 DEPLOY_PI5="$REPO_ROOT/deploy/pi5"
-PUBLISH_DIR="$REPO_ROOT/Aurena.Linux/bin/Release/net10.0/linux-arm64/publish"
+PUBLISH_DIR="$REPO_ROOT/Aurena.Linux/bin/Release/net11.0/linux-arm64/publish"
 STAGE_FILES="$IMAGE_DIR/stage-aurena/00-aurena-install/files"
 CONTAINER_NAME=pigen_work
 

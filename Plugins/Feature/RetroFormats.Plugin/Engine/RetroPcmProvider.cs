@@ -11,7 +11,8 @@ using Microsoft.Extensions.Logging;
 using Polycode.NostalgicPlayer.Kit.Bases;
 using Polycode.NostalgicPlayer.Kit.Containers;
 using Polycode.NostalgicPlayer.Kit.Containers.Flags;
-using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Containers.Types;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Agents.Players;
 using Polycode.NostalgicPlayer.Kit.Streams;
 using RetroFormats.Plugin.Engine.Mixer;
 using RetroFormats.Plugin.Engine.Mixer.Containers;
@@ -20,7 +21,7 @@ namespace RetroFormats.Plugin.Engine;
 
 internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, IDisposable
 {
-    private const int MaxChannels = IChannel.MaxNumberOfChannels;
+    private const int MaxChannels = AgentChannels.MaxChannels;
 
     // One player tick of audio per rendered chunk — the finest granularity the agents step at, so the render
     // loop and its batch buffers are sized in whole ticks and a seek/stop discards at most one partial tick.
@@ -138,7 +139,8 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
             throw new InvalidOperationException($"Failed to init player for '{filePath}': {initError}");
         }
 
-        _isBufferDirect = (_agent.SupportFlags & ModulePlayerSupportFlag.BufferDirect) != 0;
+        var channelType = _agent.VirtualChannelType;
+        _isBufferDirect = channelType == VirtualChannelType.MixedBuffer;
         _mixerInfo = new MixerInfo
         {
             InterpolationMode = InterpolationMode.None
@@ -148,19 +150,8 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
 
         if (_isBufferDirect)
         {
-            _directChannels = new DirectPcmChannel[MaxChannels];
-            for (var i = 0; i < MaxChannels; i++)
-            {
-                _directChannels[i] = new DirectPcmChannel();
-            }
-
-            var directVirtual = new IChannel[MaxChannels];
-            for (var i = 0; i < MaxChannels; i++)
-            {
-                directVirtual[i] = _directChannels[i];
-            }
-
-            _agent.VirtualChannels = directVirtual;
+            _directChannels = AgentChannels.NewDirect();
+            _agent.VirtualChannels = AgentChannels.ForDirect(_directChannels);
 
             _directBatchLeft = new short[TicksPerChunk * maxSamplesPerTick];
             _directBatchRight = new short[TicksPerChunk * maxSamplesPerTick];
@@ -172,19 +163,8 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
             _mixer.SetOutputFormat(new OutputInfo(2, sampleRate, 4096, SpeakerFlag.FrontLeft | SpeakerFlag.FrontRight));
             _mixer.SetStereoSeparation(stereoSeparation);
 
-            _npChannels = new ChannelParser[MaxChannels];
-            for (var i = 0; i < MaxChannels; i++)
-            {
-                _npChannels[i] = new ChannelParser();
-            }
-
-            var npVirtual = new IChannel[MaxChannels];
-            for (var i = 0; i < MaxChannels; i++)
-            {
-                npVirtual[i] = _npChannels[i];
-            }
-
-            _agent.VirtualChannels = npVirtual;
+            _npChannels = AgentChannels.NewMixer();
+            _agent.VirtualChannels = AgentChannels.ForMixer(channelType, _npChannels);
 
             _mixLeft = new int[maxSamplesPerTick];
             _mixRight = new int[maxSamplesPerTick];
@@ -214,21 +194,24 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
                 $"Failed to init sound for '{filePath}' subsong {subsongIndex}: {soundError}");
         }
 
-        // SetOutputFormat must come after InitSound for SID: CreateSidEmulation (called
-        // inside InitSound) registers the SID chips, so InstalledSids() is 0 before it runs.
-        _agent.SetOutputFormat((uint)sampleRate, channelCount);
-
-        // BufferDirect players that advertise EnableChannels (HivelyTracker → AHX/THX/HVL) start with
-        // every voice muted and only unmute inside ChangeMixerConfiguration. The full NostalgicPlayer
-        // pushes that config through its mixer; here we drive the agent directly, so without this call
-        // every Hively track renders pure silence. Also carries stereo separation to the direct path.
-        var mixerConfig = new PlayerMixerInfo
+        if (_agent is IMixedBufferPlayer mixedBufferAgent)
         {
-            StereoSeparator = stereoSeparation,
-            InterpolationMode = InterpolationMode.None
-        };
-        Array.Fill(mixerConfig.ChannelsEnabled, true);
-        _agent.ChangeMixerConfiguration(mixerConfig);
+            // SetOutputFormat must come after InitSound for SID: CreateSidEmulation (called
+            // inside InitSound) registers the SID chips, so InstalledSids() is 0 before it runs.
+            mixedBufferAgent.SetOutputFormat((uint)sampleRate, channelCount);
+
+            // Mixed-buffer players that advertise EnableChannels (HivelyTracker → AHX/THX/HVL) start with
+            // every voice muted and only unmute inside ChangeMixerConfiguration. The full NostalgicPlayer
+            // pushes that config through its mixer; here we drive the agent directly, so without this call
+            // every Hively track renders pure silence. Also carries stereo separation to the direct path.
+            var mixerConfig = new PlayerMixerInfo
+            {
+                StereoSeparator = stereoSeparation,
+                InterpolationMode = InterpolationMode.None
+            };
+            Array.Fill(mixerConfig.ChannelsEnabled, true);
+            mixedBufferAgent.ChangeMixerConfiguration(mixerConfig);
+        }
 
         _agent.HasEndReached = false;
     }
@@ -338,15 +321,9 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IRetroPcmSource, ID
                     _agent.CleanupSound();
                     _agent.InitSound(_subsongIndex, out _);
 
-                    var directVirtual = new IChannel[MaxChannels];
-                    for (var i = 0; i < MaxChannels; i++)
-                    {
-                        directVirtual[i] = _directChannels![i];
-                    }
+                    _agent.VirtualChannels = AgentChannels.ForDirect(_directChannels!);
 
-                    _agent.VirtualChannels = directVirtual;
-
-                    _agent.SetOutputFormat((uint)SampleRate, ChannelCount);
+                    ((IMixedBufferPlayer)_agent).SetOutputFormat((uint)SampleRate, ChannelCount);
                     _agent.HasEndReached = false;
                     _emulatorFrames = 0;
                     _pendingFastForwardFrames = targetFrames;

@@ -5,12 +5,24 @@
 // -
 using Polycode.NostalgicPlayer.Kit.Containers.Flags;
 using Polycode.NostalgicPlayer.Kit.Containers.Types;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Channels;
 using RetroFormats.Plugin.Engine.Mixer.Containers;
 
 namespace RetroFormats.Plugin.Engine.Mixer;
 
-internal class ChannelParser : Channel
+// Also the IBufferChannel for VirtualChannelType.Buffer agents (Sawteeth): a buffer channel is a module channel
+// that is handed a whole rendered buffer, at its own rate, every tick.
+internal class ChannelParser : Channel, IBufferChannel
 {
+    void IBufferChannel.PlayBuffer(Array adr, uint startOffset, uint length, PlayBufferFlag flag, uint frequency)
+    {
+        PlayBuffer(adr, startOffset, length, flag);
+        SetFrequency(frequency);
+    }
+
+    uint IBufferChannel.GetBufferLength()
+        => GetSampleLength();
+
     public void ParseInfo(VoiceInfo voiceInfo, int clickBuffer, bool channelEnabled, bool bufferMode)
     {
         voiceInfo.Interrupt = Interrupt;

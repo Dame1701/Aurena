@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
-using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Channels;
 
 namespace RetroFormats.Plugin.Engine.Mixer.Containers;
 
@@ -25,5 +25,5 @@ internal class VoiceInfo
     public int[] OldPanningVolume { get; set; } = null!;
     public long Current { get; set; }
     public long Increment { get; set; }
-    public IChannel.InterruptHandler? Interrupt { get; set; }
+    public IPaulaChannel.InterruptHandler? Interrupt { get; set; }
 }

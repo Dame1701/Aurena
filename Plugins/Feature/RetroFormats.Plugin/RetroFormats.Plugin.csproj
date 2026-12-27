@@ -82,6 +82,7 @@
     <!-- the Default ALC cannot resolve them from there.                        -->
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\nostalgic-player-aurena\Source\Agents\Players\Xmp\Xmp.csproj"/>
+        <ProjectReference Include="..\..\..\..\nostalgic-player-aurena\Source\Agents\Players\OpenMpt\OpenMpt.csproj"/>
         <ProjectReference Include="..\..\..\..\nostalgic-player-aurena\Source\NostalgicPlayer.Kit\NostalgicPlayer.Kit.csproj"/>
         <ProjectReference Include="..\..\..\..\nostalgic-player-aurena\Source\NostalgicPlayer.Kit.Utility\NostalgicPlayer.Kit.Utility.csproj"/>
         <ProjectReference Include="..\..\..\..\nostalgic-player-aurena\Source\Agents\Players\SidPlay\SidPlay.csproj"/>
@@ -128,6 +129,7 @@
         <ProjectReference Include="..\..\..\..\nostalgic-player-aurena\Source\Agents\Players\Synthesis\Synthesis.csproj"/>
         <ProjectReference Include="..\..\..\..\nostalgic-player-aurena\Source\Agents\Players\VoodooSupremeSynthesizer\VoodooSupremeSynthesizer.csproj"/>
         <ProjectReference Include="..\..\..\..\nostalgic-player-aurena\Source\Ports\LibXmp\LibXmp.csproj"/>
+        <ProjectReference Include="..\..\..\..\nostalgic-player-aurena\Source\Ports\LibOpenMpt\LibOpenMpt.csproj"/>
         <ProjectReference Include="..\..\..\..\nostalgic-player-aurena\Source\Ports\LibTfmxAudioDecoder\LibTfmxAudioDecoder.csproj"/>
         <ProjectReference Include="..\..\..\..\nostalgic-player-aurena\Source\Ports\LibSidPlayFp\LibSidPlayFp.csproj"/>
         <ProjectReference Include="..\..\..\..\nostalgic-player-aurena\Source\Ports\LibReSidFp\LibReSidFp.csproj"/>

@@ -19,7 +19,7 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-PUBLISH_DIR="$REPO_ROOT/Aurena.Linux/bin/Release/net10.0/linux-arm64/publish"
+PUBLISH_DIR="$REPO_ROOT/Aurena.Linux/bin/Release/net11.0/linux-arm64/publish"
 STAGE_DIR="$SCRIPT_DIR/app"
 
 # 1) Build the latest arm64 app and stage it where the installer expects it

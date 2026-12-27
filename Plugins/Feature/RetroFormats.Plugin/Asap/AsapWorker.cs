@@ -6,7 +6,9 @@
 using Polycode.NostalgicPlayer.Kit.Bases;
 using Polycode.NostalgicPlayer.Kit.Containers;
 using Polycode.NostalgicPlayer.Kit.Containers.Flags;
-using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Containers.Types;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Agents;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Agents.Players;
 using Polycode.NostalgicPlayer.Kit.Utility.Interfaces;
 using SfAsap = Sf.Asap;
 
@@ -18,7 +20,7 @@ namespace Polycode.NostalgicPlayer.Agent.Player.Asap;
 ///     single <c>Generate</c> call. In BufferDirect mode (the same path SID uses) each block of samples is
 ///     de-interleaved into the virtual channels for the host to consume.
 /// </summary>
-public sealed class AsapWorker(ISettingsFactory settingsFactory) : ModulePlayerAgentBase, IDuration, IAgentSettingsRegistrar
+public sealed class AsapWorker(ISettingsFactory settingsFactory) : ModulePlayerAgentBase, IMixedBufferPlayer, IDuration, IAgentSettingsRegistrar
 {
     // Samples-per-channel emitted per Play call. A block of this size is rendered, split into the virtual
     // channels, then handed to the host; the base calls Play often enough to keep the mixer fed.
@@ -47,8 +49,17 @@ public sealed class AsapWorker(ISettingsFactory settingsFactory) : ModulePlayerA
     private int _sampleRate;
     private int _songIndex;
 
-    public override ModulePlayerSupportFlag SupportFlags =>
-        base.SupportFlags | ModulePlayerSupportFlag.BufferMode | ModulePlayerSupportFlag.BufferDirect;
+    public override VirtualChannelType VirtualChannelType => VirtualChannelType.MixedBuffer;
+
+    // IMixedBufferPlayer: this worker renders finished PCM itself, so it has no per-voice mixer state to
+    // reconfigure and no per-channel visuals to report.
+    public void ChangeMixerConfiguration(PlayerMixerInfo mixerInfo)
+    {
+    }
+
+    public bool SupportVisualChannels => false;
+
+    public ChannelChanged[]? VisualChannels => null;
 
     public override string[] FileExtensions => Extensions;
 
@@ -141,10 +152,8 @@ public sealed class AsapWorker(ISettingsFactory settingsFactory) : ModulePlayerA
         return true;
     }
 
-    public override void SetOutputFormat(uint mixerFrequency, int channels)
+    public void SetOutputFormat(uint mixerFrequency, int channels)
     {
-        base.SetOutputFormat(mixerFrequency, channels);
-
         _sampleRate = (int)mixerFrequency;
 
         // Each Play emits BufferSize samples per channel, so Play runs at sampleRate/BufferSize Hz — tell the
@@ -189,8 +198,8 @@ public sealed class AsapWorker(ISettingsFactory settingsFactory) : ModulePlayerA
                 }
             }
 
-            VirtualChannels[0].PlayBuffer(_left, 0, (uint)frames, PlayBufferFlag._16Bit);
-            VirtualChannels[1].PlayBuffer(_right, 0, (uint)frames, PlayBufferFlag._16Bit);
+            VirtualChannels.MixedBufferChannels[0].PlayBuffer(_left, 0, (uint)frames, PlayBufferFlag._16Bit);
+            VirtualChannels.MixedBufferChannels[1].PlayBuffer(_right, 0, (uint)frames, PlayBufferFlag._16Bit);
         }
 
         // A short read means the engine hit the song's duration (or detected silence): the song has ended.

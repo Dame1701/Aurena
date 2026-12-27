@@ -4,7 +4,7 @@
 // ---------------------------------------------------------
 // -
 using Polycode.NostalgicPlayer.Agent.Player.Asap;
-using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Agents;
 
 namespace Asap.Tests;
 

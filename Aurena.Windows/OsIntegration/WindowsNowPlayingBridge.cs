@@ -16,7 +16,7 @@ namespace Aurena.OsIntegration;
 ///     hardware media keys are routed to.
 ///     <para>
 ///         Lives in this head because <c>SystemMediaTransportControls</c> exists only in the CsWinRT
-///         projections published as the <c>net10.0-windows</c> target framework, which only this head targets.
+///         projections published as the <c>net11.0-windows</c> target framework, which only this head targets.
 ///         The projections add some 24 MB of metadata, but the type is not touched until the overlay is first
 ///         enabled, and that feature is off by default, so none of it lands on the launch path.
 ///     </para>

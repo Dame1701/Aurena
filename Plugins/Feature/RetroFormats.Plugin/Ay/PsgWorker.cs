@@ -6,7 +6,8 @@
 using Polycode.NostalgicPlayer.Kit.Bases;
 using Polycode.NostalgicPlayer.Kit.Containers;
 using Polycode.NostalgicPlayer.Kit.Containers.Flags;
-using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Containers.Types;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Agents.Players;
 using Polycode.NostalgicPlayer.Kit.Utility.Interfaces;
 
 namespace Polycode.NostalgicPlayer.Agent.Player.Ay;
@@ -21,7 +22,7 @@ namespace Polycode.NostalgicPlayer.Agent.Player.Ay;
 ///     — so unlike <c>.ay</c>, the duration here is exact and the unknown-length fallback never applies. It
 ///     shares the AY mix settings, since it is the same chip through the same renderer.
 /// </remarks>
-public sealed class PsgWorker(ISettingsFactory settingsFactory) : ModulePlayerAgentBase, IDuration, ISilentSeek
+public sealed class PsgWorker(ISettingsFactory settingsFactory) : ModulePlayerAgentBase, IMixedBufferPlayer, IDuration, ISilentSeek
 {
     private PsgReplayDriver? _driver;
     private short[] _left = [];
@@ -29,8 +30,17 @@ public sealed class PsgWorker(ISettingsFactory settingsFactory) : ModulePlayerAg
     private short[] _right = [];
     private int _sampleRate;
 
-    public override ModulePlayerSupportFlag SupportFlags =>
-        base.SupportFlags | ModulePlayerSupportFlag.BufferMode | ModulePlayerSupportFlag.BufferDirect;
+    public override VirtualChannelType VirtualChannelType => VirtualChannelType.MixedBuffer;
+
+    // IMixedBufferPlayer: this worker renders finished PCM itself, so it has no per-voice mixer state to
+    // reconfigure and no per-channel visuals to report.
+    public void ChangeMixerConfiguration(PlayerMixerInfo mixerInfo)
+    {
+    }
+
+    public bool SupportVisualChannels => false;
+
+    public ChannelChanged[]? VisualChannels => null;
 
     public override string[] FileExtensions => ["psg"];
 
@@ -93,10 +103,8 @@ public sealed class PsgWorker(ISettingsFactory settingsFactory) : ModulePlayerAg
         return true;
     }
 
-    public override void SetOutputFormat(uint mixerFrequency, int channels)
+    public void SetOutputFormat(uint mixerFrequency, int channels)
     {
-        base.SetOutputFormat(mixerFrequency, channels);
-
         var rate = (int)mixerFrequency;
         if (rate == _sampleRate && _driver != null)
         {
@@ -123,8 +131,8 @@ public sealed class PsgWorker(ISettingsFactory settingsFactory) : ModulePlayerAg
             return;
         }
 
-        VirtualChannels[0].PlayBuffer(_left, 0, (uint)count, PlayBufferFlag._16Bit);
-        VirtualChannels[1].PlayBuffer(_right, 0, (uint)count, PlayBufferFlag._16Bit);
+        VirtualChannels.MixedBufferChannels[0].PlayBuffer(_left, 0, (uint)count, PlayBufferFlag._16Bit);
+        VirtualChannels.MixedBufferChannels[1].PlayBuffer(_right, 0, (uint)count, PlayBufferFlag._16Bit);
     }
 
     public override void CleanupSound()

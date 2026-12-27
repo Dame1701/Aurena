@@ -21,7 +21,7 @@ MIGRATION_NAME="$1"
 export EfTooling=true
 
 CONFIG="${CONFIG:-Debug}"
-TFM="${TFM:-net10.0}"
+TFM="${TFM:-net11.0}"
 HOST_BIN="Aurena.Mac/bin/$CONFIG/$TFM"
 
 is_empty_migration() {
@@ -59,7 +59,7 @@ host_bin_search_dirs() {
         d="${d%/}"
         [ "$d" = "$HOST_BIN/$preferred" ] && continue        # already emitted
         # Only real RID folders — never tool-output dirs like BuildHost-net472, whose net472
-        # framework assemblies would poison a net10 plugin bin. Match osx-/win-/linux- + arch.
+        # framework assemblies would poison a net11 plugin bin. Match osx-/win-/linux- + arch.
         case "$(basename "$d")" in
             osx-*|win-*|linux-*) ;;
             *) continue ;;
