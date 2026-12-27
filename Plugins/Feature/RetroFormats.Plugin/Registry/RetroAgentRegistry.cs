@@ -32,6 +32,7 @@ using Polycode.NostalgicPlayer.Agent.Player.MusicAssembler;
 using Polycode.NostalgicPlayer.Agent.Player.MusiclineEditor;
 using Polycode.NostalgicPlayer.Agent.Player.OctaMed;
 using Polycode.NostalgicPlayer.Agent.Player.Oktalyzer;
+using Polycode.NostalgicPlayer.Agent.Player.OpenMpt;
 using Polycode.NostalgicPlayer.Agent.Player.PumaTracker;
 using Polycode.NostalgicPlayer.Agent.Player.QuadraComposer;
 using Polycode.NostalgicPlayer.Agent.Player.RonKlaren;
@@ -49,7 +50,8 @@ using Polycode.NostalgicPlayer.Agent.Player.Tfmx;
 using Polycode.NostalgicPlayer.Agent.Player.VoodooSupremeSynthesizer;
 using Polycode.NostalgicPlayer.Agent.Player.Xmp;
 using Polycode.NostalgicPlayer.Kit.Containers;
-using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Agents;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Agents.Players;
 using Polycode.NostalgicPlayer.Kit.Streams;
 using RetroFormats.Plugin.Engine;
 // Upstream quirk: the InStereo20 project's agent class is itself named InStereo10 (in the InStereo20
@@ -76,6 +78,11 @@ internal sealed class RetroAgentRegistry
         // the others are Amiga. Registered first so the general engines are tried ahead of the format-specific
         // replayers on any shared extension (e.g. ".mod", claimed by both Xmp and ModTracker).
         RegisterEager(new Xmp(), ComputerPlatform.Unknown);
+
+        // Xmp deliberately refuses modules made with ModPlug Tracker / OpenMPT and leaves them to OpenMpt, so it
+        // follows Xmp: every module Xmp still plays stays with Xmp, and only the ones it hands off reach OpenMpt
+        // (rather than falling through to ModTracker, or to nothing for ".xm"/".it").
+        RegisterEager(new OpenMpt(), ComputerPlatform.Unknown);
         RegisterEager(new ModTracker(), ComputerPlatform.Amiga);
         RegisterEager(new Tfmx(), ComputerPlatform.Amiga);
         RegisterEager(new OctaMed(), ComputerPlatform.Amiga);

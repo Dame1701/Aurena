@@ -6,7 +6,7 @@
 using System.Runtime.InteropServices;
 using Polycode.NostalgicPlayer.Kit.Bases;
 using Polycode.NostalgicPlayer.Kit.Containers;
-using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Agents;
 
 // Uniquely identifies this agent assembly to NostalgicPlayer.
 [assembly: Guid("A15E9E7A-C35D-4C84-A289-F9A715080234")]

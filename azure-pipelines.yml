@@ -34,7 +34,7 @@ jobs:
     displayName: 'Install .NET SDK'
     inputs:
       packageType: 'sdk'
-      version: '10.x'
+      version: '11.x'
 
   - script: dotnet restore $(solution)
     displayName: 'Restore packages'

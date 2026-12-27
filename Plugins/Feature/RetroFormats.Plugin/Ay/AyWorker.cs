@@ -6,7 +6,9 @@
 using Polycode.NostalgicPlayer.Kit.Bases;
 using Polycode.NostalgicPlayer.Kit.Containers;
 using Polycode.NostalgicPlayer.Kit.Containers.Flags;
-using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Containers.Types;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Agents;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Agents.Players;
 using Polycode.NostalgicPlayer.Kit.Utility.Interfaces;
 
 namespace Polycode.NostalgicPlayer.Agent.Player.Ay;
@@ -17,7 +19,7 @@ namespace Polycode.NostalgicPlayer.Agent.Player.Ay;
 ///     to PCM, and — in BufferDirect mode, the same path SID uses — hands each 50 Hz frame of samples to the
 ///     virtual channels for the host to consume.
 /// </summary>
-public sealed class AyWorker(ISettingsFactory settingsFactory) : ModulePlayerAgentBase, IDuration, IAgentSettingsRegistrar
+public sealed class AyWorker(ISettingsFactory settingsFactory) : ModulePlayerAgentBase, IMixedBufferPlayer, IDuration, IAgentSettingsRegistrar
 {
     private const double FramesPerSecond = 50.0;
     private const int FallbackDefaultLengthSeconds = 180; // used until the host setting is read
@@ -41,8 +43,17 @@ public sealed class AyWorker(ISettingsFactory settingsFactory) : ModulePlayerAge
     private int _sampleRate;
     private int _songIndex;
 
-    public override ModulePlayerSupportFlag SupportFlags =>
-        base.SupportFlags | ModulePlayerSupportFlag.BufferMode | ModulePlayerSupportFlag.BufferDirect;
+    public override VirtualChannelType VirtualChannelType => VirtualChannelType.MixedBuffer;
+
+    // IMixedBufferPlayer: this worker renders finished PCM itself, so it has no per-voice mixer state to
+    // reconfigure and no per-channel visuals to report.
+    public void ChangeMixerConfiguration(PlayerMixerInfo mixerInfo)
+    {
+    }
+
+    public bool SupportVisualChannels => false;
+
+    public ChannelChanged[]? VisualChannels => null;
 
     public override string[] FileExtensions => ["ay"];
 
@@ -130,10 +141,8 @@ public sealed class AyWorker(ISettingsFactory settingsFactory) : ModulePlayerAge
         return true;
     }
 
-    public override void SetOutputFormat(uint mixerFrequency, int channels)
+    public void SetOutputFormat(uint mixerFrequency, int channels)
     {
-        base.SetOutputFormat(mixerFrequency, channels);
-
         var rate = (int)mixerFrequency;
         if (rate == _sampleRate && _driver != null)
         {
@@ -159,8 +168,8 @@ public sealed class AyWorker(ISettingsFactory settingsFactory) : ModulePlayerAge
             return;
         }
 
-        VirtualChannels[0].PlayBuffer(_left, 0, (uint)count, PlayBufferFlag._16Bit);
-        VirtualChannels[1].PlayBuffer(_right, 0, (uint)count, PlayBufferFlag._16Bit);
+        VirtualChannels.MixedBufferChannels[0].PlayBuffer(_left, 0, (uint)count, PlayBufferFlag._16Bit);
+        VirtualChannels.MixedBufferChannels[1].PlayBuffer(_right, 0, (uint)count, PlayBufferFlag._16Bit);
 
         _framesPlayed++;
         if (_framesPlayed >= _endFrame)

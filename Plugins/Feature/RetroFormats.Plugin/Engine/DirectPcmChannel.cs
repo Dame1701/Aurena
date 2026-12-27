@@ -4,102 +4,40 @@
 // ---------------------------------------------------------
 // -
 using Polycode.NostalgicPlayer.Kit.Containers.Flags;
-using Polycode.NostalgicPlayer.Kit.Containers.Types;
-using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Channels;
 
 namespace RetroFormats.Plugin.Engine;
 
-internal sealed class DirectPcmChannel : IChannel
+/// <summary>
+///     Receives the finished PCM a <c>VirtualChannelType.MixedBuffer</c> agent (SID, Hively, Xmp, ASAP, AY, PSG)
+///     renders each tick: one channel per output speaker, read back by the render loop.
+/// </summary>
+internal sealed class DirectPcmChannel : IMixedBufferChannel
 {
     private short[]? _buffer;
     private uint _length;
     private uint _offset;
+    private PlayBufferFlag _flag;
 
-    public void PlayBuffer(Array adr, uint startOffset, uint length, PlayBufferFlag flag = PlayBufferFlag.None)
+    public void PlayBuffer(Array adr, uint startOffset, uint length, PlayBufferFlag flag)
     {
         _buffer = (short[])adr;
         _offset = startOffset;
         _length = length;
+        _flag = flag;
     }
 
-    // The remaining IChannel methods are for VirtualChannel-mode agents.
-    // BufferDirect agents only call PlayBuffer(), so these are intentional no-ops.
-    public void PlaySample(short sampleNumber, Array adr, uint startOffset, uint length,
-        PlaySampleFlag flag = PlaySampleFlag.None)
-    {
-    }
+    public Array? GetBuffer()
+        => _buffer;
 
-    public void SetSample(uint startOffset, uint length)
-    {
-    }
+    public uint GetStartOffset()
+        => _offset;
 
-    public void SetSample(Array adr, uint startOffset, uint length, PlaySampleFlag flag = PlaySampleFlag.None)
-    {
-    }
-
-    public void SetLoop(uint startOffset, uint length, ChannelLoopType type = ChannelLoopType.Normal)
-    {
-    }
-
-    public void SetLoop(Array adr, uint startOffset, uint length, ChannelLoopType type = ChannelLoopType.Normal)
-    {
-    }
-
-    public void SetPosition(int position, bool relative)
-    {
-    }
-
-    public void SetVolume(ushort vol)
-    {
-    }
-
-    public void SetAmigaVolume(ushort vol)
-    {
-    }
-
-    public void SetPanning(ushort pan)
-    {
-    }
-
-    public void SetFrequency(uint freq)
-    {
-    }
-
-    public void SetAmigaPeriod(uint period)
-    {
-    }
-
-    public void SetSampleNumber(short sampleNumber)
-    {
-    }
-
-    public void SetNote(byte octave, byte note)
-    {
-    }
-
-    public void Mute()
-    {
-    }
-
-    public bool IsActive => _buffer is not null;
-    public bool IsMuted => false;
-
-    public short GetSampleNumber()
-        => -1;
-
-    public ushort GetVolume()
-        => 256;
-
-    public uint GetFrequency()
-        => 0;
-
-    public uint GetSampleLength()
+    public uint GetBufferLength()
         => _length;
 
-    public int GetSamplePosition()
-        => 0;
-
-    public IChannel.InterruptHandler? Interrupt { get; set; }
+    public PlayBufferFlag GetPlayBufferFlag()
+        => _flag;
 
     public ReadOnlySpan<short> GetLatestBuffer()
         => _buffer is null ? ReadOnlySpan<short>.Empty : _buffer.AsSpan((int)_offset, (int)_length);

@@ -5,7 +5,6 @@
 // -
 using Polycode.NostalgicPlayer.Agent.Player.Ay;
 using Polycode.NostalgicPlayer.Kit.Containers;
-using Polycode.NostalgicPlayer.Kit.Interfaces;
 using Polycode.NostalgicPlayer.Kit.Streams;
 using RetroFormats.Plugin.Engine;
 using Xunit;
@@ -214,13 +213,8 @@ public sealed class PsgWorkerTests(ITestOutputHelper output)
         var worker = new PsgWorker(new TestSettingsFactory());
         Assert.Equal(AgentResult.Ok, Load(worker, Fixtures.Get(Fixture)));
 
-        var channels = new DirectPcmChannel[IChannel.MaxNumberOfChannels];
-        for (var i = 0; i < channels.Length; i++)
-        {
-            channels[i] = new DirectPcmChannel();
-        }
-
-        worker.VirtualChannels = channels;
+        var channels = AgentChannels.NewDirect();
+        worker.VirtualChannels = AgentChannels.ForDirect(channels);
         Assert.True(worker.InitSound(0, out _));
         worker.SetOutputFormat(SampleRate, 2);
 
@@ -228,7 +222,7 @@ public sealed class PsgWorkerTests(ITestOutputHelper output)
         worker.Play();
 
         Assert.False(worker.HasEndReached);
-        Assert.True(channels[0].GetSampleLength() > 0, "no audio reached the channels after a silent seek");
+        Assert.True(channels[0].GetBufferLength() > 0, "no audio reached the channels after a silent seek");
 
         // Seeking past the end leaves nothing to play, which is what ends the track rather than looping it.
         worker.SeekSilent(TimeSpan.FromSeconds(9207 / 50.0));

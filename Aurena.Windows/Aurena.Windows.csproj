@@ -2,11 +2,11 @@
     <Import Project="..\build\Aurena.Heads.props"/>
 
     <!-- The one head with a platform-specific target framework: SystemMediaTransportControls has no other
-         door, because its CsWinRT projections are published *as* the net10.0-windows TFM. EnableWindowsTargeting
+         door, because its CsWinRT projections are published *as* the net11.0-windows TFM. EnableWindowsTargeting
          lets it compile on macOS and Linux too, so the SMTC code is type-checked on every build; it still
          cannot RUN there. -->
     <PropertyGroup>
-        <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+        <TargetFramework>net11.0-windows10.0.17763.0</TargetFramework>
         <EnableWindowsTargeting>true</EnableWindowsTargeting>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <ApplicationIcon>..\Aurena.App\Assets\aurena.ico</ApplicationIcon>

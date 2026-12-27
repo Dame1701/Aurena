@@ -18,7 +18,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Polycode.NostalgicPlayer.Agent.Player.Ay;
 using Polycode.NostalgicPlayer.Kit.Containers;
-using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Agents.Players;
 using Polycode.NostalgicPlayer.Kit.Streams;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
@@ -348,13 +348,7 @@ internal sealed class RetroScanService(
             return Unreadable($"Could not initialise: {initError}".TrimEnd(':', ' '));
         }
 
-        var dummyChannels = new DirectPcmChannel[IChannel.MaxNumberOfChannels];
-        for (var i = 0; i < dummyChannels.Length; i++)
-        {
-            dummyChannels[i] = new DirectPcmChannel();
-        }
-
-        agent.VirtualChannels = dummyChannels;
+        agent.VirtualChannels = AgentChannels.Detached(agent.VirtualChannelType);
 
         DurationInfo[]? durationInfo = null;
         if (agent is IDuration durationAgent)

@@ -15,7 +15,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 CSPROJ="$REPO_ROOT/Aurena.Mac/Aurena.Mac.csproj"
 GST_FRAMEWORK="$REPO_ROOT/Aurena.Mac/macOS/GStreamer.framework"
-APP="$REPO_ROOT/Aurena.Mac/bin/Release/net10.0/osx-arm64/publish-r2r/Aurena.app"
+APP="$REPO_ROOT/Aurena.Mac/bin/Release/net11.0/osx-arm64/publish-r2r/Aurena.app"
 BUILDS_DIR="$REPO_ROOT/dist/builds"     # every OS's final distributable is collected here
 source "$REPO_ROOT/build-scripts/lib/reveal.sh"
 source "$REPO_ROOT/build-scripts/lib/version.sh"

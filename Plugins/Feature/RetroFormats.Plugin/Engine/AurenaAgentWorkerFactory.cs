@@ -3,16 +3,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // ---------------------------------------------------------
 // -
-using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Interfaces.Agents;
 using Polycode.NostalgicPlayer.Kit.Utility.Interfaces;
+using Polycode.NostalgicPlayer.Platform;
 
 namespace RetroFormats.Plugin.Engine;
 
 /// <summary>
 ///     Minimal <see cref="IAgentWorkerFactory" /> for the NostalgicPlayer agents the
 ///     plugin instantiates directly. NostalgicPlayer agents resolve their worker's
-///     constructor dependencies through this factory; the only dependency reached
-///     from the formats the plugin supports is <see cref="ISettingsFactory" />.
+///     constructor dependencies through this factory; the dependencies reached
+///     from the formats the plugin supports are <see cref="ISettingsFactory" /> and
+///     SidPlay's <see cref="IFontFactory" />.
 /// </summary>
 internal sealed class AurenaAgentWorkerFactory(ISettingsFactory settingsFactory) : IAgentWorkerFactory
 {
@@ -41,6 +43,25 @@ internal sealed class AurenaAgentWorkerFactory(ISettingsFactory settingsFactory)
             return settingsFactory;
         }
 
+        if (parameterType == typeof(IFontFactory))
+        {
+            return UnsupportedFontFactory.Instance;
+        }
+
         throw new InvalidOperationException($"No dependency registered for '{parameterType}'.");
+    }
+
+    // SidPlay takes a font factory only to build CommentFont, the C64 font NostalgicPlayer's Windows UI shows
+    // Stereo Sidplayer comments in. Aurena shows comments as text and never asks for that font, so nothing may
+    // reach this — fail loudly if something starts to.
+    private sealed class UnsupportedFontFactory : IFontFactory
+    {
+        public static readonly UnsupportedFontFactory Instance = new();
+
+        public void AddFont(byte[] fontData)
+            => throw new NotSupportedException("Aurena does not render NostalgicPlayer comment fonts.");
+
+        public IFont CreateFont(string familyName, float emSize)
+            => throw new NotSupportedException("Aurena does not render NostalgicPlayer comment fonts.");
     }
 }
