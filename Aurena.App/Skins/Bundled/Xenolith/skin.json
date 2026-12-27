@@ -1,37 +1,37 @@
 {
   "name": "Xenolith",
   "schemaVersion": 1,
-  "accent": "#3FE0D0",
+  "accent": "#A4D65E",
   "colours": {
     "dark": {
-      "MainWindowBackgroundBrush": "#030409",
-      "PanelBackgroundBrush": "#070814",
-      "MainWindowEditorsHeaderBackgroundBrush": "#1E3FE0D0",
+      "MainWindowBackgroundBrush": "#040505",
+      "PanelBackgroundBrush": "#080A0A",
+      "MainWindowEditorsHeaderBackgroundBrush": "#1EA4D65E",
       "MainWindowEditorsIconBarBackgroundBrush": "#00000000",
-      "MainWindowTabsHeaderBackgroundBrush": "#1E3FE0D0",
-      "MainWindowTabsFooterBackgroundBrush": "#123FE0D0",
-      "ArtworkBackgroundBrush": "#05060E",
-      "DividerForegroundBrush": "#2E8C88",
-      "SecondaryTextBrush": "#A9C9D4",
-      "TertiaryTextBrush": "#647A92",
+      "MainWindowTabsHeaderBackgroundBrush": "#1EA4D65E",
+      "MainWindowTabsFooterBackgroundBrush": "#12A4D65E",
+      "ArtworkBackgroundBrush": "#070909",
+      "DividerForegroundBrush": "#343B37",
+      "SecondaryTextBrush": "#AEB7B1",
+      "TertiaryTextBrush": "#6B746F",
       "ListBoxSelectedBrush": "accent",
-      "AurenaWindowDialogBorderBrush": "#2E8C88",
-      "AurenaWindowDialogTitleBackgroundBrush": "#1E3FE0D0"
+      "AurenaWindowDialogBorderBrush": "#343B37",
+      "AurenaWindowDialogTitleBackgroundBrush": "#1EA4D65E"
     },
     "light": {
-      "MainWindowBackgroundBrush": "#E9E5DD",
-      "PanelBackgroundBrush": "#F5F2EC",
-      "MainWindowEditorsHeaderBackgroundBrush": "#1E1E8C84",
+      "MainWindowBackgroundBrush": "#E4DFD2",
+      "PanelBackgroundBrush": "#EEE9DD",
+      "MainWindowEditorsHeaderBackgroundBrush": "#1E6E7A3C",
       "MainWindowEditorsIconBarBackgroundBrush": "#00000000",
-      "MainWindowTabsHeaderBackgroundBrush": "#1E1E8C84",
-      "MainWindowTabsFooterBackgroundBrush": "#121E8C84",
-      "ArtworkBackgroundBrush": "#EEEBE4",
-      "DividerForegroundBrush": "#5FA8A2",
-      "SecondaryTextBrush": "#3A4A5C",
-      "TertiaryTextBrush": "#6E7C8E",
+      "MainWindowTabsHeaderBackgroundBrush": "#1E6E7A3C",
+      "MainWindowTabsFooterBackgroundBrush": "#126E7A3C",
+      "ArtworkBackgroundBrush": "#E9E4D8",
+      "DividerForegroundBrush": "#8E8878",
+      "SecondaryTextBrush": "#4A473F",
+      "TertiaryTextBrush": "#77736A",
       "ListBoxSelectedBrush": "accent",
-      "AurenaWindowDialogBorderBrush": "#5FA8A2",
-      "AurenaWindowDialogTitleBackgroundBrush": "#1E1E8C84"
+      "AurenaWindowDialogBorderBrush": "#8E8878",
+      "AurenaWindowDialogTitleBackgroundBrush": "#1E6E7A3C"
     }
   },
   "fonts": {
@@ -65,147 +65,111 @@
     },
     "editor": {
       "colour": {
-        "dark": "#070814",
-        "light": "#F5F2EC"
+        "dark": "#080A0A",
+        "light": "#EEE9DD"
       },
       "opacity": {
-        "dark": 0.78,
-        "light": 0.74
+        "dark": 0.8,
+        "light": 0.8
       }
     },
     "tabs": {
       "colour": {
-        "dark": "#070814",
-        "light": "#F5F2EC"
+        "dark": "#080A0A",
+        "light": "#EEE9DD"
       },
       "opacity": {
-        "dark": 0.66,
-        "light": 0.62
+        "dark": 0.74,
+        "light": 0.76
       }
     },
     "transport": {
       "colour": {
-        "dark": "#070814",
-        "light": "#F5F2EC"
+        "dark": "#080A0A",
+        "light": "#EEE9DD"
       },
       "opacity": {
-        "dark": 0.66,
-        "light": 0.62
+        "dark": 0.74,
+        "light": 0.76
       }
     },
     "card": {
       "colour": {
-        "dark": "#0B0D1C",
-        "light": "#FBF9F5"
+        "dark": "#0D100F",
+        "light": "#F4F0E6"
       },
       "opacity": {
-        "dark": 0.86,
-        "light": 0.84
+        "dark": 0.88,
+        "light": 0.86
       }
     },
     "dialog": {
       "colour": {
-        "light": "#F5F2EC",
-        "dark": "#070814"
+        "dark": "#080A0A",
+        "light": "#EEE9DD"
       },
       "image": "textures/xenolith-night.png",
       "imageLight": "textures/xenolith-day.png",
       "tile": false,
       "opacity": {
-        "dark": 0.5,
-        "light": 0.4
+        "dark": 0.15,
+        "light": 0.14
       }
     }
   },
   "border": {
-    "corner": "M 64,0 C 41.6,0 22.4,3.2 12.8,12.8 C 3.2,22.4 0,41.6 0,64 M 24,11.2 C 33.6,17.6 36.8,30.4 28.8,36.8 C 22.4,41.6 16,35.2 20.8,30.4",
-    "cornerFill": "M 19.4,31.2 A 2.2,2.2 0 1 1 23.8,31.2 A 2.2,2.2 0 1 1 19.4,31.2 Z",
-    "corners": {
-      "topRight": {
-        "line": "M 64,0 C 41.6,0 22.4,3.2 12.8,12.8 C 3.2,22.4 0,41.6 0,64 M 35.2,3.2 L 41.6,14.4 M 20.8,8 L 30.4,19.2 M 9.6,20.8 L 19.2,27.2",
-        "fill": "M 39.8,14.4 A 1.8,1.8 0 1 1 43.4,14.4 A 1.8,1.8 0 1 1 39.8,14.4 Z"
-      },
-      "bottomRight": {
-        "line": "M 64,0 C 41.6,0 22.4,3.2 12.8,12.8 C 3.2,22.4 0,41.6 0,64 M 33.6,19.2 C 44.8,19.2 48,33.6 36.8,36.8 C 28.8,40 25.6,30.4 32,28.8",
-        "fill": "M 30.1,28.8 A 1.9,1.9 0 1 1 33.9,28.8 A 1.9,1.9 0 1 1 30.1,28.8 Z"
-      },
-      "bottomLeft": {
-        "line": "M 64,0 C 41.6,0 22.4,3.2 12.8,12.8 C 3.2,22.4 0,41.6 0,64 M 16,17.6 C 25.6,27.2 28.8,40 43.2,46.4 M 30.4,36.8 C 36.8,33.6 46.4,36.8 49.6,30.4",
-        "fill": "M 41.2,46.4 A 2,2 0 1 1 45.2,46.4 A 2,2 0 1 1 41.2,46.4 Z M 48.1,30.4 A 1.5,1.5 0 1 1 51.1,30.4 A 1.5,1.5 0 1 1 48.1,30.4 Z"
-      }
+    "image": {
+      "source": "textures/xeno-frame-dark.png",
+      "sourceLight": "textures/xeno-frame-light.png",
+      "slice": 96,
+      "scale": 2,
+      "edges": "repeat"
     },
-    "cornerSize": 64,
-    "edge": "M -32,0 C -21,0 -13,11 0,11 C 13,11 21,0 32,0 M -19,4 C -10,0.5 10,0.5 19,4",
-    "edgeFill": "M 0,2.6 A 2.1,3.6 0 1 1 0,9.8 A 2.1,3.6 0 1 1 0,2.6 Z",
-    "edgeSize": 64,
+    "inset": 3,
+    "outline": false,
+    "cornerSize": 48,
+    "corner": "M 48,0 L 48,0",
+    "edge": "M -12.6,12 A 12.6,7 0 1 1 12.6,12 A 12.6,7 0 1 1 -12.6,12 Z M -8.4,9.2 C -15.4,6.4 -21,2.2 -25.2,-3.4 C -18.2,0.8 -12.6,5 -7,12 Z M 8.4,9.2 C 15.4,6.4 21,2.2 25.2,-3.4 C 18.2,0.8 12.6,5 7,12 Z M -9.8,12 C -4.2,9.9 4.2,9.9 9.8,12",
+    "edgeFill": "M -12.6,12 A 12.6,7 0 1 1 12.6,12 A 12.6,7 0 1 1 -12.6,12 Z M -8.4,9.2 C -15.4,6.4 -21,2.2 -25.2,-3.4 C -18.2,0.8 -12.6,5 -7,12 Z M 8.4,9.2 C 15.4,6.4 21,2.2 25.2,-3.4 C 18.2,0.8 12.6,5 7,12 Z",
+    "edgeSize": 56,
     "pattern": {
-      "line": "M 12,0 C 15,2.6 21,2.6 24,0",
-      "fill": "M 16.85,3.4 A 1.15,1.15 0 1 1 19.15,3.4 A 1.15,1.15 0 1 1 16.85,3.4 Z",
-      "size": 36,
-      "spacing": 34
+      "line": "M 0,5.5 C 2,3.5 3,1 5,-2.5 C 5.3,1.5 5.8,3.8 7.5,5.5 Z",
+      "fill": "M 0,5.5 C 2,3.5 3,1 5,-2.5 C 5.3,1.5 5.8,3.8 7.5,5.5 Z",
+      "size": 7.5,
+      "spacing": 44
     },
-    "thickness": 1.4,
+    "thickness": 0.9,
     "stroke": {
-      "dark": [
-        "#4FF5E0",
-        "#9A72FF"
-      ],
-      "light": [
-        "#1E8C84",
-        "#5E44B8"
-      ],
-      "angle": 35
+      "dark": "#050606",
+      "light": "#3A362E"
     },
     "fill": {
-      "dark": "#B8FFF6",
-      "light": "#1E8C84"
+      "dark": [
+        "#B9C0B8",
+        "#6E776F",
+        "#1E2420"
+      ],
+      "light": [
+        "#FFFDF6",
+        "#C9C2B0",
+        "#6E685A"
+      ],
+      "angle": 90,
+      "space": "shape"
     },
     "glow": {
       "colour": {
-        "dark": "#3FE0D0",
-        "light": "#7FD8CF"
+        "dark": "#000000",
+        "light": "#5A5448"
       },
-      "radius": 18,
-      "opacity": 1.0
+      "radius": 6,
+      "opacity": 0.6
     },
-    "padding": 12
-  },
-  "borders": {
-    "editor": {
-      "pattern": null,
-      "glow": {
-        "radius": 12,
-        "opacity": 0.75
-      }
-    },
-    "transport": {
-      "glow": {
-        "radius": 24,
-        "opacity": 1.0
-      },
-      "thickness": 1.8,
-      "cornerSize": 40,
-      "corner": "M 40,0 C 26,0 14,2 8,8 C 2,14 0,26 0,40 M 15,7 C 21,11 23,19 18,23 C 14,26 10,22 13,19",
-      "cornerFill": "M 11.7,19.5 A 1.8,1.8 0 1 1 15.3,19.5 A 1.8,1.8 0 1 1 11.7,19.5 Z",
-      "corners": {
-        "topRight": {
-          "line": "M 40,0 C 26,0 14,2 8,8 C 2,14 0,26 0,40 M 22,2 L 26,9 M 13,5 L 19,12 M 6,13 L 12,17",
-          "fill": "M 24.6,9 A 1.4,1.4 0 1 1 27.4,9 A 1.4,1.4 0 1 1 24.6,9 Z"
-        },
-        "bottomRight": {
-          "line": "M 40,0 C 26,0 14,2 8,8 C 2,14 0,26 0,40 M 21,12 C 28,12 30,21 23,23 C 18,25 16,19 20,18",
-          "fill": "M 18.5,18 A 1.5,1.5 0 1 1 21.5,18 A 1.5,1.5 0 1 1 18.5,18 Z"
-        },
-        "bottomLeft": {
-          "line": "M 40,0 C 26,0 14,2 8,8 C 2,14 0,26 0,40 M 10,11 C 16,17 18,25 27,29 M 19,23 C 23,21 29,23 31,19",
-          "fill": "M 25.4,29 A 1.6,1.6 0 1 1 28.6,29 A 1.6,1.6 0 1 1 25.4,29 Z M 29.8,19 A 1.2,1.2 0 1 1 32.2,19 A 1.2,1.2 0 1 1 29.8,19 Z"
-        }
-      },
-      "padding": 10
-    }
+    "padding": 26,
+    "depth": 22
   },
   "layout": {
     "editorSide": "left",
-    "collapsedEditorWidth": 90
+    "collapsedEditorWidth": 118
   }
 }
