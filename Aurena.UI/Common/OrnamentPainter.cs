@@ -37,7 +37,7 @@ internal static class OrnamentPainter
 
         foreach (var (geometry, placement) in plan.Fills)
         {
-            if (fill.For(placement) is { } brush)
+            if (fill.For(placement, geometry) is { } brush)
             {
                 using (context.PushTransform(placement))
                 {
@@ -53,7 +53,7 @@ internal static class OrnamentPainter
 
         foreach (var (geometry, placement) in plan.Strokes)
         {
-            if (stroke.For(placement) is { } brush)
+            if (stroke.For(placement, geometry) is { } brush)
             {
                 using (context.PushTransform(placement))
                 {
@@ -284,11 +284,14 @@ internal static class OrnamentPainter
     {
         private IBrush? _solid;
 
-        public IBrush? For(Matrix placement)
+        // A gradient spans the frame, or with PerShape the shape's bounds once placed. Either way it is laid out
+        // in frame space and carried back through the inverse placement, so the light keeps the frame's direction
+        // on a mirrored corner or a rotated edge motif.
+        public IBrush? For(Matrix placement, Geometry? shape = null)
         {
             if (paint?.StopsFor(dark) is not { } stops)
             {
-                return fallbackSource?.For(placement) ?? fallbackBrush;
+                return fallbackSource?.For(placement, shape) ?? fallbackBrush;
             }
 
             if (stops.Count == 1)
@@ -296,7 +299,9 @@ internal static class OrnamentPainter
                 return _solid ??= new ImmutableSolidColorBrush(stops[0]);
             }
 
-            var (start, end) = OrnamentLayout.GradientLine(frame, paint.Angle);
+            var (start, end) = paint.PerShape && shape is not null
+                ? OrnamentLayout.GradientLine(shape.Bounds.TransformToAABB(placement), paint.Angle)
+                : OrnamentLayout.GradientLine(frame, paint.Angle);
             var brush = new LinearGradientBrush
             {
                 StartPoint = new RelativePoint(start, RelativeUnit.Absolute),

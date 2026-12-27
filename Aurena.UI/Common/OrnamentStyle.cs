@@ -45,6 +45,9 @@ public sealed record OrnamentStyle
     /// <summary>Whether the straight runs between the corners are drawn; false leaves only the shapes.</summary>
     public bool Outline { get; init; } = true;
 
+    /// <summary>How far from the bounds the ornament visibly reaches in, in DIPs.</summary>
+    public double Depth { get; init; }
+
     /// <summary>Stroke width in DIPs; null follows the frame's border thickness.</summary>
     public double? Thickness { get; init; }
 
@@ -67,7 +70,8 @@ public sealed record OrnamentStyle
 /// <param name="Light">Light-variant stops: one is solid, several are an evenly spaced gradient.</param>
 /// <param name="Dark">Dark-variant stops.</param>
 /// <param name="Angle">Gradient direction in degrees: 0 left-to-right, 90 top-to-bottom.</param>
-public sealed record OrnamentPaint(IReadOnlyList<Color>? Light, IReadOnlyList<Color>? Dark, double Angle = 90)
+/// <param name="PerShape">The gradient spans each placed shape's bounds rather than the whole frame.</param>
+public sealed record OrnamentPaint(IReadOnlyList<Color>? Light, IReadOnlyList<Color>? Dark, double Angle = 90, bool PerShape = false)
 {
     /// <summary>The stops for one variant, or null when this paint is absent there.</summary>
     internal IReadOnlyList<Color>? StopsFor(bool dark)

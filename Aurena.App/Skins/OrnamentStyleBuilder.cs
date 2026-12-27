@@ -34,6 +34,7 @@ internal sealed class OrnamentStyleBuilder(
         Padding = border.Padding ?? 0,
         Inset = border.Inset ?? 0,
         Outline = border.Outline ?? true,
+        Depth = border.Depth ?? (border.Inset ?? 0) + (border.Gap ?? 0) + (border.Thickness ?? 1),
         Thickness = border.Thickness,
         Stroke = ResolvePaint(border.Stroke, "stroke"),
         Fill = ResolvePaint(border.Fill, "fill"),
@@ -127,7 +128,7 @@ internal sealed class OrnamentStyleBuilder(
 
         var light = ResolveStops(brush.Light, name);
         var dark = ResolveStops(brush.Dark, name);
-        return light is null && dark is null ? null : new OrnamentPaint(light, dark, brush.Angle ?? 90);
+        return light is null && dark is null ? null : new OrnamentPaint(light, dark, brush.Angle ?? 90, string.Equals(brush.Space, "shape", StringComparison.OrdinalIgnoreCase));
     }
 
     private List<Color>? ResolveStops(string[]? stops, string name)

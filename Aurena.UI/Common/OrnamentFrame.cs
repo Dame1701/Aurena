@@ -105,6 +105,9 @@ public class OrnamentFrame : Panel
     // rather than reserving space, but a skin can push the content in so a particular border has breathing room.
     public Thickness Padding => new(Ornament?.Padding ?? 0);
 
+    // How far the frame's ornament visibly reaches in from the bounds: the skin's, else just the plain border line.
+    public double OrnamentDepth => Ornament?.Depth ?? BorderThickness;
+
     private bool IsDark => ActualThemeVariant == ThemeVariant.Dark;
 
     private double EffectiveThickness => Ornament?.Thickness ?? BorderThickness;

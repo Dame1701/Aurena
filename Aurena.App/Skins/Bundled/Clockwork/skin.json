@@ -123,7 +123,8 @@
       "opacity": 0.7
     },
     "inset": 11,
-    "outline": false
+    "outline": false,
+    "depth": 21.5
   },
   "layout": {
     "editorSide": "right",

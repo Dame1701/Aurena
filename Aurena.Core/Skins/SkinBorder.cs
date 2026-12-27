@@ -51,6 +51,12 @@ public sealed class SkinBorder
     /// </summary>
     public bool? Outline { get; set; }
 
+    /// <summary>
+    ///     How far, in DIPs from the panel's edge, the ornament visibly reaches in. Used to balance the gaps either
+    ///     side of the editor icon bar; absent is the inset plus the double-line gap plus the line thickness.
+    /// </summary>
+    public double? Depth { get; set; }
+
     /// <summary>Stroke width in DIPs; absent is 1.</summary>
     public double? Thickness { get; set; }
 
@@ -113,6 +119,7 @@ public sealed class SkinBorder
             Padding = Pick(nameof(Padding), panel.Padding, baseline.Padding),
             Inset = Pick(nameof(Inset), panel.Inset, baseline.Inset),
             Outline = Pick(nameof(Outline), panel.Outline, baseline.Outline),
+            Depth = Pick(nameof(Depth), panel.Depth, baseline.Depth),
             Thickness = Pick(nameof(Thickness), panel.Thickness, baseline.Thickness),
             Stroke = Pick(nameof(Stroke), panel.Stroke, baseline.Stroke),
             Fill = Pick(nameof(Fill), panel.Fill, baseline.Fill),
@@ -160,6 +167,12 @@ public sealed class SkinBrush
 
     /// <summary>Gradient direction in degrees across the frame's bounds: 0 left-to-right, 90 (default) top-to-bottom.</summary>
     public double? Angle { get; set; }
+
+    /// <summary>
+    ///     What a gradient spans: "frame" (default), the whole frame, or "shape", each placed shape's own bounds,
+    ///     so every motif is shaded on its own. Either way the direction is the frame's, whatever the placement.
+    /// </summary>
+    public string? Space { get; set; }
 }
 
 /// <summary>Per-corner outline/fill replacements; a missing corner uses the border's <c>corner</c>/<c>cornerFill</c>.</summary>

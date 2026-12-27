@@ -306,4 +306,14 @@ public sealed class SkinBorderTests
         Assert.True(tabs.Outline);
         Assert.False(editor.Outline);
     }
+
+    [Fact]
+    public void A_brush_can_ask_for_its_gradient_per_shape()
+    {
+        // Act
+        var fill = Parse("""{"border": {"fill": {"dark": ["#FFFFFF", "#000000"], "space": "shape"}}}""").Border!.Fill!;
+
+        // Assert
+        Assert.Equal("shape", fill.Space);
+    }
 }

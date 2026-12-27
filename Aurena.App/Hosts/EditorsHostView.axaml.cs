@@ -120,7 +120,7 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
         Grid.SetColumn(IconBarBorder, _onRight ? 1 : 0);
 
         IconBarBorder.Margin = IconBarPlacement.Margin(
-            _collapsed, _onRight, RootFrame.Padding, CollapsedWidth, IconBarBorder.Bounds.Width);
+            _collapsed, _onRight, RootFrame.Padding, CollapsedWidth, IconBarBorder.Bounds.Width, RootFrame.OrnamentDepth);
         ContentBorder.IsHitTestVisible = !_collapsed;
     }
 

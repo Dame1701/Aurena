@@ -71,6 +71,12 @@ internal static class OrnamentLayout
     ///     The gradient line that spans a frame at <paramref name="angleDegrees" /> (0 left-to-right, 90
     ///     top-to-bottom): through the centre, long enough that the corners take the end colours.
     /// </summary>
+    public static (Point Start, Point End) GradientLine(Rect area, double angleDegrees)
+    {
+        var (start, end) = GradientLine(area.Size, angleDegrees);
+        return (start + area.TopLeft, end + area.TopLeft);
+    }
+
     public static (Point Start, Point End) GradientLine(Size frame, double angleDegrees)
     {
         var radians = angleDegrees * Math.PI / 180.0;

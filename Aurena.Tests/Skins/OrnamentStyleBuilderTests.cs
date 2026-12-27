@@ -138,4 +138,28 @@ public sealed class OrnamentStyleBuilderTests
         Assert.False(off);
         Assert.True(unset);
     }
+
+    [Fact]
+    public void A_per_shape_brush_builds_a_per_shape_paint_and_the_default_spans_the_frame()
+    {
+        // Act
+        var perShape = Builder().Build(new SkinBorder { Fill = new SkinBrush { Dark = ["#FFFFFF", "#000000"], Space = "shape" } }).Fill!;
+        var frame = Builder().Build(new SkinBorder { Fill = new SkinBrush { Dark = ["#FFFFFF", "#000000"] } }).Fill!;
+
+        // Assert
+        Assert.True(perShape.PerShape);
+        Assert.False(frame.PerShape);
+    }
+
+    [Fact]
+    public void Depth_defaults_to_the_inset_gap_and_line_and_a_skin_can_set_it()
+    {
+        // Act
+        var derived = Builder().Build(new SkinBorder { Inset = 5, Gap = 3, Thickness = 2 }).Depth;
+        var explicitDepth = Builder().Build(new SkinBorder { Inset = 5, Depth = 22 }).Depth;
+
+        // Assert
+        Assert.Equal(10, derived);
+        Assert.Equal(22, explicitDepth);
+    }
 }

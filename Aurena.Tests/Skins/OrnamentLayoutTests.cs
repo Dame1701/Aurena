@@ -203,4 +203,15 @@ public sealed class OrnamentLayoutTests
         Assert.Equal(0, offset);
         Assert.Equal(new Size(200, 100), size);
     }
+
+    [Fact]
+    public void A_gradient_over_a_shape_spans_that_shapes_rectangle_not_the_frame()
+    {
+        // Act: top-to-bottom over a 20x10 shape sitting at (100,50).
+        var (start, end) = OrnamentLayout.GradientLine(new Rect(100, 50, 20, 10), 90);
+
+        // Assert
+        Assert.Equal(new Point(110, 50), start);
+        Assert.Equal(new Point(110, 60), end);
+    }
 }
