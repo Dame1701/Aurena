@@ -545,7 +545,6 @@ Among the seeded skins, these are complete, working examples worth copying from:
 - **Baroque** — light **and** dark, crimson-lake accent, a per-variant engraved-manuscript backdrop (gilt ink on candlelit walnut / iron-gall ink on parchment), a scrolled cartouche border with rosette corners, IM Fell French Canon (a revival of a 1670s Oxford type).
 - **Clockwork** — dark-only, brass accent, cog-tooth border with rivet accents, faint gear texture.
 - **Ember** — light **and** dark, warm amber, solid per-variant surface fills (no texture), transport on top.
-- **Helm** — light **and** dark, amber accent, an original retro-future starship console (segmented console bars, readout columns and a sensor display, drawn at 2x for HiDPI), a hollow console-bar border with segment breaks, Antonio with B612 Mono for readouts.
 - **Phosphor** — light **and** dark, phosphor-green: a CRT terminal (glowing dot-matrix boot screen behind scanlined glass panels) by night, green-bar printer paper by day; a pixel-staircase border with status-light motifs, VT323 mono font.
 
 Find them in your `skins/` folder after first launch.
