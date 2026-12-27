@@ -46,6 +46,10 @@ public class OrnamentFrame : Panel
     private readonly RenderLayer _background;
     private readonly RenderLayer _overlay;
 
+    // A second copy of the ornament just beneath the overlay, used only when a style has both a glow and a shadow:
+    // a visual takes one effect, so this copy casts the shadow while the overlay above it carries the glow.
+    private readonly RenderLayer _shadowCaster;
+
     static OrnamentFrame()
     {
         AffectsMeasure<OrnamentFrame>(OrnamentProperty);
@@ -61,6 +65,11 @@ public class OrnamentFrame : Panel
         _overlay = new RenderLayer(RenderBorder)
         {
             IsHitTestVisible = false
+        };
+        _shadowCaster = new RenderLayer(RenderBorder)
+        {
+            IsHitTestVisible = false,
+            IsVisible = false
         };
 
         // Light and dark skins can differ in every colour and image, so a variant flip redraws both layers.
@@ -114,7 +123,8 @@ public class OrnamentFrame : Panel
 
     // The single content child — everything in Children except our own background / overlay layers.
     private Control? Content =>
-        Children.FirstOrDefault(c => !ReferenceEquals(c, _background) && !ReferenceEquals(c, _overlay));
+        Children.FirstOrDefault(c =>
+            !ReferenceEquals(c, _background) && !ReferenceEquals(c, _overlay) && !ReferenceEquals(c, _shadowCaster));
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -136,10 +146,19 @@ public class OrnamentFrame : Panel
         }
     }
 
+    // The overlay carries whichever effect the style has. With both a glow and a shadow, the shadow moves to the
+    // caster beneath, whose own copy of the ornament the overlay then covers.
     private void RepaintOverlay()
     {
+        var glow = OrnamentPainter.BuildGlow(Ornament, IsDark, BorderBrush);
+        var shadow = OrnamentPainter.BuildShadow(Ornament, IsDark);
+        var both = glow is not null && shadow is not null;
+
+        _overlay.Effect = both ? glow : (IEffect?)glow ?? shadow;
+        _shadowCaster.Effect = both ? shadow : null;
+        _shadowCaster.IsVisible = both;
         _overlay.InvalidateVisual();
-        _overlay.Effect = OrnamentPainter.BuildGlow(Ornament, IsDark, BorderBrush);
+        _shadowCaster.InvalidateVisual();
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -147,6 +166,7 @@ public class OrnamentFrame : Panel
         EnsureLayers();
         _background.Measure(availableSize);
         _overlay.Measure(availableSize);
+        _shadowCaster.Measure(availableSize);
 
         var inset = Padding;
         var content = Content;
@@ -171,9 +191,11 @@ public class OrnamentFrame : Panel
             content.Clip = BuildContentClip(contentRect.Size);
         }
 
+        _shadowCaster.Arrange(full);
         _overlay.Arrange(full);
         _background.InvalidateVisual();
         _overlay.InvalidateVisual();
+        _shadowCaster.InvalidateVisual();
         return finalSize;
     }
 
@@ -190,13 +212,16 @@ public class OrnamentFrame : Panel
             Children.Insert(0, _background);
         }
 
-        if (!Children.Contains(_overlay))
+        // The shadow caster sits just beneath the overlay, so the content is under both. Reordered only when out of
+        // place: this runs on every measure, and touching Children each time would keep invalidating layout.
+        var inPlace = Children.Count >= 2
+                      && ReferenceEquals(Children[^1], _overlay)
+                      && ReferenceEquals(Children[^2], _shadowCaster);
+        if (!inPlace)
         {
-            Children.Add(_overlay);
-        }
-        else if (!ReferenceEquals(Children[^1], _overlay))
-        {
+            Children.Remove(_shadowCaster);
             Children.Remove(_overlay);
+            Children.Add(_shadowCaster);
             Children.Add(_overlay);
         }
     }

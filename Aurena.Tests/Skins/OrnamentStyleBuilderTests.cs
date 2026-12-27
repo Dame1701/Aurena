@@ -162,4 +162,17 @@ public sealed class OrnamentStyleBuilderTests
         Assert.Equal(10, derived);
         Assert.Equal(22, explicitDepth);
     }
+
+    [Fact]
+    public void A_shadow_falls_down_and_to_the_right_by_default_and_is_clamped()
+    {
+        // Act
+        var plain = Builder().Build(new SkinBorder { Shadow = new SkinBorderShadow() }).Shadow!;
+        var clamped = Builder().Build(new SkinBorder { Shadow = new SkinBorderShadow { Opacity = 4, Radius = -2 } }).Shadow!;
+
+        // Assert
+        Assert.True(plain.X > 0 && plain.Y > 0);
+        Assert.Equal(1, clamped.Opacity);
+        Assert.Equal(0, clamped.Radius);
+    }
 }

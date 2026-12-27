@@ -316,4 +316,19 @@ public sealed class SkinBorderTests
         // Assert
         Assert.Equal("shape", fill.Space);
     }
+
+    [Fact]
+    public void A_shadow_parses_and_a_panel_can_turn_it_off()
+    {
+        // Arrange
+        var skin = Parse("""{"border": {"shadow": {"radius": 9, "opacity": 0.5, "x": 3, "y": 6}}, "borders": {"transport": {"shadow": null}}}""");
+
+        // Act
+        var tabs = SkinBorder.Layer(skin.Borders!.Tabs, skin.Border)!;
+        var transport = SkinBorder.Layer(skin.Borders.Transport, skin.Border)!;
+
+        // Assert
+        Assert.Equal(6, tabs.Shadow!.Y);
+        Assert.Null(transport.Shadow);
+    }
 }

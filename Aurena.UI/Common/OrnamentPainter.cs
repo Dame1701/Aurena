@@ -100,6 +100,19 @@ internal static class OrnamentPainter
             : null;
     }
 
+    /// <summary>The offset drop shadow the frame casts, or null when the style has none.</summary>
+    public static DropShadowEffect? BuildShadow(OrnamentStyle? style, bool dark) =>
+        style?.Shadow is { } shadow
+            ? new DropShadowEffect
+            {
+                OffsetX = shadow.X,
+                OffsetY = shadow.Y,
+                BlurRadius = shadow.Radius,
+                Color = shadow.Colour?.StopsFor(dark)?[0] ?? Colors.Black,
+                Opacity = shadow.Opacity
+            }
+            : null;
+
     private static void PaintImage(DrawingContext context, Size size, OrnamentImage? image, bool dark, bool centre)
     {
         if (image is null || (dark ? image.Dark : image.Light) is not { } bitmap)

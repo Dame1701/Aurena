@@ -41,6 +41,7 @@ internal sealed class OrnamentStyleBuilder(
         Corners = BuildCorners(border.Corners),
         Pattern = BuildPattern(border.Pattern),
         Glow = BuildGlow(border.Glow),
+        Shadow = BuildShadow(border.Shadow),
         Image = BuildImage(border.Image)
     };
 
@@ -85,6 +86,16 @@ internal sealed class OrnamentStyleBuilder(
                 ResolvePaint(glow.Colour, "glow.colour"),
                 Math.Max(0, glow.Radius ?? DefaultGlowRadius),
                 Math.Clamp(glow.Opacity ?? 1.0, 0.0, 1.0));
+
+    private OrnamentShadow? BuildShadow(SkinBorderShadow? shadow) =>
+        shadow is null
+            ? null
+            : new OrnamentShadow(
+                ResolvePaint(shadow.Colour, "shadow.colour"),
+                Math.Max(0, shadow.Radius ?? 8),
+                Math.Clamp(shadow.Opacity ?? 0.6, 0.0, 1.0),
+                shadow.X ?? 3,
+                shadow.Y ?? 5);
 
     private OrnamentImage? BuildImage(SkinBorderImage? image)
     {

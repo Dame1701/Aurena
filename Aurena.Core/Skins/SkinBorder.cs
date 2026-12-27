@@ -84,6 +84,9 @@ public sealed class SkinBorder
     /// <summary>A soft glow around everything the frame draws.</summary>
     public SkinBorderGlow? Glow { get; set; }
 
+    /// <summary>A shadow the frame casts onto what lies beneath it; absent is none.</summary>
+    public SkinBorderShadow? Shadow { get; set; }
+
     /// <summary>A 9-slice border image.</summary>
     public SkinBorderImage? Image { get; set; }
 
@@ -129,6 +132,7 @@ public sealed class SkinBorder
             Corners = Pick(nameof(Corners), panel.Corners, baseline.Corners),
             Pattern = Pick(nameof(Pattern), panel.Pattern, baseline.Pattern),
             Glow = Pick(nameof(Glow), panel.Glow, baseline.Glow),
+            Shadow = Pick(nameof(Shadow), panel.Shadow, baseline.Shadow),
             Image = Pick(nameof(Image), panel.Image, baseline.Image)
         };
     }
@@ -223,6 +227,25 @@ public sealed class SkinBorderGlow
 
     /// <summary>Glow opacity 0..1; absent is 1.</summary>
     public double? Opacity { get; set; }
+}
+
+/// <summary>A shadow the frame casts down and to the side onto the content and backdrop beneath it.</summary>
+public sealed class SkinBorderShadow
+{
+    /// <summary>Shadow colour; absent is black. A gradient uses its first stop.</summary>
+    public SkinBrush? Colour { get; set; }
+
+    /// <summary>Blur radius in DIPs; absent is 8.</summary>
+    public double? Radius { get; set; }
+
+    /// <summary>Shadow opacity 0..1; absent is 0.6.</summary>
+    public double? Opacity { get; set; }
+
+    /// <summary>Horizontal offset in DIPs, positive to the right; absent is 3.</summary>
+    public double? X { get; set; }
+
+    /// <summary>Vertical offset in DIPs, positive downwards; absent is 5.</summary>
+    public double? Y { get; set; }
 }
 
 /// <summary>A 9-slice border image: corners drawn unscaled, edges stretched or tiled.</summary>

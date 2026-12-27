@@ -5,6 +5,7 @@
 // -
 using Aurena.UI.Common;
 using Avalonia;
+using Avalonia.Media;
 
 namespace Aurena.Tests.Skins;
 
@@ -229,5 +230,22 @@ public sealed class OrnamentLayoutTests
         Assert.Equal(new RelativePoint(0, 0, RelativeUnit.Absolute), brush.TransformOrigin);
         placement.TryInvert(out var inverse);
         Assert.Equal(inverse, brush.Transform!.Value);
+    }
+
+    [Fact]
+    public void A_shadow_is_an_offset_drop_shadow_in_its_colour_and_black_when_none_is_given()
+    {
+        // Arrange
+        var coloured = new OrnamentStyle { Shadow = new OrnamentShadow(new OrnamentPaint(null, [Colors.Brown]), 8, 0.6, 3, 5) };
+        var plain = new OrnamentStyle { Shadow = new OrnamentShadow(null, 8, 0.6, 3, 5) };
+
+        // Act
+        var effect = OrnamentPainter.BuildShadow(coloured, dark: true)!;
+        var black = OrnamentPainter.BuildShadow(plain, dark: true)!;
+
+        // Assert
+        Assert.Equal((3.0, 5.0), (effect.OffsetX, effect.OffsetY));
+        Assert.Equal(Colors.Brown, effect.Color);
+        Assert.Equal(Colors.Black, black.Color);
     }
 }

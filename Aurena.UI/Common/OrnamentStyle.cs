@@ -63,6 +63,9 @@ public sealed record OrnamentStyle
 
     public OrnamentGlow? Glow { get; init; }
 
+    /// <summary>The shadow the frame casts onto what lies beneath it, or none.</summary>
+    public OrnamentShadow? Shadow { get; init; }
+
     public OrnamentImage? Image { get; init; }
 }
 
@@ -96,6 +99,9 @@ public sealed record OrnamentPattern(Geometry? Line, Geometry? Fill, double Size
 
 /// <summary>A glow around the overlay; a null colour glows in the resolved stroke colour.</summary>
 public sealed record OrnamentGlow(OrnamentPaint? Colour, double Radius, double Opacity);
+
+/// <summary>An offset drop shadow under the frame; a null colour is black.</summary>
+public sealed record OrnamentShadow(OrnamentPaint? Colour, double Radius, double Opacity, double X, double Y);
 
 /// <summary>How a 9-slice image fills its edge runs.</summary>
 public enum OrnamentImageEdges
