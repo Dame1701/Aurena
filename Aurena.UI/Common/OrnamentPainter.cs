@@ -280,6 +280,20 @@ internal static class OrnamentPainter
 
     // Turns an OrnamentPaint into a brush for one placed shape. A gradient is defined across the whole frame, so
     // a shape drawn under a placement transform gets the inverse as its brush transform to stay put in frame space.
+    // A gradient is laid out in frame space but drawn under the shape's placement, so the brush carries the inverse
+    // placement. Avalonia applies a brush transform around TransformOrigin, which defaults to the centre of what the
+    // brush fills; the inverse only undoes the placement around the origin, so the origin is pinned there.
+    internal static void CarryBack(Brush brush, Matrix placement)
+    {
+        if (placement.IsIdentity || !placement.TryInvert(out var inverse))
+        {
+            return;
+        }
+
+        brush.Transform = new MatrixTransform(inverse);
+        brush.TransformOrigin = new RelativePoint(0, 0, RelativeUnit.Absolute);
+    }
+
     private sealed class PaintSource(OrnamentPaint? paint, bool dark, Size frame, PaintSource? fallbackSource, IBrush? fallbackBrush)
     {
         private IBrush? _solid;
@@ -312,10 +326,7 @@ internal static class OrnamentPainter
                 brush.GradientStops.Add(new GradientStop(stops[i], i / (double)(stops.Count - 1)));
             }
 
-            if (!placement.IsIdentity && placement.TryInvert(out var inverse))
-            {
-                brush.Transform = new MatrixTransform(inverse);
-            }
+            CarryBack(brush, placement);
 
             return brush;
         }

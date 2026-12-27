@@ -214,4 +214,20 @@ public sealed class OrnamentLayoutTests
         Assert.Equal(new Point(110, 50), start);
         Assert.Equal(new Point(110, 60), end);
     }
+
+    [Fact]
+    public void A_placed_shapes_gradient_is_carried_back_around_the_origin_not_the_shapes_centre()
+    {
+        // Avalonia applies a brush transform around TransformOrigin, which defaults to the centre of whatever the
+        // brush fills. The inverse placement only undoes the placement around the origin, so a rotated motif's
+        // gradient slid off the shape and it came out dark.
+        var brush = new Avalonia.Media.LinearGradientBrush();
+        var placement = Matrix.CreateRotation(Math.PI / 2) * Matrix.CreateTranslation(300, 120);
+
+        OrnamentPainter.CarryBack(brush, placement);
+
+        Assert.Equal(new RelativePoint(0, 0, RelativeUnit.Absolute), brush.TransformOrigin);
+        placement.TryInvert(out var inverse);
+        Assert.Equal(inverse, brush.Transform!.Value);
+    }
 }
