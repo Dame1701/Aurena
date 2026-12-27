@@ -16,7 +16,8 @@
       "TertiaryTextBrush": "#937D5C",
       "ListBoxSelectedBrush": "accent",
       "AurenaWindowDialogBorderBrush": "#8A6A3A",
-      "AurenaWindowDialogTitleBackgroundBrush": "#1CC9A35E"
+      "AurenaWindowDialogTitleBackgroundBrush": "#1CC9A35E",
+      "AurenaTrackRowAlternateBrush": "#18DCCAA8"
     },
     "light": {
       "MainWindowBackgroundBrush": "#E9DCBC",
@@ -31,7 +32,8 @@
       "TertiaryTextBrush": "#8C7255",
       "ListBoxSelectedBrush": "accent",
       "AurenaWindowDialogBorderBrush": "#9A7444",
-      "AurenaWindowDialogTitleBackgroundBrush": "#1E6B4420"
+      "AurenaWindowDialogTitleBackgroundBrush": "#1E6B4420",
+      "AurenaTrackRowAlternateBrush": "#145E4630"
     }
   },
   "fonts": {

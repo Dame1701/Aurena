@@ -16,7 +16,8 @@
       "TertiaryTextBrush": "#8A7F6A",
       "ListBoxSelectedBrush": "accent",
       "AurenaWindowDialogBorderBrush": "#7A6637",
-      "AurenaWindowDialogTitleBackgroundBrush": "#1CD4AF37"
+      "AurenaWindowDialogTitleBackgroundBrush": "#1CD4AF37",
+      "AurenaTrackRowAlternateBrush": "#18D8CDB4"
     }
   },
   "fonts": {
