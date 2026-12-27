@@ -106,7 +106,7 @@ internal sealed class SkinService : ISkinService, IDisposable
 
         var skins = Directory.EnumerateDirectories(skinsDirectory)
             .Where(dir => File.Exists(Path.Combine(dir, ManifestFileName)))
-            .Select(Path.GetFileName)
+            .Select(dir => Path.GetFileName(dir))
             .Order(StringComparer.CurrentCultureIgnoreCase);
 
         return [DefaultSkinName, ..skins];
