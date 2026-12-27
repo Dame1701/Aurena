@@ -59,8 +59,11 @@ public class WorkflowOriginTests
 
         await harness.RecoverAsync();
 
-        var requeued = reporter.Snapshots.First(s => s.Id == id);
-        Assert.Equal(WorkflowStatus.Queued, requeued.Status);
+        // The requeued run is picked up straight away, so its Running report can arrive before its Queued one:
+        // wait for the Queued report itself rather than taking whichever comes first.
+        await reporter.WaitForStatusAsync(id, WorkflowStatus.Queued);
+        var requeued = reporter.Snapshots.FirstOrDefault(s => s.Id == id && s.Status == WorkflowStatus.Queued);
+        Assert.NotNull(requeued);
         Assert.Equal("Albums", requeued.Origin);
     }
 
