@@ -418,6 +418,7 @@ exactly as it always did. All paths are **SVG path data**.
 | `fill` | brush | Colour or gradient of the filled shapes. Absent = the same as the stroke. |
 | `cornerFill`, `edgeFill`, `accentFill` | SVG path | Filled companions to `corner`, `edge` and `accent`, authored in the same box and placed identically. Fills are drawn under the strokes. |
 | `glow` | object | A soft glow around everything the frame draws, see below. |
+| `shadow` | object | A shadow the frame casts onto the content and backdrop beneath it: `{ "colour": brush, "radius": 8, "opacity": 0.6, "x": 3, "y": 5 }`, every field optional (colour defaults to black; `x`/`y` are the offset, positive right and down). On when present, off when absent; `"shadow": null` in a `borders` panel turns it off for that panel. It combines with `glow`. Baroque uses it. |
 
 A **brush** is `{ "light": V, "dark": V, "angle": 90 }`. Each `V` is a colour (`#RRGGBB`, `#RRGGBBAA` or
 `"accent"`) or an **array** of colours, which makes a linear gradient with evenly spaced stops across the
@@ -680,7 +681,7 @@ Among the seeded skins, these are complete, working examples worth copying from:
 - **Ember** — light **and** dark, warm amber, solid per-variant surface fills (no texture), transport on top.
 - **Meridian** — dark-only, ice-cyan accent, a lit planetary horizon backdrop, a ruler-scale border built from a repeating tick `pattern` with filled pointers and a faint instrument glow, Michroma with Martian Mono.
 - **Phosphor** — light **and** dark, phosphor-green: a CRT terminal (glowing dot-matrix boot screen behind scanlined glass panels) by night, green-bar printer paper by day; a pixel-staircase border with filled status lights and a phosphor `glow`, VT323 mono font.
-- **Sovereign** — dark-only, gold accent, guilloche ribbons on black, an Art Deco border in a gold-leaf gradient with filled diamonds (the transport adds a pinstripe via `borders`), Cinzel with DM Mono.
+- **Sovereign** — dark-only, gold accent: an original intelligence-briefing desk in gold line-art on black lacquer (a safe combination dial under a crosshair, a cipher wheel, a redacted dossier with an EYES ONLY stamp, a fingerprint, coordinates and Morse). Its frame is a 9-slice Art Deco `image` (bevelled gold rules around a guilloche band, stepped corner blocks), with viewfinder brackets in the corners, a keyhole escutcheon at each edge centre and EYES ONLY in Morse as a repeating `pattern`, shaded per shape, with a gold `glow` and a `shadow`. Cinzel with DM Mono.
 - **Xenolith** — light **and** dark, acid-green accent: an original biomechanical wall of spinal columns, rib arches, glossy ribbed hoses and a receding ribbed tunnel, in gunmetal by night and carved ivory bone by day. Its frame is a 9-slice ribbed-hose `image` with a different vertebra cluster painted into each corner, a vector vertebra at each edge centre and a repeating thorn `pattern`, with a shadow `glow` and `outline` off. Tomorrow with Major Mono Display.
 
 Find them in your `skins/` folder after first launch.
