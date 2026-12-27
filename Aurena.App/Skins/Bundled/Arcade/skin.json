@@ -107,10 +107,34 @@
     "edgeSize": 48,
     "gap": 3,
     "accent": "M 12,8 L 12,16 M 8,12 L 16,12",
-    "padding": 8
+    "padding": 8,
+    "edgeFill": "M -3,5 L 3,5 L 5,7 L 5,13 L 3,15 L -3,15 L -5,13 L -5,7 Z",
+    "thickness": 2,
+    "fill": {
+      "dark": "#FFD23F",
+      "light": "#F2B33D"
+    },
+    "glow": {
+      "colour": {
+        "dark": "#FF4FA3",
+        "light": "#00000000"
+      },
+      "radius": 12,
+      "opacity": 0.85
+    }
   },
   "layout": {
     "editorSide": "left",
     "collapsedEditorWidth": 82
+  },
+  "borders": {
+    "transport": {
+      "pattern": {
+        "fill": "M 6,5 L 10,5 L 11,6 L 11,10 L 10,11 L 6,11 L 5,10 L 5,6 Z",
+        "line": "M 6,5 L 10,5 L 11,6 L 11,10 L 10,11 L 6,11 L 5,10 L 5,6 Z",
+        "size": 16,
+        "spacing": 22
+      }
+    }
   }
 }

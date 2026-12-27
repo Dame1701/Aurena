@@ -74,14 +74,49 @@
   "border": {
     "corner": "M 18,0 L 7,0 L 7,3 L 3,3 L 3,7 L 0,7 L 0,18",
     "cornerSize": 18,
-    "edge": "M -26,0 L 26,0 M -16,7 L -7,7 M 7,7 L 16,7 M 0,3.5 L 3.5,7 L 0,10.5 L -3.5,7 Z",
+    "edge": "M -26,0 L 26,0 M -16,7 L -7,7 M 7,7 L 16,7",
     "edgeSize": 52,
     "gap": 3,
-    "accent": "M 12,9.5 L 14.5,12 L 12,14.5 L 9.5,12 Z",
-    "padding": 11
+    "padding": 11,
+    "edgeFill": "M 0,2.5 L 4.5,7 L 0,11.5 L -4.5,7 Z M -20,7 L -18,5 L -16,7 L -18,9 Z M 20,7 L 18,5 L 16,7 L 18,9 Z",
+    "accentFill": "M 12,8.5 L 15.5,12 L 12,15.5 L 8.5,12 Z",
+    "thickness": 1.1,
+    "stroke": {
+      "dark": [
+        "#8C6A1F",
+        "#F4DC8C",
+        "#B8902E",
+        "#F4DC8C",
+        "#8C6A1F"
+      ],
+      "angle": 25
+    },
+    "fill": {
+      "dark": [
+        "#FFF0B8",
+        "#C9A23A"
+      ],
+      "angle": 90
+    },
+    "glow": {
+      "colour": {
+        "dark": "#D4AF37"
+      },
+      "radius": 8,
+      "opacity": 0.4
+    }
   },
   "layout": {
     "editorSide": "left",
     "collapsedEditorWidth": 88
+  },
+  "borders": {
+    "transport": {
+      "pattern": {
+        "line": "M 0,6 L 10,6",
+        "size": 10,
+        "spacing": 4
+      }
+    }
   }
 }

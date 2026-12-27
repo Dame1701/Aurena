@@ -78,11 +78,28 @@
   "border": {
     "corner": "M 16,0 L 6,0 L 6,2 L 4,2 L 4,4 L 2,4 L 2,6 L 0,6 L 0,16",
     "cornerSize": 16,
-    "edge": "M -18,0 L 18,0 M -10,6 L -7,6 L -7,9 L -10,9 Z M -1.5,6 L 1.5,6 L 1.5,9 L -1.5,9 Z M 7,6 L 10,6 L 10,9 L 7,9 Z",
+    "edge": "M -18,0 L 18,0",
     "edgeSize": 36,
     "gap": 3,
-    "accent": "M 9,9 L 12,9 L 12,12 L 9,12 Z",
-    "padding": 7
+    "padding": 7,
+    "edgeFill": "M -10,6 L -7,6 L -7,9 L -10,9 Z M -1.5,6 L 1.5,6 L 1.5,9 L -1.5,9 Z M 7,6 L 10,6 L 10,9 L 7,9 Z",
+    "accentFill": "M 9,9 L 12,9 L 12,12 L 9,12 Z",
+    "stroke": {
+      "dark": "#3FBF63",
+      "light": "#7FAF89"
+    },
+    "fill": {
+      "dark": "#9CFFB4",
+      "light": "#3E7A4C"
+    },
+    "glow": {
+      "colour": {
+        "dark": "#33FF66",
+        "light": "#00000000"
+      },
+      "radius": 14,
+      "opacity": 1.0
+    }
   },
   "layout": {
     "transportPosition": "top",
