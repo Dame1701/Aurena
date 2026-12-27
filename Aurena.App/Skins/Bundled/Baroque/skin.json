@@ -14,7 +14,9 @@
       "DividerForegroundBrush": "#8A6A3A",
       "SecondaryTextBrush": "#DCCAA8",
       "TertiaryTextBrush": "#937D5C",
-      "ListBoxSelectedBrush": "accent"
+      "ListBoxSelectedBrush": "accent",
+      "AurenaWindowDialogBorderBrush": "#8A6A3A",
+      "AurenaWindowDialogTitleBackgroundBrush": "#1CC9A35E"
     },
     "light": {
       "MainWindowBackgroundBrush": "#E9DCBC",
@@ -27,7 +29,9 @@
       "DividerForegroundBrush": "#9A7444",
       "SecondaryTextBrush": "#5E4630",
       "TertiaryTextBrush": "#8C7255",
-      "ListBoxSelectedBrush": "accent"
+      "ListBoxSelectedBrush": "accent",
+      "AurenaWindowDialogBorderBrush": "#9A7444",
+      "AurenaWindowDialogTitleBackgroundBrush": "#1E6B4420"
     }
   },
   "fonts": {
@@ -97,6 +101,19 @@
       "opacity": {
         "light": 0.7,
         "dark": 0.82
+      }
+    },
+    "dialog": {
+      "colour": {
+        "light": "#F4EBD5",
+        "dark": "#140D09"
+      },
+      "image": "textures/manuscript-dark.png",
+      "imageLight": "textures/manuscript-light.png",
+      "tile": false,
+      "opacity": {
+        "dark": 0.4,
+        "light": 0.32
       }
     }
   },

@@ -14,7 +14,9 @@
       "DividerForegroundBrush": "#2F5D9E",
       "SecondaryTextBrush": "#2A3F66",
       "TertiaryTextBrush": "#5A6E92",
-      "ListBoxSelectedBrush": "accent"
+      "ListBoxSelectedBrush": "accent",
+      "AurenaWindowDialogBorderBrush": "#2F5D9E",
+      "AurenaWindowDialogTitleBackgroundBrush": "#22FF4FA3"
     },
     "dark": {
       "MainWindowBackgroundBrush": "#07041A",
@@ -27,7 +29,9 @@
       "DividerForegroundBrush": "#3B9FAD",
       "SecondaryTextBrush": "#C9B8F0",
       "TertiaryTextBrush": "#8070B0",
-      "ListBoxSelectedBrush": "accent"
+      "ListBoxSelectedBrush": "accent",
+      "AurenaWindowDialogBorderBrush": "#3B9FAD",
+      "AurenaWindowDialogTitleBackgroundBrush": "#22FF4FA3"
     }
   },
   "fonts": {
@@ -97,6 +101,19 @@
       "opacity": {
         "light": 0.82,
         "dark": 0.86
+      }
+    },
+    "dialog": {
+      "colour": {
+        "light": "#F4FAFF",
+        "dark": "#120A2C"
+      },
+      "image": "textures/arcade-night.png",
+      "imageLight": "textures/arcade-day.png",
+      "tile": false,
+      "opacity": {
+        "dark": 0.3,
+        "light": 0.3
       }
     }
   },

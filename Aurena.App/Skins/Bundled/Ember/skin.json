@@ -14,7 +14,9 @@
       "DividerForegroundBrush": "#D8C4A2",
       "SecondaryTextBrush": "#6E5636",
       "TertiaryTextBrush": "#93795A",
-      "ListBoxSelectedBrush": "accent"
+      "ListBoxSelectedBrush": "accent",
+      "AurenaWindowDialogBorderBrush": "#D8C4A2",
+      "AurenaWindowDialogTitleBackgroundBrush": "#E7D9C1"
     },
     "dark": {
       "MainWindowBackgroundBrush": "#171009",
@@ -27,7 +29,9 @@
       "DividerForegroundBrush": "#3D2C1B",
       "SecondaryTextBrush": "#CBA982",
       "TertiaryTextBrush": "#8C7052",
-      "ListBoxSelectedBrush": "accent"
+      "ListBoxSelectedBrush": "accent",
+      "AurenaWindowDialogBorderBrush": "#3D2C1B",
+      "AurenaWindowDialogTitleBackgroundBrush": "#2C2016"
     }
   },
   "fonts": {
@@ -58,6 +62,12 @@
       }
     },
     "card": {
+      "colour": {
+        "light": "#F8F3EB",
+        "dark": "#150F09"
+      }
+    },
+    "dialog": {
       "colour": {
         "light": "#F8F3EB",
         "dark": "#150F09"

@@ -14,7 +14,9 @@
       "DividerForegroundBrush": "#5C7A74",
       "SecondaryTextBrush": "#E3DCC2",
       "TertiaryTextBrush": "#93A8A0",
-      "ListBoxSelectedBrush": "accent"
+      "ListBoxSelectedBrush": "accent",
+      "AurenaWindowDialogBorderBrush": "#5C7A74",
+      "AurenaWindowDialogTitleBackgroundBrush": "#E6182522"
     }
   },
   "fonts": {
@@ -69,6 +71,16 @@
       },
       "opacity": {
         "dark": 0.92
+      }
+    },
+    "dialog": {
+      "colour": {
+        "dark": "#08121A"
+      },
+      "image": "textures/wall.png",
+      "tile": false,
+      "opacity": {
+        "dark": 0.45
       }
     }
   },
