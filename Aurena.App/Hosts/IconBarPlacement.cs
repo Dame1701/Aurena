@@ -24,6 +24,10 @@ internal static class IconBarPlacement
         return onRight ? new Thickness(inner, 0, offset, 0) : new Thickness(offset, 0, inner, 0);
     }
 
+    // The editor title is centred in its header, which spans only the content column beside the icon bar; this is
+    // how far to shift it so it sits on the whole frame's centre line instead.
+    public static double TitleOffset(double frameWidth, double headerCentreInFrame) => frameWidth / 2.0 - headerCentreInFrame;
+
     // Half the slack between the collapsed strip's inner width (the collapsed width less the frame's padding; the
     // frame's border is an overlay and reserves no layout, so it doesn't count) and the icon bar's own width.
     private static double CollapsedCentringOffset(Thickness framePadding, double collapsedWidth, double iconWidth)

@@ -162,6 +162,7 @@
                         <TextBlock
                             FontSize="{DynamicResource HeadingTextRegular}"
                             HorizontalAlignment="Center"
+                            x:Name="EditorTitle"
                             Text="{CompiledBinding Path=SelectedEditor.FriendlyName,
                                                FallbackValue=''}"
                             VerticalAlignment="Center" />

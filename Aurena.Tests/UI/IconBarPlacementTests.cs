@@ -78,4 +78,13 @@ public sealed class IconBarPlacementTests
 
         Assert.Equal(new Thickness(2, 0, 2, 0), margin);
     }
+
+    [Theory]
+    [InlineData(400, 160, 40)]   // the icon bar on the right pushes the content's centre left of the frame's
+    [InlineData(400, 240, -40)]  // on the left it pushes it right
+    [InlineData(400, 200, 0)]
+    public void The_editor_title_is_shifted_onto_the_frames_centre_line(double frameWidth, double headerCentre, double expected)
+    {
+        Assert.Equal(expected, IconBarPlacement.TitleOffset(frameWidth, headerCentre));
+    }
 }
