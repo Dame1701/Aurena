@@ -308,6 +308,7 @@ Per-surface treatments layered over the palette colours. Each surface can carry 
 | `tabs` | The main media-tab frame only. |
 | `transport` | The player transport frame only. |
 | `card` | The section-panel cards. |
+| `dialog` | Dialog windows. Always painted opaque, because a dialog is a transparent window and the desktop would otherwise show through: a plain colour ignores `opacity`, and an image is laid over a solid colour (the surface's own, else the skin's `PanelBackgroundBrush`, else `MainWindowBackgroundBrush`) with `opacity` setting how strongly it shows. The bundled skins reuse their window backdrop here at low strength and set `AurenaWindowDialogTitleBackgroundBrush` / `AurenaWindowDialogBorderBrush` in `colours` to match. |
 
 `editor` / `tabs` / `transport` **override** `panel` for their individual frame (so you can set a
 base with `panel` and special-case one frame).
@@ -402,6 +403,8 @@ exactly as it always did. All paths are **SVG path data**.
 | `gap` | number (px) | Inset of a concentric **inner** border, for a "double line". `0` / absent = a single line. |
 | `accent` | SVG path | A per-corner accent (e.g. a rivet), authored in the corner box, drawn once at each corner. |
 | `padding` | number (px) | Content inset inside the border, so panel content clears the ornament. |
+| `inset` | number (px) | Draws the whole frame (fill, image, lines, pattern) this far in from the panel's edge, leaving a margin that a corner or accent shape can overhang by being authored at negative coordinates. Count it in `padding`. Default `0`. Clockwork uses it so its corner cogs protrude beyond the brass plate. |
+| `outline` | boolean | Whether to draw the frame's straight outline (the runs between the corners, and the inner `gap` line). `false` leaves only the shapes, for a border `image` that draws its own edges, so the lines don't cut across shapes laid over it. Default `true`. |
 | `thickness` | number (px) | Stroke width. Default `1`. |
 | `corners` | object | Per-corner overrides, see below. |
 | `pattern` | object | A motif tiled along the straight edges, see below. |
