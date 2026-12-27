@@ -62,7 +62,8 @@ internal static class OrnamentPainter
             }
         }
 
-        if (stroke.For(Matrix.Identity) is { } lineBrush)
+        // The straight runs between the corners; a skin whose border image draws its own edges turns them off.
+        if (style?.Outline != false && stroke.For(Matrix.Identity) is { } lineBrush)
         {
             var pen = MakePen(lineBrush, thickness);
             foreach (var (from, to) in plan.Lines)

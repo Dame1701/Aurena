@@ -32,6 +32,8 @@ internal sealed class OrnamentStyleBuilder(
         AccentFill = ParseGeometry(border.AccentFill, "accentFill"),
         Gap = border.Gap ?? 0,
         Padding = border.Padding ?? 0,
+        Inset = border.Inset ?? 0,
+        Outline = border.Outline ?? true,
         Thickness = border.Thickness,
         Stroke = ResolvePaint(border.Stroke, "stroke"),
         Fill = ResolvePaint(border.Fill, "fill"),

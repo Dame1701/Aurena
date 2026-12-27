@@ -276,4 +276,34 @@ public sealed class SkinBorderTests
         // Assert
         Assert.Same(definition.Border, editor);
     }
+
+    [Fact]
+    public void A_panel_inset_overrides_the_shared_one_and_an_absent_one_falls_back()
+    {
+        // Arrange
+        var skin = Parse("""{"border": {"inset": 6}, "borders": {"transport": {"inset": 2}}}""");
+
+        // Act
+        var transport = SkinBorder.Layer(skin.Borders!.Transport, skin.Border)!;
+        var editor = SkinBorder.Layer(skin.Borders.Editor, skin.Border)!;
+
+        // Assert
+        Assert.Equal(2, transport.Inset);
+        Assert.Equal(6, editor.Inset);
+    }
+
+    [Fact]
+    public void A_panel_can_turn_the_outline_back_on_when_the_shared_border_turns_it_off()
+    {
+        // Arrange
+        var skin = Parse("""{"border": {"outline": false}, "borders": {"tabs": {"outline": true}}}""");
+
+        // Act
+        var tabs = SkinBorder.Layer(skin.Borders!.Tabs, skin.Border)!;
+        var editor = SkinBorder.Layer(skin.Borders.Editor, skin.Border)!;
+
+        // Assert
+        Assert.True(tabs.Outline);
+        Assert.False(editor.Outline);
+    }
 }

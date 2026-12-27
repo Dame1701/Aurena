@@ -201,23 +201,32 @@ public class OrnamentFrame : Panel
     // The rounded background and the border image's centre, painted beneath the content by the bottom layer.
     private void RenderBackground(DrawingContext context)
     {
-        var size = Bounds.Size;
+        var (offset, size) = OrnamentLayout.FrameArea(Bounds.Size, Ornament?.Inset ?? 0);
         if (size.Width <= 0 || size.Height <= 0)
         {
             return;
         }
 
-        if (FrameBackground is { } background)
+        using (context.PushTransform(Matrix.CreateTranslation(offset, offset)))
         {
-            context.DrawRectangle(background, null, new RoundedRect(new Rect(size), CornerRadius));
-        }
+            if (FrameBackground is { } background)
+            {
+                context.DrawRectangle(background, null, new RoundedRect(new Rect(size), CornerRadius));
+            }
 
-        OrnamentPainter.PaintCentre(context, size, Ornament, IsDark);
+            OrnamentPainter.PaintCentre(context, size, Ornament, IsDark);
+        }
     }
 
     // The ornament, painted over the content by the top layer.
-    private void RenderBorder(DrawingContext context) =>
-        OrnamentPainter.PaintOverlay(context, Bounds.Size, Ornament, IsDark, BorderBrush, BorderThickness, CornerRadius);
+    private void RenderBorder(DrawingContext context)
+    {
+        var (offset, size) = OrnamentLayout.FrameArea(Bounds.Size, Ornament?.Inset ?? 0);
+        using (context.PushTransform(Matrix.CreateTranslation(offset, offset)))
+        {
+            OrnamentPainter.PaintOverlay(context, size, Ornament, IsDark, BorderBrush, BorderThickness, CornerRadius);
+        }
+    }
 
     // Clips the content to just inside the innermost border line, so a child's solid fills (header/footer bars,
     // the editor-name strip) are cut at the inner frame rather than bleeding into the border channel. The
@@ -225,7 +234,7 @@ public class OrnamentFrame : Panel
     // per-side inset is 0, so this is a no-op beyond rounding the corners.
     private Geometry BuildContentClip(Size content)
     {
-        var innerEdge = EffectiveThickness + Math.Max(0, Ornament?.Gap ?? 0);
+        var innerEdge = Math.Max(0, Ornament?.Inset ?? 0) + EffectiveThickness + Math.Max(0, Ornament?.Gap ?? 0);
         var left = Math.Max(0, innerEdge - Padding.Left);
         var top = Math.Max(0, innerEdge - Padding.Top);
         var right = Math.Max(0, innerEdge - Padding.Right);

@@ -114,4 +114,28 @@ public sealed class OrnamentStyleBuilderTests
         // Assert
         Assert.Null(style.Image);
     }
+
+    [Fact]
+    public void The_inset_is_carried_into_the_style_and_absent_is_none()
+    {
+        // Act
+        var inset = Builder().Build(new SkinBorder { Inset = 6 }).Inset;
+        var none = Builder().Build(new SkinBorder()).Inset;
+
+        // Assert
+        Assert.Equal(6, inset);
+        Assert.Equal(0, none);
+    }
+
+    [Fact]
+    public void The_outline_is_drawn_unless_the_border_turns_it_off()
+    {
+        // Act
+        var off = Builder().Build(new SkinBorder { Outline = false }).Outline;
+        var unset = Builder().Build(new SkinBorder()).Outline;
+
+        // Assert
+        Assert.False(off);
+        Assert.True(unset);
+    }
 }

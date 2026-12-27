@@ -39,6 +39,18 @@ public sealed class SkinBorder
     /// <summary>Content inset inside the border, so the panel's content clears the ornament.</summary>
     public double? Padding { get; set; }
 
+    /// <summary>
+    ///     How far in from the panel's edge the frame is drawn, in DIPs: the fill, image, lines and pattern all
+    ///     move in, so a corner or accent shape authored at negative coordinates protrudes beyond the frame.
+    /// </summary>
+    public double? Inset { get; set; }
+
+    /// <summary>
+    ///     Whether to draw the frame's straight outline (the runs between the corners). False leaves only the
+    ///     shapes, for a border image that draws its own edges; absent is true.
+    /// </summary>
+    public bool? Outline { get; set; }
+
     /// <summary>Stroke width in DIPs; absent is 1.</summary>
     public double? Thickness { get; set; }
 
@@ -99,6 +111,8 @@ public sealed class SkinBorder
             Gap = Pick(nameof(Gap), panel.Gap, baseline.Gap),
             Accent = Pick(nameof(Accent), panel.Accent, baseline.Accent),
             Padding = Pick(nameof(Padding), panel.Padding, baseline.Padding),
+            Inset = Pick(nameof(Inset), panel.Inset, baseline.Inset),
+            Outline = Pick(nameof(Outline), panel.Outline, baseline.Outline),
             Thickness = Pick(nameof(Thickness), panel.Thickness, baseline.Thickness),
             Stroke = Pick(nameof(Stroke), panel.Stroke, baseline.Stroke),
             Fill = Pick(nameof(Fill), panel.Fill, baseline.Fill),

@@ -39,6 +39,12 @@ public sealed record OrnamentStyle
 
     public double Padding { get; init; }
 
+    /// <summary>How far in from the bounds the whole frame is drawn; shapes may protrude into this margin.</summary>
+    public double Inset { get; init; }
+
+    /// <summary>Whether the straight runs between the corners are drawn; false leaves only the shapes.</summary>
+    public bool Outline { get; init; } = true;
+
     /// <summary>Stroke width in DIPs; null follows the frame's border thickness.</summary>
     public double? Thickness { get; init; }
 

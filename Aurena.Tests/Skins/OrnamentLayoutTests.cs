@@ -171,4 +171,36 @@ public sealed class OrnamentLayoutTests
         Assert.Equal(50, end.X, 6);
         Assert.Equal(50, end.Y, 6);
     }
+
+    [Fact]
+    public void An_inset_frame_is_drawn_inside_the_bounds_by_the_inset_on_every_side()
+    {
+        // Act
+        var (offset, size) = OrnamentLayout.FrameArea(new Size(200, 100), 6);
+
+        // Assert
+        Assert.Equal(6, offset);
+        Assert.Equal(new Size(188, 88), size);
+    }
+
+    [Fact]
+    public void An_inset_larger_than_the_bounds_leaves_an_empty_frame_rather_than_a_negative_one()
+    {
+        // Act
+        var (_, size) = OrnamentLayout.FrameArea(new Size(10, 8), 6);
+
+        // Assert
+        Assert.Equal(new Size(0, 0), size);
+    }
+
+    [Fact]
+    public void A_negative_inset_is_treated_as_none()
+    {
+        // Act
+        var (offset, size) = OrnamentLayout.FrameArea(new Size(200, 100), -4);
+
+        // Assert
+        Assert.Equal(0, offset);
+        Assert.Equal(new Size(200, 100), size);
+    }
 }

@@ -15,6 +15,13 @@ internal static class OrnamentLayout
 {
     private const double Epsilon = 1e-9;
 
+    // The area the frame is drawn in: the bounds pulled in by the inset on every side, never negative.
+    public static (double Offset, Size Size) FrameArea(Size bounds, double inset)
+    {
+        var offset = Math.Max(0, inset);
+        return (offset, new Size(Math.Max(0, bounds.Width - 2 * offset), Math.Max(0, bounds.Height - 2 * offset)));
+    }
+
     /// <summary>
     ///     Where each whole tile starts along an edge, measured from the edge's start. Tiles sit in the straight
     ///     runs either side of the centre gap (or in the one run when there is none), centred in their run with
