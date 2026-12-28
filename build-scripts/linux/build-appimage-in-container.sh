@@ -5,7 +5,7 @@
 # 22.04+, Debian 12+, recent Fedora/Arch, etc. See the GLIBC FLOOR note in build-appimage.sh.
 #
 # Two phases:
-#   1. `podman build` the Containerfile (ubuntu:22.04 + .NET 10 SDK + GStreamer 1.20) into a LOCAL
+#   1. `podman build` the Containerfile (ubuntu:22.04 + .NET 11 SDK + GStreamer 1.20) into a LOCAL
 #      image. The engine caches the layers, so this is slow ONCE and instant on every later run —
 #      the SDK/GStreamer install is not repeated. It rebuilds only when the Containerfile changes.
 #   2. `podman run --rm` that image over the bind-mounted repo, exec'ing build-appimage.sh. `--rm`
