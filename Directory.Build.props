@@ -26,7 +26,7 @@
          The vendored Avalonia/IconPacks trees are shielded (Avalonia/Directory.Build.props halts discovery)
          and keep their own versions. The SDK appends the git sha to InformationalVersion (…+<sha>). -->
     <PropertyGroup>
-        <Version>1.1.0</Version>
+        <Version>1.1.0-alpha.1</Version>
     </PropertyGroup>
 
     <!-- Silence the Native-AOT / trim / single-file readiness analyzers (IL2026, IL3050, IL3000, …).

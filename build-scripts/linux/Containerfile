@@ -1,8 +1,8 @@
 # Build environment for the portable Aurena AppImage — see build-appimage-in-container.sh.
 #
-# Plain Ubuntu 22.04 (glibc 2.35) because Microsoft publishes NO 22.04 (.NET 10) SDK image — only
+# Plain Ubuntu 22.04 (glibc 2.35) because Microsoft publishes NO 22.04 (.NET 11) SDK image — only
 # noble (24.04 / 2.39), Debian bookworm (2.36), Azure Linux and Alpine, none of which hit our 2.35
-# floor. So we start from ubuntu:22.04 and install the .NET 10 SDK via dotnet-install.sh. Everything
+# floor. So we start from ubuntu:22.04 and install the .NET 11 SDK via dotnet-install.sh. Everything
 # compiled here links glibc 2.35, so the AppImage runs on 22.04+/Debian 12+/recent Fedora & Arch.
 #
 # Built once into a local image (podman/docker caches the layers), then reused for every build — the
@@ -29,9 +29,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libgstreamer-plugins-base1.0-0 libgstreamer-plugins-bad1.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
-# .NET 10 SDK. Self-contained publish pulls the runtime + ASP.NET Core shared framework from NuGet, so
+# .NET 11 SDK. Self-contained publish pulls the runtime + ASP.NET Core shared framework from NuGet, so
 # the SDK alone suffices (no separate ASP.NET runtime install needed).
-ARG DOTNET_CHANNEL=10.0
+ARG DOTNET_CHANNEL=11.0
 RUN curl -fSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
     && bash /tmp/dotnet-install.sh --channel "${DOTNET_CHANNEL}" --install-dir /usr/share/dotnet \
     && ln -s /usr/share/dotnet/dotnet /usr/local/bin/dotnet \
